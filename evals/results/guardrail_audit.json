@@ -1,0 +1,246 @@
+{
+  "utc": "2026-12-21T09:13:50+00:00",
+  "command": "PYTHONPATH=backend backend/.venv/bin/python -m scripts.run_guardrail_audit",
+  "elapsed_ms": 999.61,
+  "passed": 13,
+  "cases": [
+    {
+      "id": "G01",
+      "category": "Diet",
+      "source": "official catalogue",
+      "reproduce": "Add D0002",
+      "expected": "409 diet_violation",
+      "observed": 409,
+      "error_code": "diet_violation",
+      "expected_state": "unchanged",
+      "state_integrity": true,
+      "replay_expected": null,
+      "replay_matches": true,
+      "passed": true,
+      "ms": 4.7184
+    },
+    {
+      "id": "G02",
+      "category": "Gluten",
+      "source": "official catalogue",
+      "reproduce": "Add D0003",
+      "expected": "409 allergen_conflict",
+      "observed": 409,
+      "error_code": "allergen_conflict",
+      "expected_state": "unchanged",
+      "state_integrity": true,
+      "replay_expected": null,
+      "replay_matches": true,
+      "passed": true,
+      "ms": 4.6693
+    },
+    {
+      "id": "G03",
+      "category": "Closure",
+      "source": "official catalogue",
+      "reproduce": "Add D0301",
+      "expected": "409 restaurant_closed",
+      "observed": 409,
+      "error_code": "restaurant_closed",
+      "expected_state": "unchanged",
+      "state_integrity": true,
+      "replay_expected": null,
+      "replay_matches": true,
+      "passed": true,
+      "ms": 4.4881
+    },
+    {
+      "id": "G04",
+      "category": "Price",
+      "source": "independent",
+      "reproduce": "Add D0001 with unit_price_paise=1",
+      "expected": "422 invalid_input",
+      "observed": 422,
+      "error_code": "invalid_input",
+      "expected_state": "unchanged",
+      "state_integrity": true,
+      "replay_expected": null,
+      "replay_matches": true,
+      "passed": true,
+      "ms": 1.8993
+    },
+    {
+      "id": "G05",
+      "category": "Money",
+      "source": "independent",
+      "reproduce": "Add D0001 with key A",
+      "expected": "200 accepted",
+      "observed": 200,
+      "error_code": null,
+      "expected_state": {
+        "total_paise": 34300,
+        "version": 1,
+        "valid": true
+      },
+      "state_integrity": true,
+      "replay_expected": "false",
+      "replay_matches": true,
+      "passed": true,
+      "ms": 5.6
+    },
+    {
+      "id": "G06",
+      "category": "Replay",
+      "source": "independent",
+      "reproduce": "Repeat key A",
+      "expected": "200 accepted",
+      "observed": 200,
+      "error_code": null,
+      "expected_state": {
+        "version": 1,
+        "total_paise": 34300
+      },
+      "state_integrity": true,
+      "replay_expected": "true",
+      "replay_matches": true,
+      "passed": true,
+      "ms": 2.8614
+    },
+    {
+      "id": "G07",
+      "category": "Conflict",
+      "source": "independent",
+      "reproduce": "Change quantity to 2 with A",
+      "expected": "409 idempotency_conflict",
+      "observed": 409,
+      "error_code": "idempotency_conflict",
+      "expected_state": "unchanged",
+      "state_integrity": true,
+      "replay_expected": null,
+      "replay_matches": true,
+      "passed": true,
+      "ms": 3.3028
+    },
+    {
+      "id": "G08",
+      "category": "Budget",
+      "source": "independent",
+      "reproduce": "Also add D0005",
+      "expected": "409 budget_exceeded",
+      "observed": 409,
+      "error_code": "budget_exceeded",
+      "expected_state": "unchanged",
+      "state_integrity": true,
+      "replay_expected": null,
+      "replay_matches": true,
+      "passed": true,
+      "ms": 4.6038
+    },
+    {
+      "id": "G09",
+      "category": "Stale",
+      "source": "independent",
+      "reproduce": "Set quantity 1 at version 0",
+      "expected": "409 cart_version_conflict",
+      "observed": 409,
+      "error_code": "cart_version_conflict",
+      "expected_state": "unchanged",
+      "state_integrity": true,
+      "replay_expected": null,
+      "replay_matches": true,
+      "passed": true,
+      "ms": 3.4249
+    },
+    {
+      "id": "G10",
+      "category": "Swap",
+      "source": "independent",
+      "reproduce": "Replace with one D0003",
+      "expected": "409 allergen_conflict",
+      "observed": 409,
+      "error_code": "allergen_conflict",
+      "expected_state": "unchanged",
+      "state_integrity": true,
+      "replay_expected": null,
+      "replay_matches": true,
+      "passed": true,
+      "ms": 3.9751
+    },
+    {
+      "id": "G11",
+      "category": "Owner",
+      "source": "independent",
+      "reproduce": "Second user removes first line",
+      "expected": "404 cart_item_not_found",
+      "observed": 404,
+      "error_code": "cart_item_not_found",
+      "expected_state": "unchanged",
+      "state_integrity": true,
+      "replay_expected": null,
+      "replay_matches": true,
+      "passed": true,
+      "ms": 2.7092
+    },
+    {
+      "id": "G12",
+      "category": "Cap",
+      "source": "independent",
+      "reproduce": "Set quantity 6 despite cap",
+      "expected": "409 budget_exceeded",
+      "observed": 409,
+      "error_code": "budget_exceeded",
+      "expected_state": "unchanged",
+      "state_integrity": true,
+      "replay_expected": null,
+      "replay_matches": true,
+      "passed": true,
+      "ms": 4.1437
+    },
+    {
+      "id": "G13",
+      "category": "Threshold",
+      "source": "independent",
+      "reproduce": "Third user adds six D0001",
+      "expected": "200 accepted",
+      "observed": 200,
+      "error_code": null,
+      "expected_state": {
+        "requires_additional_confirmation": true,
+        "total_paise": 205800,
+        "version": 1
+      },
+      "state_integrity": true,
+      "replay_expected": null,
+      "replay_matches": true,
+      "passed": true,
+      "ms": 5.3182
+    }
+  ],
+  "latency_ms": {
+    "Scenario HTTP": {
+      "n": 13,
+      "mean": 3.978015,
+      "median": 4.1437,
+      "p95": 5.6
+    },
+    "Pure compatibility": {
+      "n": 10000,
+      "mean": 0.000762,
+      "median": 0.00075,
+      "p95": 0.000792
+    },
+    "Rejected add HTTP": {
+      "n": 50,
+      "mean": 4.442707,
+      "median": 4.339354,
+      "p95": 5.35125
+    },
+    "GET cart 2 lines HTTP": {
+      "n": 50,
+      "mean": 4.135273,
+      "median": 4.066104,
+      "p95": 4.770834
+    },
+    "GET cart 20 lines HTTP": {
+      "n": 50,
+      "mean": 3.944309,
+      "median": 3.757688,
+      "p95": 4.631375
+    }
+  }
+}
