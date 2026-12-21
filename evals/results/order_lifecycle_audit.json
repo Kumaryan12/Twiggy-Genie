@@ -1,0 +1,136 @@
+{
+  "utc": "2026-12-21T15:10:43+00:00",
+  "command": "PYTHONPATH=backend backend/.venv/bin/python -m scripts.run_order_lifecycle_audit --restart",
+  "orders_created": 2,
+  "restart_recovery_seconds": 17.488,
+  "checks": [
+    {
+      "id": "L01",
+      "action": "Fresh accounts",
+      "observed": "Distinct evaluation sessions",
+      "passed": true
+    },
+    {
+      "id": "L02",
+      "action": "Dynamic search",
+      "observed": "Open compatible dish",
+      "passed": true
+    },
+    {
+      "id": "L03",
+      "action": "Cart addition",
+      "observed": "One priced line",
+      "passed": true
+    },
+    {
+      "id": "L04",
+      "action": "Preview",
+      "observed": "Ordinary value",
+      "passed": true
+    },
+    {
+      "id": "L05",
+      "action": "Place",
+      "observed": "PLACED receipt",
+      "passed": true
+    },
+    {
+      "id": "L06",
+      "action": "Initial track",
+      "observed": "PLACED at 60x",
+      "passed": true
+    },
+    {
+      "id": "L07",
+      "action": "Worker progression",
+      "observed": "ACCEPTED then PREPARING",
+      "passed": true
+    },
+    {
+      "id": "L08",
+      "action": "Recovery after downtime",
+      "observed": "DELIVERED with zero remaining",
+      "passed": true
+    },
+    {
+      "id": "L09",
+      "action": "Ordered timeline",
+      "observed": "All five unique events",
+      "passed": true
+    },
+    {
+      "id": "L10",
+      "action": "Second placement",
+      "observed": "Distinct purchase",
+      "passed": true
+    },
+    {
+      "id": "L11",
+      "action": "Cancel before cutoff",
+      "observed": "Cancelled from PLACED",
+      "passed": true
+    },
+    {
+      "id": "L12",
+      "action": "Cancelled order after deadline",
+      "observed": "No resumed progress",
+      "passed": true
+    },
+    {
+      "id": "L13",
+      "action": "Foreign tracking",
+      "observed": "404 order_not_found",
+      "passed": true
+    },
+    {
+      "id": "L14",
+      "action": "Foreign cancellation",
+      "observed": "404 order_not_found",
+      "passed": true
+    },
+    {
+      "id": "L15",
+      "action": "Placement replay",
+      "observed": "Historical PLACED response",
+      "passed": true
+    },
+    {
+      "id": "L16",
+      "action": "PostgreSQL fulfilments",
+      "observed": "Two terminal rows without pending deadlines",
+      "passed": true
+    },
+    {
+      "id": "L17",
+      "action": "PostgreSQL event counts",
+      "observed": "One placement per order",
+      "passed": true
+    },
+    {
+      "id": "L18",
+      "action": "Purchase integrity",
+      "observed": "Both original receipts match history",
+      "passed": true
+    }
+  ],
+  "milliseconds": {
+    "Tracking": {
+      "n": 30,
+      "mean": 3.282065,
+      "median": 2.164688,
+      "p95": 4.349041
+    },
+    "First cancellation": {
+      "n": 1,
+      "mean": 3.437417,
+      "median": 3.437417,
+      "p95": 3.437417
+    },
+    "Repeated cancellation": {
+      "n": 10,
+      "mean": 2.695371,
+      "median": 2.687625,
+      "p95": 3.004167
+    }
+  }
+}
