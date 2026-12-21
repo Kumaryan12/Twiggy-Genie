@@ -2,7 +2,16 @@ from datetime import datetime, time
 from uuid import UUID, uuid4
 
 from sqlalchemy import CheckConstraint as Check
-from sqlalchemy import DateTime, ForeignKey, func, text
+from sqlalchemy import (
+    BigInteger,
+    DateTime,
+    ForeignKey,
+    Index,
+    UniqueConstraint,
+    func,
+    text,
+)
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped
 from sqlalchemy.orm import mapped_column as column
 
@@ -124,3 +133,89 @@ class DishAllergen(Base):
     allergen: Mapped[str] = column(
         ForeignKey("allergens.name", ondelete="RESTRICT"), primary_key=True, index=True
     )
+
+
+class Cart(Timestamps, Base):
+    __tablename__ = "carts"
+    id: Mapped[UUID] = column(primary_key=True, default=uuid4)
+    user_id: Mapped[UUID] = column(ForeignKey("users.id", ondelete="CASCADE"))
+    restaurant_id: Mapped[str | None] = column(
+        ForeignKey("restaurants.id", ondelete="RESTRICT")
+    )
+    status: Mapped[str] = column(server_default="active")
+    version: Mapped[int] = column(BigInteger, server_default="0")
+    __table_args__ = (
+        Check("status IN ('active','converted')"),
+        Check("version >= 0"),
+        Index(
+            "uq_active_cart_user",
+            "user_id",
+            unique=True,
+            postgresql_where=text("status = 'active'"),
+        ),
+    )
+
+
+class CartItem(Timestamps, Base):
+    __tablename__ = "cart_items"
+    id: Mapped[UUID] = column(primary_key=True, default=uuid4)
+    cart_id: Mapped[UUID] = column(ForeignKey("carts.id", ondelete="CASCADE"))
+    dish_id: Mapped[str] = column(
+        ForeignKey("dishes.id", ondelete="RESTRICT"), index=True
+    )
+    quantity: Mapped[int]
+    __table_args__ = (
+        UniqueConstraint("cart_id", "dish_id"),
+        Check("quantity BETWEEN 1 AND 20"),
+    )
+
+
+class CartConstraints(Base):
+    __tablename__ = "cart_constraints"
+    cart_id: Mapped[UUID] = column(
+        ForeignKey("carts.id", ondelete="CASCADE"), primary_key=True
+    )
+    max_total_paise: Mapped[int | None]
+    diet: Mapped[str | None]
+    max_eta: Mapped[int | None]
+    min_spice: Mapped[int | None]
+    max_spice: Mapped[int | None]
+    latitude: Mapped[float | None]
+    longitude: Mapped[float | None]
+    location_city: Mapped[str | None]
+    __table_args__ = (
+        Check("max_total_paise>0"),
+        Check("max_eta>0"),
+        Check("diet IN ('veg','nonveg','jain','eggetarian')"),
+        Check(
+            "min_spice BETWEEN 0 AND 5 AND max_spice BETWEEN 0 AND 5 AND min_spice<=max_spice"
+        ),
+        Check(
+            "(latitude IS NULL)=(longitude IS NULL) AND (latitude IS NULL)=(location_city IS NULL) AND latitude BETWEEN -90 AND 90 AND longitude BETWEEN -180 AND 180"
+        ),
+    )
+
+
+class CartAllergen(Base):
+    __tablename__ = "cart_allergens"
+    cart_id: Mapped[UUID] = column(
+        ForeignKey("carts.id", ondelete="CASCADE"), primary_key=True
+    )
+    allergen: Mapped[str] = column(
+        ForeignKey("allergens.name", ondelete="RESTRICT"), primary_key=True
+    )
+
+
+class CartRetry(Base):
+    __tablename__ = "cart_retries"
+    user_id: Mapped[UUID] = column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    operation: Mapped[str] = column(primary_key=True)
+    key_digest: Mapped[str] = column(primary_key=True)
+    payload_digest: Mapped[str]
+    response: Mapped[dict] = column(JSONB)
+    created_at: Mapped[datetime] = column(
+        DateTime(timezone=True), server_default=func.clock_timestamp()
+    )
+    __table_args__ = (Index("ix_cart_retry_retention", "user_id", "created_at"),)

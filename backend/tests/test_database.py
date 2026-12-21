@@ -61,3 +61,47 @@ def test_round_trip_and_seed(seeded):
 def test_constraints(seeded, statement):
     with pytest.raises(IntegrityError), seeded.begin() as conn:
         conn.execute(text(statement))
+
+
+@pytest.mark.parametrize(
+    "statement,state",
+    [
+        ("insert into carts(id,user_id) values(gen_random_uuid(),:u)", "23505"),
+        (
+            "insert into cart_items(id,cart_id,dish_id,quantity) values(gen_random_uuid(),:c,'D0001',1)",
+            "23505",
+        ),
+        (
+            "insert into cart_items(id,cart_id,dish_id,quantity) values(gen_random_uuid(),:c,'missing',1)",
+            "23503",
+        ),
+        ("update cart_items set quantity=0 where cart_id=:c", "23514"),
+        ("update cart_items set quantity=21 where cart_id=:c", "23514"),
+        ("insert into cart_allergens values(:c,'peanut'),(:c,'peanut')", "23505"),
+        (
+            "insert into cart_constraints(cart_id,max_total_paise) values(:c,-1)",
+            "23514",
+        ),
+    ],
+)
+def test_cart_integrity(seeded, statement, state):
+    from uuid import uuid4
+
+    ids = {"u": uuid4(), "c": uuid4()}
+    with seeded.connect() as conn:
+        conn.execute(
+            text(
+                "insert into users(id,email,account_type) values(:u,'cart@example.org','evaluation')"
+            ),
+            ids,
+        )
+        conn.execute(text("insert into carts(id,user_id) values(:c,:u)"), ids)
+        conn.execute(
+            text(
+                "insert into cart_items(id,cart_id,dish_id,quantity) values(gen_random_uuid(),:c,'D0001',1)"
+            ),
+            ids,
+        )
+        with pytest.raises(IntegrityError) as caught:
+            conn.execute(text(statement), ids)
+        assert caught.value.orig.sqlstate == state

@@ -38,6 +38,11 @@ def database():
             cfg = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
             cfg.attributes["connection"] = conn
             command.upgrade(cfg, "head")
+            command.downgrade(cfg, "eeb95717f9ad")
+            assert "carts" not in inspect(conn).get_table_names()
+            assert "users" in inspect(conn).get_table_names()
+            conn.commit()
+            command.upgrade(cfg, "head")
             command.downgrade(cfg, "base")
             assert set(inspect(conn).get_table_names()) == {"alembic_version"}
             conn.commit()
