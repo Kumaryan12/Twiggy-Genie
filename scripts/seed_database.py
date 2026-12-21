@@ -3,13 +3,13 @@
 import json
 from datetime import time
 
+from app.db import engine
+from app.models import Allergen, Dish, DishAllergen, Restaurant
+from app.policy import ALLERGENS, normalize
 from sqlalchemy import delete, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from app.db import engine
-from app.models import Restaurant, Dish, Allergen, DishAllergen
-from app.policy import ALLERGENS, normalize
 from scripts.inspect_dataset import ROOT, analyze, unpack
 
 ARCHIVE = ROOT / "data/raw/twiggy.zip"
@@ -44,7 +44,7 @@ def catalogue(path):
         d["allergens_known"] = tags is not None
         d.setdefault("description", None)
         for tag in tags or []:
-            links.append(dict(dish_id=d["id"], allergen=normalize(tag)))
+            links.append({"dish_id": d["id"], "allergen": normalize(tag)})
     if {row["allergen"] for row in links} != ALLERGENS:
         raise ValueError("Catalogue taxonomy changed")
     return restaurants, dishes, links
@@ -67,7 +67,7 @@ def seed(bind, path=ARCHIVE):
     with Session(bind) as db, db.begin():
         db.execute(
             insert(Allergen.__table__).on_conflict_do_nothing(),
-            [dict(name=x) for x in sorted(ALLERGENS)],
+            [{"name": x} for x in sorted(ALLERGENS)],
         )
         upsert(db, Restaurant, restaurants)
         upsert(db, Dish, dishes)
@@ -89,13 +89,13 @@ def seed(bind, path=ARCHIVE):
         )
         if actual_links != {(x["dish_id"], x["allergen"]) for x in links}:
             raise ValueError("Allergen relationship mismatch")
-    return dict(
-        event="catalogue_verified",
-        restaurants=len(restaurants),
-        dishes=len(dishes),
-        allergens=len(ALLERGENS),
-        dish_allergens=len(actual_links),
-    )
+    return {
+        "event": "catalogue_verified",
+        "restaurants": len(restaurants),
+        "dishes": len(dishes),
+        "allergens": len(ALLERGENS),
+        "dish_allergens": len(actual_links),
+    }
 
 
 if __name__ == "__main__":

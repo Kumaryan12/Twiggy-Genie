@@ -4,10 +4,10 @@ from uuid import uuid4
 import pytest
 from alembic import command
 from alembic.config import Config
+from app.db import db_url, settings
 from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.schema import CreateSchema, DropSchema
 
-from app.db import db_url, settings
 from scripts.seed_database import seed
 
 

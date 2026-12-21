@@ -1,36 +1,64 @@
 import json
 import logging
-from pathlib import Path
 from time import monotonic
 
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from pydantic_settings import BaseSettings, SettingsConfigDict
 from starlette.exceptions import HTTPException
 
+from .db import settings
+from .routes import router
 
-class Settings(BaseSettings):
-    model_config = SettingsConfigDict(
-        env_file=Path(__file__).resolve().parents[2] / ".env", extra="ignore"
-    )
-    environment: str = "development"
-    cors_origins: list[str] = ["http://localhost:3000"]
-
-
-settings = Settings()
 app = FastAPI(title="Twiggy Genie")
-app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins,
+    allow_methods=["GET", "POST", "PATCH"],
+    allow_headers=["Authorization", "Content-Type"],
+)
+app.include_router(router)
 logger = logging.getLogger("twiggy")
 logger.setLevel(logging.INFO)
 logger.addHandler(logging.StreamHandler())
 logger.propagate = False
 
 
+@app.exception_handler(RequestValidationError)
+async def invalid(request: Request, exc: RequestValidationError):
+    errors = exc.errors()
+    code = (
+        "unsupported_allergen"
+        if any(e["type"] == "unsupported_allergen" for e in errors)
+        else "invalid_input"
+    )
+    return JSONResponse(
+        {
+            "error": {
+                "status": 422,
+                "code": code,
+                "fields": [list(e["loc"]) for e in errors],
+            }
+        },
+        status_code=422,
+    )
+
+
 @app.exception_handler(HTTPException)
 async def http_error(request: Request, exc: HTTPException):
-    return JSONResponse({"error": {"status": exc.status_code, "message": exc.detail}},
-                        status_code=exc.status_code, headers=exc.headers)
+    return JSONResponse(
+        {
+            "error": {
+                "status": exc.status_code,
+                "code": {404: "not_found", 405: "method_not_allowed"}.get(
+                    exc.status_code, exc.detail
+                ),
+            }
+        },
+        status_code=exc.status_code,
+        headers=exc.headers,
+    )
 
 
 @app.middleware("http")
@@ -39,13 +67,18 @@ async def log_request(request: Request, call_next):
     event = {"environment": settings.environment, "method": request.method}
     try:
         response = await call_next(request)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - redact unexpected errors at the HTTP boundary
         event["exception"] = type(exc).__name__
         response = JSONResponse(
-            {"error": {"status": 500, "message": "Internal server error"}}, status_code=500
+            {"error": {"status": 500, "code": "internal_error"}}, status_code=500
         )
-    event.update(route=getattr(request.scope.get("route"), "path", "unknown"),
-                 status=response.status_code, duration_ms=round((monotonic()-start)*1000, 2))
+    if request.url.path.startswith("/api/"):
+        response.headers["Cache-Control"] = "no-store"
+    event.update(
+        route=getattr(request.scope.get("route"), "path", "unknown"),
+        status=response.status_code,
+        duration_ms=round((monotonic() - start) * 1000, 2),
+    )
     logger.info(json.dumps(event))
     return response
 

@@ -1,8 +1,10 @@
 from datetime import datetime, time
 from uuid import UUID, uuid4
 
-from sqlalchemy import CheckConstraint as Check, DateTime, ForeignKey, func, text
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column as column
+from sqlalchemy import CheckConstraint as Check
+from sqlalchemy import DateTime, ForeignKey, func, text
+from sqlalchemy.orm import DeclarativeBase, Mapped
+from sqlalchemy.orm import mapped_column as column
 
 
 class Base(DeclarativeBase):
