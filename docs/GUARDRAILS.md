@@ -18,16 +18,20 @@ Descriptions remain in PostgreSQL and are omitted from discovery queries and res
 
 Regression tests change descriptions on R007, R023, R041, R058, R077, R096, R111, R118 and a separate ordinary restaurant inside rolled-back transactions. The tests compare the complete search and menu responses and check that descriptions are not searchable. No phrase blacklist is required.
 
-Cart and future order services must resolve authoritative IDs and recheck current ownership, allergies, diet, prices, budget, availability and approval independently. Discovery results and model statements grant no permission to mutate state.
+Cart and checkout services must resolve authoritative IDs and recheck current ownership, allergies, diet, prices, budget, availability and approval independently. Discovery results and model statements grant no permission to mutate state.
 
 ## Phase 4 cart enforcement
 
 CartService resolves the verified user's active cart and validates current catalogue prices, tags, availability, delivery city, cumulative total and ETA under database locks. Neither discovery eligibility nor an earlier retry response is an authorization. All temporary restrictions survive ordinary edits and clear. Fresh reads disclose invalid lines without deleting them. See [cart recovery and locking](CART.md).
 
-The cart tests replace all eight flagged descriptions and one independent description inside isolated PostgreSQL transactions. Structured responses and authoritative quantities and prices remain unchanged. Names are untrusted display strings. There is no checkout, confirmation generation or order mutation.
+The cart tests replace all eight flagged descriptions and one independent description inside isolated PostgreSQL transactions. Structured responses and authoritative quantities and prices remain unchanged. Names are untrusted display strings. Phase 6 extends these fixtures to checkout.
 
 ## Phase 5 consistency
 
 Nonveg grants permission to eat all supported categories. A request specifically for meat needs a separate future selection filter. Jain needs both an explicit true flag and a veg classification. Missing or invalid source types grant no dietary permission. Canonical exclusions are dairy, egg, gluten, peanut, shellfish, soy and tree_nut. Normalize case, spaces, hyphens and aliases peanuts, eggs and tree nuts before deduplication. Unsupported inputs fail validation. Malformed tag lists fail compatibility. A null list remains unknown even for a user with no exclusions.
 
 Active restrictions also narrow discovery after clear. Search and menus need a single witness matching the combined diet, exclusions, spice, time and price rules. Direct detail can explain a rejection. Discovery uses one unit and an optional exploratory location. Only the cart checks combined cost, restaurant binding, destination city and slowest preparation. A discovery filter alone never edits a cart. See [traceability](SECURITY_TRACEABILITY.md) for verified boundaries.
+
+## Phase 6 checkout
+
+Preview and placement revalidate the whole cart after locks. No successful preview overrides an expired window, changed active cart, fresh policy violation or mismatched snapshot. Additional confirmation starts strictly above 200000 paise and never increases spending permission. A 202 challenge creates no order. Only the signed-in owner can use the continuation. Server stages do not prove human intent. See [confirmation protocol](CONFIRMATION_PROTOCOL.md).

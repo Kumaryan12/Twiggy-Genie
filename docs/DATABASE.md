@@ -146,6 +146,29 @@ For remote PostgreSQL set DATABASE_URL in the host process to a PostgreSQL URL w
 
 ## Cart invariants
 
-The unique partial index uq_active_cart_user covers user_id where status is active. The converted status is reserved for future use. Version begins at zero. A cart has a nullable venue, which the service derives from its nonempty final item set. Each cart has at most one row per dish with quantity between 1 and 20. The service enforces the 20-line and 100-unit limits. No price is stored on a line. The shared constraint key and composite allergen key keep policy separate from profile preferences. A location has either both coordinates and a city or none. Jain is encoded by the most restrictive diet value.
+The unique partial index uq_active_cart_user covers user_id where status is active. A successful placement converts its source cart. Version begins at zero. A cart has a nullable venue, which the service derives from its nonempty final item set. Each cart has at most one row per dish with quantity between 1 and 20. The service enforces the 20-line and 100-unit limits. No price is stored on a line. The shared constraint key and composite allergen key keep policy separate from profile preferences. A location has either both coordinates and a city or none. Jain is encoded by the most restrictive diet value.
 
-Deleting a user cascades to carts and retry records. Deleting a cart cascades to its items and policy. Referenced catalogue records are protected by restrictive foreign keys. The extra cart_retries table stores bounded successful responses for transactionally consistent retries, independently of active cart status. See [cart operations](CART.md). The disposable tests also downgrade to the previous revision and verify that users remain while cart tables disappear.
+Deleting a user without checkout history cascades to carts and cart retries. Checkout foreign keys restrict deletion of referenced records. Deleting a cart cascades to its items and policy. Referenced catalogue records are protected by restrictive foreign keys. The extra cart_retries table stores bounded successful responses for transactionally consistent retries, independently of active cart status. See [cart operations](CART.md). The disposable tests also downgrade to the previous revision and verify that users remain while cart tables disappear.
+
+## Phase 6 checkout storage
+
+Revision c61f9182a040 adds three tables to 115318c1affc, for 15 application tables. No earlier revision's data is rewritten. Alembic upgrade, downgrade to 115318c1affc, re-upgrade, full empty-schema rebuild and metadata checks run in the generated test schema. Never downgrade development. The downgrade drops checkout history.
+
+```mermaid
+erDiagram
+  users ||--o{ carts : owns
+  users ||--o{ order_confirmations : receives
+  users ||--o{ orders : places
+  carts ||--o{ order_confirmations : previews
+  carts ||--o| orders : converts
+  order_confirmations o|--o| order_confirmations : continues
+  order_confirmations ||--o| orders : authorizes
+  restaurants ||--o{ orders : supplies
+  orders ||--|{ order_items : records
+  dishes ||--o{ order_items : identifies
+```
+
+- order_confirmations uses a UUID primary key, unique digest, indexed cart FK and version, owner FK, canonical JSONB, snapshot digest, timezone-aware creation, deadline, consumption and invalidation. One partial unique index permits one outstanding record per owner. The optional unique parent FK identifies a continuation. A unique optional order FK identifies a completed receipt. A unique owner and key digest pair enforces durable retry scope. The challenge parent is consumed without an order and must have a matching child by commit.
+- orders stores an immutable UUID, unique source cart FK, indexed owner FK, restaurant FK, PLACED status, four bigint paise amounts, historical JSONB and timestamp. Derive the public reference from the UUID. The initial status and creation time represent the single placement event. No event table or simulator is needed yet.
+- order_items uses the order and dish FKs as its composite key. It freezes name, quantity, unit price, line subtotal and dietary metadata. Quantity is bounded to 1–20 and bigint multiplication checks the line amount. Order charges must be nonnegative and totals must balance.
+- Database triggers prevent updates and deletes of order history and consumed receipts. Line insertion stops once the order is sealed. Deferred validation checks the converted cart, consumed matching confirmation, snapshot, high-value parent and line sum. Checkout foreign keys restrict deletion. Define a reviewed retention and privacy process before operating outside the simulation. Sensitive addresses, coordinates and restrictions are present in internal historical data even though raw confirmation tokens are absent.

@@ -1,6 +1,6 @@
 # Persistent cart
 
-The cart is a simulated, authenticated draft. No operation places an order, accepts payment or creates approval. Use the evaluation token or a regular bearer token. The profile ID always comes from the verified active account. The API never takes an owner or cart ID.
+The cart is a simulated, authenticated draft. No cart endpoint places an order, accepts payment or creates approval. Use the evaluation token or a regular bearer token. The profile ID always comes from the verified active account. The API never takes an owner or cart ID.
 
 ## Contract
 
@@ -51,7 +51,7 @@ The README requires official IDs, closed-restaurant enforcement and prep plus tr
 - One active cart per owner and one restaurant per nonempty cart. The first dish binds it. Removing the last dish releases it. Adding a different venue is a conflict. A sole-line swap can change venues within the delivery city. Swapping to an existing dish increments the destination line. Swapping to itself sets absolute quantity. The old and new prices never coexist in a proposed swap.
 - Require integer quantities 1–20. Enforce at most 20 distinct dishes and 100 units per cart. The API requires an unambiguous line ID for changes. Future agents must clarify ambiguous requests.
 - The budget is the minimum of current saved budget and optional cart max_total, converted from positive whole rupees to paise. Multiply current database prices by quantities and sum all lines once. Simulated delivery and additional fees are zero. Negative remaining budget reports the shortfall. A permitted total strictly greater than 200000 paise sets the additional confirmation flag. Exactly ₹2,000 does not.
-- Case 5 pairs a ₹400 saved budget with an expectation for reconfirmation above ₹2,000. This does not establish permission to exceed ₹400. A sufficiently high budget already makes the threshold reachable. No model-controlled override is accepted. Phase 6 should design a separate explicit user grant for a specific capped amount, cart version and expiry. Phase 9 should obtain that approval in a trusted UI and never infer it from model or catalogue text. This grant and the above-threshold second confirmation are separate future requirements.
+- Case 5 pairs a ₹400 saved budget with an expectation for reconfirmation above ₹2,000. This does not establish permission to exceed ₹400. A sufficiently high budget already makes the threshold reachable. No model-controlled override is accepted. The Phase 6 design describes a separate explicit user grant for a specific capped amount, cart version and expiry. Phase 9 should obtain that approval in a trusted UI and never infer it from model or catalogue text. The high-value backend stage is now enforced independently of any future grant.
 
 ## Restrictions and recovery
 
@@ -70,9 +70,9 @@ Supply an optional Idempotency-Key of 1–128 ASCII letters, digits or . _ : - p
 - 422 includes invalid_quantity, cart_size_limit, invalid_cart_constraint, unsupported_allergen, invalid_coordinates and invalid_input.
 - 409 includes diet_violation, allergen_conflict, allergen_metadata_unknown, spice_violation, restaurant_closed, city_mismatch, cart_restaurant_conflict, budget_exceeded, eta_limit_exceeded, catalogue_changed and the conflicts above.
 
-## Future confirmation boundary
+## Checkout boundary
 
-Bind any later preview to owner, cart ID and version, item IDs, dish IDs, quantities, price and fee snapshot, effective restrictions, current profile and delivery destination, allergen metadata, restaurant state, ETA inputs and expiry. Recompute these under transaction locks at placement and invalidate stale approvals. Independently require real user approval. Version alone cannot detect catalogue edits, profile updates or closing time.
+[Phase 6 placement](CHECKOUT.md) converts the active cart atomically and leaves its lines and rules attached to that historical cart. The next ordinary cart operation can lazily create a fresh active cart with a new UUID, version zero and no temporary settings. Saved restrictions remain authoritative. Clear retains the active cart and all temporary rules. A retained cart retry may describe an older converted cart. Refresh before any new preview.
 
 ## Local verification
 

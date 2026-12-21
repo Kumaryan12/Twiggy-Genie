@@ -1,6 +1,6 @@
 # Twiggy Genie
 
-Twiggy Genie will let a web assistant and external AI clients use the same food ordering tools. Phase 5 includes a responsive Next.js preview, FastAPI authentication and profiles, PostgreSQL catalogue ingestion, authenticated restaurant and menu discovery, and persistent carts. This is simulated commerce with no real payment or ordering service. The status indicator checks the API once on page load.
+Twiggy Genie will let a web assistant and external AI clients use the same food ordering tools. Phase 6 includes a responsive Next.js preview, FastAPI authentication and profiles, PostgreSQL catalogue ingestion, authenticated restaurant and menu discovery, persistent carts and simulated order placement. No real payment or delivery service is involved. The status indicator checks the API once on page load.
 
 ## Local setup
 
@@ -87,7 +87,7 @@ unset token
 
 ## Limitations and submission
 
-Health checks liveness only. The preview cannot take orders. No MCP, LLM, simulator or deployed service exists yet. The injection scan is heuristic. Empty allergen lists give no guarantee of safety. See [architecture](ARCHITECTURE.md) for future work. The competition requires a **public GitHub repository before submission**. A separate authorized visibility change is pending.
+Health checks liveness only. The frontend preview cannot take orders. The REST API supports simulated checkout. No MCP, LLM, simulator or deployed service exists yet. The injection scan is heuristic. Empty allergen lists give no guarantee of safety. See [architecture](ARCHITECTURE.md) for future work. The competition requires a **public GitHub repository before submission**. A separate authorized visibility change is pending.
 
 ## Phase 3 catalogue discovery
 
@@ -185,4 +185,26 @@ PYTHONPATH=backend backend/.venv/bin/python -m scripts.run_guardrail_audit
 
 The audit uses the existing loopback server during R001 hours (10:00–23:00 IST, excluding closing time). It creates three passwordless evaluation accounts and clears their items. Accounts and bounded retry history remain. It overwrites the [Markdown](docs/GUARDRAIL_AUDIT_RESULTS.md) and [JSON](evals/results/guardrail_audit.json) measurements. Use a disposable local environment for repeated runs. Keep tokens and raw pytest output out of source control.
 
-See the [audit and reproduction notes](docs/SECURITY_AUDIT.md), [threat model](docs/THREAT_MODEL.md), [competition matrix](docs/SECURITY_TRACEABILITY.md), [future checkout design](docs/CHECKOUT_SECURITY_DESIGN.md) and [15 technical questions](docs/SECURITY_WALKTHROUGH.md). Backend checks do not count towards agent evaluation. Publication requires separate authorization.
+See the [audit and reproduction notes](docs/SECURITY_AUDIT.md), [threat model](docs/THREAT_MODEL.md), [competition matrix](docs/SECURITY_TRACEABILITY.md), [approval trust boundary](docs/CHECKOUT_SECURITY_DESIGN.md) and [15 technical questions](docs/SECURITY_WALKTHROUGH.md). Backend checks do not count towards agent evaluation. Publication requires separate authorization.
+
+## Phase 6 simulated checkout
+
+With the Phase 5 local setup, installed dependencies and official seed, upgrade forward only. Use the existing Compose project and one API on port 8000.
+
+```sh
+docker compose --profile test up -d db test-db
+(cd backend && .venv/bin/alembic upgrade head && .venv/bin/alembic current && .venv/bin/alembic check && .venv/bin/pip check)
+docker compose up -d --build api
+docker compose --profile test ps
+curl -fsS http://127.0.0.1:8000/health
+docker compose exec -T api pip check
+backend/.venv/bin/python -m pytest -q --tb=line --hypothesis-show-statistics
+backend/.venv/bin/python -m pytest -q --tb=line -s backend/tests/checkout/test_races.py
+ruff check .
+(cd apps/web && npm run lint && npm run typecheck && npm run build && npm test)
+PYTHONPATH=backend backend/.venv/bin/python -m scripts.run_checkout_audit
+```
+
+The last command creates two fresh local evaluation identities and 20 persistent simulated orders per complete run. Run it only on the local simulation while eligible Bengaluru restaurants are open. It replaces [Markdown](docs/CHECKOUT_AUDIT_RESULTS.md) and [JSON](evals/results/checkout_audit.json) reports after success. For verification without creating development orders, use the pytest suite alone.
+
+See [REST checkout](docs/CHECKOUT.md), [confirmation protocol](docs/CONFIRMATION_PROTOCOL.md), [human approval requirements](docs/CHECKOUT_SECURITY_DESIGN.md) and [technical walkthrough](docs/CHECKOUT_WALKTHROUGH.md). The API stops at PLACED.

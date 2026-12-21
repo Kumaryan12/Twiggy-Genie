@@ -42,13 +42,13 @@ Accept veg, jain, eggetarian or nonveg. Return `{"token":"..."}`. Isolate evalua
 
 ## Proposed persistence and deployment
 
-Use PostgreSQL on Supabase with SQLAlchemy and Alembic. Preserve external IDs and reference restaurant IDs from dishes. Keep allergen tags separate from metadata completeness. Preserve spice zero pending clarification. Store money in integer minor units and store availability separately from local hours. Retain provenance for repeatable imports. The seven Phase 2 tables and five cart tables are migrated. Checkout remains a design.
+Use PostgreSQL on Supabase with SQLAlchemy and Alembic. Preserve external IDs and reference restaurant IDs from dishes. Keep allergen tags separate from metadata completeness. Preserve spice zero pending clarification. Store money in integer minor units and store availability separately from local hours. Retain provenance for repeatable imports. The seven Phase 2 tables and five cart tables are migrated. Three Phase 6 checkout tables bring the application total to 15.
 
 Target Vercel for Next.js and Railway for the containerized API, MCP and agent with HTTPS, streaming support and restricted origins. Keep database credentials and model keys server-side. GitHub Actions runs checks only. Evaluate at least 25 supplied intents end to end in the later evaluation phase.
 
 ## Phase 3 discovery
 
-Authenticated REST adapters call a shared SQLAlchemy discovery service with a verified user and a server time snapshot. The service narrows candidates in PostgreSQL, aggregates tags per dish, evaluates policy and delivery, then ranks and paginates. It returns typed catalogue views without raw descriptions. There are no schema changes or external search dependencies. See [the pipeline and measurements](docs/SEARCH.md), [simulation assumptions](docs/DELIVERY_ETA.md) and [security boundaries](docs/GUARDRAILS.md). Future MCP adapters should call these services with verified identity. No MCP transport or order mutation exists yet.
+Authenticated REST adapters call a shared SQLAlchemy discovery service with a verified user and a server time snapshot. The service narrows candidates in PostgreSQL, aggregates tags per dish, evaluates policy and delivery, then ranks and paginates. It returns typed catalogue views without raw descriptions. There are no schema changes or external search dependencies. See [the pipeline and measurements](docs/SEARCH.md), [simulation assumptions](docs/DELIVERY_ETA.md) and [security boundaries](docs/GUARDRAILS.md). Future MCP adapters should call these services with verified identity. Discovery itself cannot place orders.
 
 ## Phase 4 cart
 
@@ -57,3 +57,7 @@ The HTTP adapter passes typed inputs and the verified principal to CartService. 
 ## Phase 5 enforcement
 
 RequestLimits bounds the REST envelope before schema validation. FastAPI dependencies resolve identity and the service repeats commerce checks independently of the transport. Discovery reads active constraints with the profile and evaluates one unit. CartService locks the profile, active cart, owned items and authoritative catalogue before deciding on the proposed basket. Only a retained retry can return a historical snapshot. Cart and receipt share a commit. The API exposes a generated request ID and labels replayed responses. Future tool traces should carry that ID, operation, decision code, replay flag and version, omitting credentials, free text and location. See [trust boundaries](docs/THREAT_MODEL.md) and [approval design](docs/CHECKOUT_SECURITY_DESIGN.md).
+
+## Phase 6 checkout
+
+The authenticated REST adapter delegates to Checkout using the same session and identity as cart commands. Shared locked_contents, load_catalogue and validate_cart enforce the existing rules at preview and placement. The confirmation row doubles as the durable retry receipt. Unique source carts, deferred PostgreSQL checks and immutable order records complement application validation. The future MCP adapter must delegate to these same methods. Keep streaming protocol checks separate from REST body processing. See [transaction and measurements](docs/CHECKOUT.md), [state machine](docs/CONFIRMATION_PROTOCOL.md) and [approval boundary](docs/CHECKOUT_SECURITY_DESIGN.md).
