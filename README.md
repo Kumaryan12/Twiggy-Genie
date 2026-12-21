@@ -1,6 +1,6 @@
 # Twiggy Genie
 
-Twiggy Genie will let a web assistant and external AI clients use the same food ordering tools. Phase 2 includes a responsive Next.js preview, FastAPI authentication and profiles, PostgreSQL catalogue ingestion and evaluation identities. This is simulated commerce with no real payment or ordering service. The status indicator checks the API once on page load.
+Twiggy Genie will let a web assistant and external AI clients use the same food ordering tools. Phase 3 includes a responsive Next.js preview, FastAPI authentication and profiles, PostgreSQL catalogue ingestion and authenticated restaurant and menu discovery. This is simulated commerce with no real payment or ordering service. The status indicator checks the API once on page load.
 
 ## Local setup
 
@@ -88,3 +88,51 @@ unset token
 ## Limitations and submission
 
 Health checks liveness only. The preview cannot take orders. No MCP, LLM, simulator or deployed service exists yet. The injection scan is heuristic. Empty allergen lists give no guarantee of safety. See [architecture](ARCHITECTURE.md) for future work. The competition requires a **public GitHub repository before submission**. A separate authorized visibility change is pending.
+
+## Phase 3 catalogue discovery
+
+Start the seeded API as above. All five GET routes require a bearer token. The [search guide](docs/SEARCH.md) includes the pipeline, dataset findings, execution plan and benchmark. See [delivery and pricing](docs/DELIVERY_ETA.md) and [guardrails](docs/GUARDRAILS.md) for the simulation rules.
+
+Route | Result
+---|---
+/api/restaurants/search | Ranked page with one eligible dish per restaurant by default
+/api/restaurants/{restaurant_id} | Restaurant metadata and current availability
+/api/restaurants/{restaurant_id}/menu | Ranked page of compatible dishes with restaurant metadata
+/api/dishes/{dish_id} | Dish and restaurant details with eligibility and rejection reasons
+/api/catalogue/filters | Cities, cuisines, supported user diets, dish categories, allergens, spice bounds and sorts
+
+Search and menu parameters are optional. Dish detail accepts the same criteria except availability, sort, page and page_size. Use each scalar once. Only exclude_allergens is a repeated list.
+
+Parameter | Meaning
+---|---
+city | Case-insensitive city, defaults to profile for search and restaurant city for ID reads
+q | Literal case-insensitive substring of restaurant or dish name
+cuisine | Exact case-insensitive category
+max_price | Inclusive unit cap in positive whole rupees
+max_total | Inclusive single-unit cap in positive whole rupees, cannot raise saved budget
+min_restaurant_rating, min_dish_rating | Inclusive minima from 0 to 5
+min_spice, max_spice | Inclusive range, defaults 0 through 5
+max_eta | Positive integer minutes including this dish's preparation
+diet | veg, jain, eggetarian or nonveg, intersected with saved diet
+jain_friendly | true requires vegetarian and Jain-friendly, default false
+exclude_allergens | Repeat for additional exclusions, unioned with saved tags
+latitude, longitude | Paired temporary coordinates in degrees
+availability | open by default, all explicitly includes closed browsing entries marked ineligible
+sort | rating by default, price or fastest
+page, page_size | One-based page 1–1000, size 1–50, defaults 1 and 20
+
+Results use integer paise and a quantity of one. Delivery fees and other fees are zero in this simulation. City-only delivery uses a catalogue centroid. Results depend on current India time and can be empty when closed.
+
+```sh
+api=http://127.0.0.1:8000/api
+token=$(curl -fsS "$api/eval/token" --json '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}' |
+  python3 -c 'import json,sys; print(json.load(sys.stdin)["token"])')
+curl -fsS "$api/restaurants/search?min_spice=4&max_total=300&max_eta=30&sort=fastest" -H "Authorization: Bearer $token"
+curl -fsS "$api/restaurants/R001/menu?exclude_allergens=soy&exclude_allergens=gluten" -H "Authorization: Bearer $token"
+curl -fsS "$api/restaurants/R001" -H "Authorization: Bearer $token"
+curl -fsS "$api/dishes/D0001" -H "Authorization: Bearer $token"
+curl -fsS "$api/catalogue/filters" -H "Authorization: Bearer $token"
+unset token
+```
+
+Run `backend/.venv/bin/python scripts/benchmark_search.py` for local smoke checks and timing. This provisions four fresh evaluation identities. No frontend, cart or MCP integration is needed.

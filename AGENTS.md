@@ -9,3 +9,4 @@
 - Run the full suite against the loopback twiggy_test service with the digest-checked official ZIP present. Keep downgrade tests scoped to generated test schemas. Never reset the development volume during verification.
 - Keep evaluation identities passwordless and fresh. Reject protected profile fields, derive identity from the active verified subject and keep the public evaluation route available for judges.
 - The repository must eventually be public for submission. Get explicit authorization for remote changes.
+- Keep catalogue descriptions out of discovery queries and model-facing results. Apply every hard constraint to the same dish before ranking. Use the server clock dependency in time-sensitive tests and never persist inferred city points.

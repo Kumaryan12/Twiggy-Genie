@@ -45,3 +45,7 @@ Accept veg, jain, eggetarian or nonveg. Return `{"token":"..."}`. Isolate evalua
 Use PostgreSQL on Supabase with SQLAlchemy and Alembic. Preserve external IDs and reference restaurant IDs from dishes. Keep allergen tags separate from metadata completeness. Preserve spice zero pending clarification. Store money in integer minor units and store availability separately from local hours. Retain provenance for repeatable imports. The seven Phase 2 tables are migrated. Later commerce tables remain undecided.
 
 Target Vercel for Next.js and Railway for the containerized API, MCP and agent with HTTPS, streaming support and restricted origins. Keep database credentials and model keys server-side. GitHub Actions runs checks only. Evaluate at least 25 supplied intents end to end in the later evaluation phase.
+
+## Phase 3 discovery
+
+Authenticated REST adapters call a shared SQLAlchemy discovery service with a verified user and a server time snapshot. The service narrows candidates in PostgreSQL, aggregates tags per dish, evaluates policy and delivery, then ranks and paginates. It returns typed catalogue views without raw descriptions. There are no schema changes or external search dependencies. See [the pipeline and measurements](docs/SEARCH.md), [simulation assumptions](docs/DELIVERY_ETA.md) and [security boundaries](docs/GUARDRAILS.md). Future MCP adapters should call these services with verified identity. No MCP transport or order mutation exists yet.
