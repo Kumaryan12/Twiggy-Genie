@@ -42,7 +42,7 @@ Accept veg, jain, eggetarian or nonveg. Return `{"token":"..."}`. Isolate evalua
 
 ## Proposed persistence and deployment
 
-Use PostgreSQL on Supabase with SQLAlchemy and Alembic. Preserve external IDs and reference restaurant IDs from dishes. Keep allergen tags separate from metadata completeness. Preserve spice zero pending clarification. Store money in integer minor units and store availability separately from local hours. Retain provenance for repeatable imports. The seven Phase 2 tables are migrated. Later commerce tables remain undecided.
+Use PostgreSQL on Supabase with SQLAlchemy and Alembic. Preserve external IDs and reference restaurant IDs from dishes. Keep allergen tags separate from metadata completeness. Preserve spice zero pending clarification. Store money in integer minor units and store availability separately from local hours. Retain provenance for repeatable imports. The seven Phase 2 tables and five cart tables are migrated. Checkout remains a design.
 
 Target Vercel for Next.js and Railway for the containerized API, MCP and agent with HTTPS, streaming support and restricted origins. Keep database credentials and model keys server-side. GitHub Actions runs checks only. Evaluate at least 25 supplied intents end to end in the later evaluation phase.
 
@@ -53,3 +53,7 @@ Authenticated REST adapters call a shared SQLAlchemy discovery service with a ve
 ## Phase 4 cart
 
 The HTTP adapter passes typed inputs and the verified principal to CartService. The service owns the transaction and retry receipts. It proposes final line quantities in memory, then the cart policy module reads live catalogue fields and applies dietary, location, monetary and time checks. Row locks coordinate with profile updates. A partial unique index enforces one active cart. No transaction spans a conversation turn. Future MCP adapters should call this same service using a fresh session per command. See [cart architecture](docs/CART.md) for lock order, recovery and future approval snapshots.
+
+## Phase 5 enforcement
+
+RequestLimits bounds the REST envelope before schema validation. FastAPI dependencies resolve identity and the service repeats commerce checks independently of the transport. Discovery reads active constraints with the profile and evaluates one unit. CartService locks the profile, active cart, owned items and authoritative catalogue before deciding on the proposed basket. Only a retained retry can return a historical snapshot. Cart and receipt share a commit. The API exposes a generated request ID and labels replayed responses. Future tool traces should carry that ID, operation, decision code, replay flag and version, omitting credentials, free text and location. See [trust boundaries](docs/THREAT_MODEL.md) and [approval design](docs/CHECKOUT_SECURITY_DESIGN.md).

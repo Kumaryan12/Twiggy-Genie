@@ -11,3 +11,5 @@
 - The repository must eventually be public for submission. Get explicit authorization for remote changes.
 - Keep catalogue descriptions out of discovery queries and model-facing results. Apply every hard constraint to the same dish before ranking. Use the server clock dependency in time-sensitive tests and never persist inferred city points.
 - Use CartService with a fresh request session and verified principal. Lock profile before cart and catalogue parents before tag changes. Preserve monotonic temporary restrictions. Exercise races with independent PostgreSQL sessions. Keep adversarial data changes confined to rollback-only test fixtures.
+- Install backend/requirements-dev.txt for tests. Run generated properties and PostgreSQL races before changing guardrails. Count generated examples separately. Use only loopback for the live audit. Keep reports free of identities and raw responses.
+- Treat retry snapshots as historical. Refresh live policy before any future approval. Never expose general profile editing or infer authorization from a model message.

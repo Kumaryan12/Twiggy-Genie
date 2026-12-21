@@ -148,19 +148,19 @@ def test_persisted_sequence(seeded, budget, qty, increment):
                 Constraints(exclude_allergens=["gluten"])
             )
             assert not invalid.valid
-            key = invalid.items[0].item_id
+            line_id = invalid.items[0].item_id
             with pytest.raises(CartError):
                 service.swap_cart_item(
-                    Swap(item_id=key, replacement_dish_id="D0004", quantity=1)
+                    Swap(item_id=line_id, replacement_dish_id="D0004", quantity=1)
                 )
             assert service.view_cart() == invalid
-            reduced = service.update_cart_item(key, SetQuantity(quantity=1))
+            reduced = service.update_cart_item(line_id, SetQuantity(quantity=1))
             assert (
                 reduced.total_paise <= invalid.total_paise
                 and reduced.reasons == invalid.reasons
             )
             fixed = service.swap_cart_item(
-                Swap(item_id=key, replacement_dish_id="D0001", quantity=1)
+                Swap(item_id=line_id, replacement_dish_id="D0001", quantity=1)
             )
             assert fixed.valid and fixed.total_paise <= budget * 100
             assert {i.dish_id for i in fixed.items} == {"D0001", "D0005"}

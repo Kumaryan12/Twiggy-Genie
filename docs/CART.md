@@ -90,3 +90,9 @@ Clear | 2.767 | 2.651 | 3.032 | unmeasured
 Validation only | 0.514 | 0.493 | 0.594 | 1 city average
 
 Validation timing covers one preloaded dish and profile, the city average query, policy evaluation, ETA and response construction. It excludes HTTP and catalogue loading. Six simultaneous live requests sharing a key left quantity one. The isolated integration suite additionally covers concurrent distinct adds, budget contention, optimistic edits and profile changes. These are local observations for small carts, not sustained production load measurements.
+
+## Phase 5 transaction details
+
+After the cart lock, lock its item rows FOR UPDATE in UUID order. For a swap include the original dish in the locked catalogue. If other violations remain, check the original and proposed baskets at the same instant. Require an actually ineligible target, a compatible replacement and a final basket within budget. Otherwise return repair_required or the specific violation. An unrelated swap cannot use partial repair as a general edit. Reductions and removals can leave explicit unresolved violations.
+
+Successful mutations expose Idempotency-Replayed as true for a stored result and false for fresh execution. GET /api/cart is the authoritative refresh. Treat a replay as historical even when the version matches. A retry write failure rolls back item and version changes. Serialization, deadlock, lock-unavailable and statement-cancellation SQL states surface as HTTP 503 transaction_conflict with server-side SQLSTATE. There is no automatic re-execution. Reconcile uncertain outcomes before resubmitting and retain the same key and payload during the receipt window. See [future authorization](CHECKOUT_SECURITY_DESIGN.md).

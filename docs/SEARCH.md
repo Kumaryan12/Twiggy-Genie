@@ -4,7 +4,7 @@ All five endpoints require a regular or evaluation bearer token. These are read-
 
 ```mermaid
 flowchart TD
-  A[Verify JWT and active account] --> B[Load profile and exclusions together]
+  A[Verify JWT and active account] --> B[Load profile, cart rules and exclusions together]
   B --> C[Resolve city and delivery point]
   C --> D[Check restaurant hours and filters]
   D --> E[Query candidate dishes with grouped allergen links]
@@ -62,3 +62,5 @@ Open | 450, 347, 432, 351, 326, 475 | 7.46 | 6.59 | 17.70
 All | 500, 472, 482, 476, 449, 500 | 7.96 | 6.83 | 17.97
 
 City order is Bengaluru, Chennai, Delhi, Hyderabad, Mumbai, Pune. Candidate counts precede policy checks. The service logs only duration, candidate and eligible counts, non-default filter names and location mode. The default search used four service SQL statements plus the authentication lookup. A cuisine validation adds one statement. An integration test counts SQL and checks descriptions are absent. A representative EXPLAIN ANALYZE for the Bengaluru join and ₹500 cap used sequential scans, hash joins and grouping, taking 0.974 ms of SQL execution. This is a subset of the endpoint work. The measurements are local observations, not concurrent-load or production guarantees.
+
+Phase 5 applies active order limits as described in [guardrails](GUARDRAILS.md). An explicit search point overrides the matching cart point for that read only. Search remains advisory. The Phase 3 timings above describe the earlier implementation.

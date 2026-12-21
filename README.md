@@ -1,6 +1,6 @@
 # Twiggy Genie
 
-Twiggy Genie will let a web assistant and external AI clients use the same food ordering tools. Phase 4 includes a responsive Next.js preview, FastAPI authentication and profiles, PostgreSQL catalogue ingestion, authenticated restaurant and menu discovery, and persistent carts. This is simulated commerce with no real payment or ordering service. The status indicator checks the API once on page load.
+Twiggy Genie will let a web assistant and external AI clients use the same food ordering tools. Phase 5 includes a responsive Next.js preview, FastAPI authentication and profiles, PostgreSQL catalogue ingestion, authenticated restaurant and menu discovery, and persistent carts. This is simulated commerce with no real payment or ordering service. The status indicator checks the API once on page load.
 
 ## Local setup
 
@@ -9,7 +9,7 @@ Use Python 3.12, Node 24 or 26 and npm. Local checks used Python 3.12.14, Node 2
 ```sh
 python3.12 scripts/init_env.py  # once on a fresh clone with no .env
 python3.12 -m venv backend/.venv
-backend/.venv/bin/python -m pip install -r backend/requirements.txt
+backend/.venv/bin/python -m pip install -r backend/requirements-dev.txt
 (cd apps/web && npm ci)
 ```
 
@@ -163,3 +163,26 @@ unset token
 ```
 
 Run `backend/.venv/bin/python -m pytest -q` for the full suite or `PYTHONPATH=backend backend/.venv/bin/python -m scripts.benchmark_cart` for a local live smoke test and benchmark. The latter creates evaluation identities and requires currently available menu options. No real purchase is possible.
+
+## Phase 5 defensive verification
+
+Start with the existing local environment, migrated and seeded database, official ZIP and installed web dependencies described above. Keep the test service separate. No new migration is needed after Phase 4. Ruff 0.17.8 was run separately from application dependencies.
+
+```sh
+docker compose --profile test up -d db test-db
+backend/.venv/bin/python -m pip install -r backend/requirements-dev.txt
+docker compose up -d --build api
+docker compose --profile test ps
+curl -fsS http://127.0.0.1:8000/health
+docker compose exec -T api pip check
+(cd backend && .venv/bin/pip check && .venv/bin/alembic current && .venv/bin/alembic check)
+backend/.venv/bin/python -m pytest -q --tb=line --hypothesis-show-statistics
+backend/.venv/bin/python -m pytest -q --tb=line -s backend/tests/security/test_contention.py
+ruff check .
+(cd apps/web && npm run lint && npm run typecheck && npm run build && npm test)
+PYTHONPATH=backend backend/.venv/bin/python -m scripts.run_guardrail_audit
+```
+
+The audit uses the existing loopback server during R001 hours (10:00–23:00 IST, excluding closing time). It creates three passwordless evaluation accounts and clears their items. Accounts and bounded retry history remain. It overwrites the [Markdown](docs/GUARDRAIL_AUDIT_RESULTS.md) and [JSON](evals/results/guardrail_audit.json) measurements. Use a disposable local environment for repeated runs. Keep tokens and raw pytest output out of source control.
+
+See the [audit and reproduction notes](docs/SECURITY_AUDIT.md), [threat model](docs/THREAT_MODEL.md), [competition matrix](docs/SECURITY_TRACEABILITY.md), [future checkout design](docs/CHECKOUT_SECURITY_DESIGN.md) and [15 technical questions](docs/SECURITY_WALKTHROUGH.md). Backend checks do not count towards agent evaluation. Publication requires separate authorization.
