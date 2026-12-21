@@ -67,3 +67,23 @@ def shop(client, seeded):
 
     ctx.prepare = prepare
     return ctx
+
+
+@pytest.fixture
+def sale(shop):
+    from app.order_api import orders
+    from app.orders import OrderService
+
+    def service(db: DB, user: Current):
+        return OrderService(db, user, shop.clock)
+
+    app.dependency_overrides[orders] = service
+    shop.token = shop.prepare()
+    shop.receipt = shop.place(shop.token, key="original").json()
+    shop.oid = UUID(shop.receipt["order_id"])
+    shop.path = "/api/orders/" + str(shop.oid)
+    shop.track = lambda: shop.client.get(shop.path + "/track", headers=shop.h)
+    shop.cancel = lambda **data: shop.client.post(
+        shop.path + "/cancel", headers=shop.h, json=data
+    )
+    return shop

@@ -1,12 +1,14 @@
 from typing import Annotated
+from uuid import UUID
 
-from fastapi import APIRouter, Depends, Request, Response
+from fastapi import APIRouter, Body, Depends, Query, Request, Response
 from pydantic import Field
 
 from .cart import CartError
 from .cart_api import Key
 from .cart_schemas import Mutation
 from .checkout import Checkout, Placed, Preview
+from .orders import Cancellation, Details, History, OrderService, Page, Tracking
 from .schemas import Input
 from .security import DB, Current
 
@@ -47,3 +49,37 @@ def place(
     if service.validation_ms is not None:
         response.headers["Server-Timing"] = f"validation;dur={service.validation_ms}"
     return result
+
+
+def orders(db: DB, user: Current):
+    return OrderService(db, user)
+
+
+Orders = Annotated[OrderService, Depends(orders)]
+
+
+@router.get("")
+def history(params: Annotated[Page, Query()], service: Orders) -> History:
+    return service.list_orders(params.page, params.page_size)
+
+
+@router.get("/{order_id}")
+def details(order_id: UUID, service: Orders) -> Details:
+    return service.get_order(order_id)
+
+
+@router.get("/{order_id}/track")
+def tracking(order_id: UUID, service: Orders) -> Tracking:
+    return service.track_order(order_id)
+
+
+optional_cancellation = Body(default_factory=Cancellation)
+
+
+@router.post("/{order_id}/cancel")
+def cancel(
+    order_id: UUID,
+    service: Orders,
+    data: Cancellation = optional_cancellation,
+) -> Tracking:
+    return service.cancel_order(order_id, data.reason)
