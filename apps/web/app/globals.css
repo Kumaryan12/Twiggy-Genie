@@ -1,0 +1,3 @@
+@import "tailwindcss";
+body { background: #fff8e9; color: #23392b; font-family: Arial, sans-serif; }
+h1 { font-family: Georgia, serif; font-size: clamp(4rem, 8vw, 9rem); line-height: .95; letter-spacing: -.065em; }
