@@ -1,0 +1,153 @@
+{
+  "utc": "2026-12-21T14:41:05+00:00",
+  "command": "PYTHONPATH=backend backend/.venv/bin/python -m scripts.run_checkout_audit",
+  "elapsed_ms": 723.21,
+  "cases": [
+    {
+      "id": "C01",
+      "action": "Provision evaluation identities",
+      "verified": "Two authenticated sessions",
+      "passed": true
+    },
+    {
+      "id": "C02",
+      "action": "Search an open menu",
+      "verified": "Eligible veg selection",
+      "passed": true
+    },
+    {
+      "id": "C03",
+      "action": "Add one unit",
+      "verified": "Current authoritative amount",
+      "passed": true
+    },
+    {
+      "id": "C04",
+      "action": "Preview",
+      "verified": "200 preview and no order",
+      "passed": true
+    },
+    {
+      "id": "C05",
+      "action": "Omit confirmation",
+      "verified": "422 confirmation_required",
+      "passed": true
+    },
+    {
+      "id": "C06",
+      "action": "Unknown identifier",
+      "verified": "404 confirmation_not_found",
+      "passed": true
+    },
+    {
+      "id": "C07",
+      "action": "Ordinary placement",
+      "verified": "200 PLACED, one order",
+      "passed": true
+    },
+    {
+      "id": "C08",
+      "action": "Reuse without key",
+      "verified": "409 confirmation_already_used",
+      "passed": true
+    },
+    {
+      "id": "C09",
+      "action": "Retry same key",
+      "verified": "Original result and one order",
+      "passed": true
+    },
+    {
+      "id": "C10",
+      "action": "Preview new cart",
+      "verified": "Different source cart",
+      "passed": true
+    },
+    {
+      "id": "C11",
+      "action": "Edit after preview",
+      "verified": "Version advanced",
+      "passed": true
+    },
+    {
+      "id": "C12",
+      "action": "Stale confirmation",
+      "verified": "409 confirmation_cart_changed, no order",
+      "passed": true
+    },
+    {
+      "id": "C13",
+      "action": "Other user's confirmation",
+      "verified": "404 confirmation_not_found",
+      "passed": true
+    },
+    {
+      "id": "C14",
+      "action": "High-value preview",
+      "verified": "Total above threshold",
+      "passed": true
+    },
+    {
+      "id": "C15",
+      "action": "First high-value stage",
+      "verified": "202 additional_confirmation_required, no order",
+      "passed": true
+    },
+    {
+      "id": "C16",
+      "action": "Second high-value stage",
+      "verified": "200 PLACED, one order",
+      "passed": true
+    },
+    {
+      "id": "C17",
+      "action": "Repeat final placement",
+      "verified": "Same order and count remains one",
+      "passed": true
+    },
+    {
+      "id": "C18",
+      "action": "Request high basket under \u20b9400 cap",
+      "verified": "409 budget_exceeded and empty cart",
+      "passed": true
+    }
+  ],
+  "latency_ms": {
+    "Preview": {
+      "n": 21,
+      "mean": 5.810022,
+      "median": 5.506208,
+      "p95": 7.533041
+    },
+    "Invalid confirmation": {
+      "n": 10,
+      "mean": 3.607642,
+      "median": 3.054792,
+      "p95": 7.666041
+    },
+    "Ordinary placement": {
+      "n": 10,
+      "mean": 6.915183,
+      "median": 6.413833,
+      "p95": 11.102958
+    },
+    "Validation (server)": {
+      "n": 30,
+      "mean": 2.71399,
+      "median": 2.6159,
+      "p95": 3.7668
+    },
+    "High first stage": {
+      "n": 10,
+      "mean": 6.580387,
+      "median": 6.462959,
+      "p95": 7.559708
+    },
+    "High final placement": {
+      "n": 10,
+      "mean": 6.895138,
+      "median": 6.454334,
+      "p95": 9.685334
+    }
+  }
+}

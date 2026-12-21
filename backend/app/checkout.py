@@ -291,7 +291,7 @@ class Checkout:
         return Preview(
             **snapshot["summary"],
             confirmation_id=raw,
-            expires_at=expires,
+            expires_at=expires.astimezone(UTC),
             status="additional_confirmation_required" if parent else "preview",
         )
 

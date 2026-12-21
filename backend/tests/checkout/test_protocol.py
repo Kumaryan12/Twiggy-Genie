@@ -27,6 +27,7 @@ def test_protocol(shop):
     error(shop.preview(expected_version=0), "cart_version_conflict")
     p = shop.preview(expected_version=1).json()
     t = p["confirmation_id"]
+    assert p["expires_at"].endswith("Z")
     assert (
         len(t) == 43
         and p["delivery"]["location_source"] == "city_reference"
