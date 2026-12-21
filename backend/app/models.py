@@ -1,7 +1,6 @@
 from datetime import datetime, time
 from uuid import UUID, uuid4
 
-from sqlalchemy import CheckConstraint as Check
 from sqlalchemy import (
     BigInteger,
     DateTime,
@@ -11,6 +10,7 @@ from sqlalchemy import (
     func,
     text,
 )
+from sqlalchemy import CheckConstraint as Check
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped
 from sqlalchemy.orm import mapped_column as column

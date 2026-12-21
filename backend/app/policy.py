@@ -26,6 +26,10 @@ def diet_ok(diet: str, veg_type: str, jain_friendly: bool) -> bool:
 def compatible(diet, veg_type, jain_friendly, restrictions, listed):
     if not diet_ok(diet, veg_type, jain_friendly):
         return False
+    return allergens_ok(restrictions, listed)
+
+
+def allergens_ok(restrictions, listed):
     if not restrictions:
         return True
     if listed is None:

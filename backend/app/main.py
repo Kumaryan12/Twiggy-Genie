@@ -8,6 +8,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 
+from .cart import CartError
+from .cart_api import router as cart_router
 from .catalogue import DiscoveryError
 from .db import settings
 from .discovery_api import router as catalogue_router
@@ -17,15 +19,24 @@ app = FastAPI(title="Twiggy Genie")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
-    allow_methods=["GET", "POST", "PATCH"],
-    allow_headers=["Authorization", "Content-Type"],
+    allow_methods=["GET", "POST", "PATCH", "DELETE"],
+    allow_headers=["Authorization", "Content-Type", "Idempotency-Key"],
 )
 app.include_router(router)
+app.include_router(cart_router)
 app.include_router(catalogue_router)
 logger = logging.getLogger("twiggy")
 logger.setLevel(logging.INFO)
 logger.addHandler(logging.StreamHandler())
 logger.propagate = False
+
+
+@app.exception_handler(CartError)
+async def cart_error(request: Request, exc: CartError):
+    return JSONResponse(
+        {"error": {"status": exc.status, "code": exc.code, **exc.details}},
+        status_code=exc.status,
+    )
 
 
 @app.exception_handler(DiscoveryError)
@@ -50,6 +61,13 @@ async def invalid(request: Request, exc: RequestValidationError):
         code = "invalid_coordinates"
     elif code == "invalid_input" and any(e["loc"][0] == "query" for e in errors):
         code = "invalid_filters"
+    if request.url.path.startswith("/api/cart"):
+        if any("quantity" in e["loc"] for e in errors):
+            code = "invalid_quantity"
+        elif request.url.path.endswith("/constraints") and code == "invalid_input":
+            code = "invalid_cart_constraint"
+        elif code == "invalid_filters":
+            code = "invalid_input"
     return JSONResponse(
         {
             "error": {
