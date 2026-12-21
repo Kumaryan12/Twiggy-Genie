@@ -30,6 +30,8 @@ def apply_profile(db, profile, data):
         )
         if not city:
             raise HTTPException(422, "unsupported_city")
+        if profile.city != city:
+            profile.latitude = profile.longitude = None
         profile.city = city
     if "budget" in fields:
         profile.budget_paise = fields["budget"] * 100

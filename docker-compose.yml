@@ -30,6 +30,9 @@ services:
     ports: ["127.0.0.1:8000:8000"]
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-twiggy}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-twiggy}
+      EARTH_RADIUS_KM: ${EARTH_RADIUS_KM:-6371}
+      DELIVERY_SPEED_KMH: ${DELIVERY_SPEED_KMH:-20}
+      ROAD_DISTANCE_MULTIPLIER: ${ROAD_DISTANCE_MULTIPLIER:-1.3}
       JWT_SECRET: ${JWT_SECRET:?Generate a signing secret}
       JWT_ISSUER: ${JWT_ISSUER:-twiggy}
       JWT_AUDIENCE: ${JWT_AUDIENCE:-twiggy-api}

@@ -11,6 +11,11 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=Path(__file__).resolve().parents[2] / ".env", extra="ignore"
     )
+    earth_radius_km: float = Field(default=6371, gt=0, le=10000, allow_inf_nan=False)
+    delivery_speed_kmh: float = Field(default=20, ge=0.1, le=300, allow_inf_nan=False)
+    road_distance_multiplier: float = Field(
+        default=1.3, ge=1, le=10, allow_inf_nan=False
+    )
     environment: str = "development"
     cors_origins: list[str] = ["http://localhost:3000"]
     database_url: SecretStr = SecretStr("")
