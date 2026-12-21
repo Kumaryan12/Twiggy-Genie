@@ -1,8 +1,40 @@
+x-db: &db
+  image: postgres:17-alpine
+  healthcheck:
+    test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+    interval: 2s
+    timeout: 3s
+    retries: 30
 services:
+  db:
+    <<: *db
+    ports: ["127.0.0.1:55432:5432"]
+    volumes: ["twiggy-data:/var/lib/postgresql/data"]
+    environment: &credentials
+      POSTGRES_USER: ${POSTGRES_USER:-twiggy}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run scripts/init_env.py}
+      POSTGRES_DB: ${POSTGRES_DB:-twiggy}
+  test-db:
+    <<: *db
+    profiles: ["test"]
+    ports: ["127.0.0.1:55433:5432"]
+    tmpfs: ["/var/lib/postgresql/data"]
+    environment:
+      <<: *credentials
+      POSTGRES_DB: twiggy_test
   api:
     build: ./backend
-    ports:
-      - "127.0.0.1:8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    ports: ["127.0.0.1:8000:8000"]
     environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-twiggy}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-twiggy}
+      JWT_SECRET: ${JWT_SECRET:?Generate a signing secret}
+      JWT_ISSUER: ${JWT_ISSUER:-twiggy}
+      JWT_AUDIENCE: ${JWT_AUDIENCE:-twiggy-api}
+      JWT_TTL_MINUTES: ${JWT_TTL_MINUTES:-60}
       ENVIRONMENT: ${ENVIRONMENT:-development}
       CORS_ORIGINS: '${CORS_ORIGINS:-["http://localhost:3000"]}'
+volumes:
+  twiggy-data:

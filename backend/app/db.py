@@ -1,0 +1,47 @@
+from pathlib import Path
+
+from pydantic import Field, SecretStr
+from pydantic_settings import BaseSettings, SettingsConfigDict
+from sqlalchemy import create_engine
+from sqlalchemy.engine import make_url
+from sqlalchemy.orm import Session
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=Path(__file__).resolve().parents[2] / ".env", extra="ignore"
+    )
+    environment: str = "development"
+    cors_origins: list[str] = ["http://localhost:3000"]
+    database_url: SecretStr = SecretStr("")
+    test_database_url: SecretStr = SecretStr("")
+    jwt_secret: SecretStr = SecretStr("")
+    jwt_issuer: str = Field(default="twiggy", min_length=1)
+    jwt_audience: str = Field(default="twiggy-api", min_length=1)
+    jwt_ttl_minutes: int = Field(default=60, ge=1, le=1440)
+
+
+settings = Settings()
+
+
+def db_url(secret):
+    url = make_url(secret.get_secret_value())
+    if url.get_backend_name() not in ("postgres", "postgresql"):
+        raise ValueError("PostgreSQL is required")
+    return url.set(drivername="postgresql+psycopg")
+
+
+engine = (
+    create_engine(
+        db_url(settings.database_url), pool_pre_ping=True, hide_parameters=True
+    )
+    if settings.database_url.get_secret_value()
+    else None
+)
+
+
+def session():
+    if engine is None:
+        raise RuntimeError("Configure DATABASE_URL")
+    with Session(engine, expire_on_commit=False) as db:
+        yield db

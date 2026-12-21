@@ -1,0 +1,52 @@
+from pathlib import Path
+from uuid import uuid4
+
+import pytest
+from alembic import command
+from alembic.config import Config
+from sqlalchemy import create_engine, inspect, text
+from sqlalchemy.schema import CreateSchema, DropSchema
+
+from app.db import db_url, settings
+from scripts.seed_database import seed
+
+
+@pytest.fixture(scope="session")
+def database():
+    url = db_url(settings.test_database_url)
+    if (
+        url.database != "twiggy_test"
+        or url.host not in ("127.0.0.1", "localhost")
+        or url.query
+    ):
+        pytest.fail("Use a dedicated local twiggy_test database")
+    schema = "test_" + uuid4().hex
+    engine = create_engine(
+        url, connect_args={"options": f"-csearch_path={schema}"}, hide_parameters=True
+    )
+    with engine.begin() as conn:
+        conn.execute(CreateSchema(schema))
+    try:
+        with engine.connect() as conn:
+            assert conn.scalar(text("select current_schema()")) == schema
+            conn.commit()
+            cfg = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
+            cfg.attributes["connection"] = conn
+            command.upgrade(cfg, "head")
+            command.downgrade(cfg, "base")
+            assert set(inspect(conn).get_table_names()) == {"alembic_version"}
+            conn.commit()
+            command.upgrade(cfg, "head")
+            command.check(cfg)
+        yield engine
+    finally:
+        with engine.begin() as conn:
+            conn.execute(DropSchema(schema, cascade=True))
+        engine.dispose()
+
+
+@pytest.fixture(scope="session")
+def seeded(database):
+    first = seed(database)
+    assert seed(database) == first
+    return database
