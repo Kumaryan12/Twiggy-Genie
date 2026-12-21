@@ -36,6 +36,7 @@ services:
       JWT_SECRET: ${JWT_SECRET:?Generate a signing secret}
       JWT_ISSUER: ${JWT_ISSUER:-twiggy}
       JWT_AUDIENCE: ${JWT_AUDIENCE:-twiggy-api}
+      CONFIRMATION_TTL_SECONDS: ${CONFIRMATION_TTL_SECONDS:-300}
       JWT_TTL_MINUTES: ${JWT_TTL_MINUTES:-60}
       ENVIRONMENT: ${ENVIRONMENT:-development}
       CORS_ORIGINS: '${CORS_ORIGINS:-["http://localhost:3000"]}'

@@ -219,3 +219,82 @@ class CartRetry(Base):
         DateTime(timezone=True), server_default=func.clock_timestamp()
     )
     __table_args__ = (Index("ix_cart_retry_retention", "user_id", "created_at"),)
+
+
+class Order(Base):
+    __tablename__ = "orders"
+    id: Mapped[UUID] = column(primary_key=True, default=uuid4)
+    user_id: Mapped[UUID] = column(ForeignKey("users.id"), index=True)
+    cart_id: Mapped[UUID] = column(ForeignKey("carts.id"), unique=True)
+    restaurant_id: Mapped[str] = column(ForeignKey("restaurants.id"))
+    status: Mapped[str] = column(server_default="PLACED")
+    subtotal_paise: Mapped[int] = column(BigInteger)
+    delivery_paise: Mapped[int] = column(BigInteger)
+    fees_paise: Mapped[int] = column(BigInteger)
+    total_paise: Mapped[int] = column(BigInteger)
+    snapshot: Mapped[dict] = column(JSONB)
+    created_at: Mapped[datetime] = column(DateTime(timezone=True))
+    __table_args__ = (
+        Check("status='PLACED'"),
+        Check(
+            "subtotal_paise>0 AND delivery_paise>=0 AND fees_paise>=0 AND total_paise=subtotal_paise+delivery_paise+fees_paise"
+        ),
+    )
+
+
+class OrderItem(Base):
+    __tablename__ = "order_items"
+    order_id: Mapped[UUID] = column(ForeignKey("orders.id"), primary_key=True)
+    dish_id: Mapped[str] = column(ForeignKey("dishes.id"), primary_key=True)
+    name: Mapped[str]
+    quantity: Mapped[int]
+    unit_price_paise: Mapped[int]
+    subtotal_paise: Mapped[int] = column(BigInteger)
+    metadata_snapshot: Mapped[dict] = column(JSONB)
+    __table_args__ = (
+        Check(
+            "quantity BETWEEN 1 AND 20 AND unit_price_paise>0 AND subtotal_paise=quantity::bigint*unit_price_paise"
+        ),
+    )
+
+
+class Confirmation(Base):
+    __tablename__ = "order_confirmations"
+    id: Mapped[UUID] = column(primary_key=True, default=uuid4)
+    token_digest: Mapped[str] = column(unique=True)
+    user_id: Mapped[UUID] = column(ForeignKey("users.id"))
+    cart_id: Mapped[UUID] = column(ForeignKey("carts.id"), index=True)
+    cart_version: Mapped[int] = column(BigInteger)
+    snapshot: Mapped[dict] = column(JSONB)
+    snapshot_digest: Mapped[str]
+    parent_id: Mapped[UUID | None] = column(
+        ForeignKey("order_confirmations.id"), unique=True
+    )
+    order_id: Mapped[UUID | None] = column(ForeignKey("orders.id"), unique=True)
+    key_digest: Mapped[str | None]
+    created_at: Mapped[datetime] = column(DateTime(timezone=True))
+    expires_at: Mapped[datetime] = column(DateTime(timezone=True))
+    consumed_at: Mapped[datetime | None] = column(DateTime(timezone=True))
+    invalidated_at: Mapped[datetime | None] = column(DateTime(timezone=True))
+    __table_args__ = (
+        Check(
+            "cart_version>=0 AND expires_at>created_at AND length(token_digest)=64 AND length(snapshot_digest)=64"
+        ),
+        Check(
+            "consumed_at IS NULL OR (invalidated_at IS NULL AND consumed_at>=created_at AND consumed_at<expires_at)"
+        ),
+        Check("order_id IS NULL OR consumed_at IS NOT NULL"),
+        Check(
+            "parent_id IS NULL OR (parent_id<>id AND (consumed_at IS NULL OR order_id IS NOT NULL))"
+        ),
+        Check(
+            "key_digest IS NULL OR (consumed_at IS NOT NULL AND length(key_digest)=64)"
+        ),
+        UniqueConstraint("user_id", "key_digest"),
+        Index(
+            "uq_checkout_live",
+            "user_id",
+            unique=True,
+            postgresql_where=text("consumed_at IS NULL AND invalidated_at IS NULL"),
+        ),
+    )

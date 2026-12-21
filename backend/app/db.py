@@ -23,6 +23,7 @@ class Settings(BaseSettings):
     jwt_secret: SecretStr = SecretStr("")
     jwt_issuer: str = Field(default="twiggy", min_length=1)
     jwt_audience: str = Field(default="twiggy-api", min_length=1)
+    confirmation_ttl_seconds: int = Field(default=300, ge=1, le=1800)
     jwt_ttl_minutes: int = Field(default=60, ge=1, le=1440)
 
 
