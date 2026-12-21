@@ -79,6 +79,7 @@ def seeded(database):
 
 @pytest.fixture
 def client(seeded, monkeypatch):
+    monkeypatch.setattr(settings, "order_simulator_enabled", False)
     monkeypatch.setattr(settings, "jwt_secret", SecretStr(secrets.token_hex(40)))
 
     def override():

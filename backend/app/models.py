@@ -235,6 +235,7 @@ class Order(Base):
     snapshot: Mapped[dict] = column(JSONB)
     created_at: Mapped[datetime] = column(DateTime(timezone=True))
     __table_args__ = (
+        Index("ix_orders_history", "user_id", "created_at", "id"),
         Check("status='PLACED'"),
         Check(
             "subtotal_paise>0 AND delivery_paise>=0 AND fees_paise>=0 AND total_paise=subtotal_paise+delivery_paise+fees_paise"
@@ -297,4 +298,61 @@ class Confirmation(Base):
             unique=True,
             postgresql_where=text("consumed_at IS NULL AND invalidated_at IS NULL"),
         ),
+    )
+
+
+class Fulfilment(Base):
+    __tablename__ = "order_fulfilments"
+    order_id: Mapped[UUID] = column(ForeignKey("orders.id"), primary_key=True)
+    status: Mapped[str]
+    version: Mapped[int]
+    speed: Mapped[int]
+    accepted_at: Mapped[datetime] = column(DateTime(timezone=True))
+    preparing_at: Mapped[datetime] = column(DateTime(timezone=True))
+    dispatch_at: Mapped[datetime] = column(DateTime(timezone=True))
+    completion_at: Mapped[datetime] = column(DateTime(timezone=True))
+    next_at: Mapped[datetime | None] = column(DateTime(timezone=True))
+    changed_at: Mapped[datetime] = column(DateTime(timezone=True))
+    cancelled_at: Mapped[datetime | None] = column(DateTime(timezone=True))
+    reason: Mapped[str | None]
+    created_at: Mapped[datetime] = column(DateTime(timezone=True))
+    updated_at: Mapped[datetime] = column(DateTime(timezone=True))
+    __table_args__ = (
+        Check(
+            "status IN ('PLACED','ACCEPTED','PREPARING','OUT_FOR_DELIVERY','DELIVERED','CANCELLED')"
+        ),
+        Check("speed BETWEEN 1 AND 3600 AND version BETWEEN 1 AND 5"),
+        Check(
+            "created_at<=accepted_at AND accepted_at<=preparing_at AND preparing_at<=dispatch_at AND dispatch_at<=completion_at"
+        ),
+        Check("(next_at IS NULL)=(status IN ('DELIVERED','CANCELLED'))"),
+        Check(
+            "(cancelled_at IS NOT NULL)=(status='CANCELLED') AND (reason IS NULL OR (status='CANCELLED' AND length(trim(reason)) BETWEEN 1 AND 240))"
+        ),
+        Index(
+            "ix_due_fulfilments",
+            "next_at",
+            "order_id",
+            postgresql_where=text("next_at IS NOT NULL"),
+        ),
+    )
+
+
+class OrderEvent(Base):
+    __tablename__ = "order_events"
+    id: Mapped[UUID] = column(primary_key=True, server_default=func.gen_random_uuid())
+    order_id: Mapped[UUID] = column(ForeignKey("order_fulfilments.order_id"))
+    sequence: Mapped[int]
+    previous_status: Mapped[str | None]
+    status: Mapped[str]
+    event_type: Mapped[str]
+    source: Mapped[str]
+    effective_at: Mapped[datetime] = column(DateTime(timezone=True))
+    recorded_at: Mapped[datetime] = column(DateTime(timezone=True))
+    reason: Mapped[str | None]
+    __table_args__ = (
+        UniqueConstraint("order_id", "sequence"),
+        UniqueConstraint("order_id", "status"),
+        Check("sequence BETWEEN 1 AND 5 AND (sequence=1)=(previous_status IS NULL)"),
+        Check("effective_at<=recorded_at"),
     )

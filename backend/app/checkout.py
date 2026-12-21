@@ -16,6 +16,7 @@ from .cart_schemas import Line, Rules
 from .cart_service import digest, locked_contents
 from .db import settings
 from .delivery import Estimate, available, now
+from .fulfilment import initialize
 from .models import Cart, CartConstraints, Confirmation, Order, OrderItem, Profile, User
 
 
@@ -328,4 +329,5 @@ class Checkout:
         receipt.key_digest = key
         cart.status = "converted"
         db.flush()
+        initialize(db, order)
         return historical(order)

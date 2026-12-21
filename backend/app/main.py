@@ -18,8 +18,9 @@ from .discovery_api import router as catalogue_router
 from .order_api import router as order_router
 from .request_limits import RequestLimits
 from .routes import router
+from .simulator import lifespan
 
-app = FastAPI(title="Twiggy Genie")
+app = FastAPI(title="Twiggy Genie", lifespan=lifespan)
 app.add_middleware(RequestLimits)
 app.add_middleware(
     CORSMiddleware,

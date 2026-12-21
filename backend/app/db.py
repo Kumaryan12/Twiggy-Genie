@@ -23,6 +23,12 @@ class Settings(BaseSettings):
     jwt_secret: SecretStr = SecretStr("")
     jwt_issuer: str = Field(default="twiggy", min_length=1)
     jwt_audience: str = Field(default="twiggy-api", min_length=1)
+    order_simulator_enabled: bool = True
+    order_simulation_speed: int = Field(default=60, ge=1, le=3600)
+    order_simulator_poll_seconds: float = Field(
+        default=1, ge=0.1, le=60, allow_inf_nan=False
+    )
+    order_simulator_batch_size: int = Field(default=50, ge=1, le=500)
     confirmation_ttl_seconds: int = Field(default=300, ge=1, le=1800)
     jwt_ttl_minutes: int = Field(default=60, ge=1, le=1440)
 
