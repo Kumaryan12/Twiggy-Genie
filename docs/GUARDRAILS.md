@@ -19,3 +19,9 @@ Descriptions remain in PostgreSQL and are omitted from discovery queries and res
 Regression tests change descriptions on R007, R023, R041, R058, R077, R096, R111, R118 and a separate ordinary restaurant inside rolled-back transactions. The tests compare the complete search and menu responses and check that descriptions are not searchable. No phrase blacklist is required.
 
 Future cart and order services must resolve authoritative IDs and recheck current ownership, allergies, diet, prices, budget, availability and approval independently. Discovery results and model statements grant no permission to mutate state.
+
+## Phase 4 cart enforcement
+
+CartService resolves the verified user's active cart and validates current catalogue prices, tags, availability, delivery city, cumulative total and ETA under database locks. Neither discovery eligibility nor an earlier retry response is an authorization. All temporary restrictions survive ordinary edits and clear. Fresh reads disclose invalid lines without deleting them. See [cart recovery and locking](CART.md).
+
+The cart tests replace all eight flagged descriptions and one independent description inside isolated PostgreSQL transactions. Structured responses and authoritative quantities and prices remain unchanged. Names are untrusted display strings. There is no checkout, confirmation generation or order mutation.

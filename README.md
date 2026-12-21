@@ -1,6 +1,6 @@
 # Twiggy Genie
 
-Twiggy Genie will let a web assistant and external AI clients use the same food ordering tools. Phase 3 includes a responsive Next.js preview, FastAPI authentication and profiles, PostgreSQL catalogue ingestion and authenticated restaurant and menu discovery. This is simulated commerce with no real payment or ordering service. The status indicator checks the API once on page load.
+Twiggy Genie will let a web assistant and external AI clients use the same food ordering tools. Phase 4 includes a responsive Next.js preview, FastAPI authentication and profiles, PostgreSQL catalogue ingestion, authenticated restaurant and menu discovery, and persistent carts. This is simulated commerce with no real payment or ordering service. The status indicator checks the API once on page load.
 
 ## Local setup
 
@@ -136,3 +136,30 @@ unset token
 ```
 
 Run `backend/.venv/bin/python scripts/benchmark_search.py` for local smoke checks and timing. This provisions four fresh evaluation identities. No frontend, cart or MCP integration is needed.
+
+## Phase 4 persistent cart
+
+For an existing Phase 3 workspace start the two databases, upgrade the host migration and rebuild the existing API. Existing users and catalogue data are preserved.
+
+```sh
+docker compose --profile test up -d --wait db test-db
+(cd backend && .venv/bin/alembic upgrade head && .venv/bin/alembic check)
+docker compose up -d --build api
+```
+
+The [cart contract](docs/CART.md) covers seven authenticated endpoints, errors, retries, concurrency, recovery and measured performance. GET /api/cart revalidates current contents. POST /api/cart/items increments a quantity. PATCH /api/cart/items/{item_id} sets an absolute quantity. DELETE that line to remove it. POST /api/cart/swap replaces one line atomically. PATCH /api/cart/constraints tightens order restrictions or sets coordinates. DELETE /api/cart clears items while retaining restrictions.
+
+Example with a fresh evaluation identity during Bengaluru opening hours follows. Each keyed logical mutation should use a new unique Idempotency-Key. Reuse that key only when retrying the identical request.
+
+```sh
+api=http://127.0.0.1:8000/api
+token=$(curl -fsS "$api/eval/token" --json '{"diet":"veg","allergens":[],"city":"Bengaluru","budget":800}' |
+  python3 -c 'import json,sys; print(json.load(sys.stdin)["token"])')
+curl -fsS "$api/cart" -H "Authorization: Bearer $token"
+curl -fsS "$api/cart/constraints" -X PATCH -H "Authorization: Bearer $token" --json '{"max_total":500,"exclude_allergens":["soy"]}'
+curl -fsS "$api/cart/items" -H "Authorization: Bearer $token" -H 'Idempotency-Key: demo-add-1' --json '{"dish_id":"D2701","quantity":1,"expected_version":1}'
+curl -fsS "$api/cart" -X DELETE -H "Authorization: Bearer $token"
+unset token
+```
+
+Run `backend/.venv/bin/python -m pytest -q` for the full suite or `PYTHONPATH=backend backend/.venv/bin/python -m scripts.benchmark_cart` for a local live smoke test and benchmark. The latter creates evaluation identities and requires currently available menu options. No real purchase is possible.

@@ -10,3 +10,4 @@
 - Keep evaluation identities passwordless and fresh. Reject protected profile fields, derive identity from the active verified subject and keep the public evaluation route available for judges.
 - The repository must eventually be public for submission. Get explicit authorization for remote changes.
 - Keep catalogue descriptions out of discovery queries and model-facing results. Apply every hard constraint to the same dish before ranking. Use the server clock dependency in time-sensitive tests and never persist inferred city points.
+- Use CartService with a fresh request session and verified principal. Lock profile before cart and catalogue parents before tag changes. Preserve monotonic temporary restrictions. Exercise races with independent PostgreSQL sessions. Keep adversarial data changes confined to rollback-only test fixtures.

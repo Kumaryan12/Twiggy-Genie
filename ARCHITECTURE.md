@@ -49,3 +49,7 @@ Target Vercel for Next.js and Railway for the containerized API, MCP and agent w
 ## Phase 3 discovery
 
 Authenticated REST adapters call a shared SQLAlchemy discovery service with a verified user and a server time snapshot. The service narrows candidates in PostgreSQL, aggregates tags per dish, evaluates policy and delivery, then ranks and paginates. It returns typed catalogue views without raw descriptions. There are no schema changes or external search dependencies. See [the pipeline and measurements](docs/SEARCH.md), [simulation assumptions](docs/DELIVERY_ETA.md) and [security boundaries](docs/GUARDRAILS.md). Future MCP adapters should call these services with verified identity. No MCP transport or order mutation exists yet.
+
+## Phase 4 cart
+
+The HTTP adapter passes typed inputs and the verified principal to CartService. The service owns the transaction and retry receipts. It proposes final line quantities in memory, then the cart policy module reads live catalogue fields and applies dietary, location, monetary and time checks. Row locks coordinate with profile updates. A partial unique index enforces one active cart. No transaction spans a conversation turn. Future MCP adapters should call this same service using a fresh session per command. See [cart architecture](docs/CART.md) for lock order, recovery and future approval snapshots.

@@ -37,3 +37,9 @@ These are configurable simulation assumptions. Invalid or nonfinite settings are
 The catalogue returns unit_paise, quantity fixed at 1, subtotal_paise (unit × quantity), delivery_paise and fees_paise (both zero), and total_paise (subtotal plus both charges). There is no evidence of mandatory delivery fees or taxes in v1. Zero is the explicit simulation assumption. No floating-point money or multi-item quantities are used.
 
 max_price caps unit price. max_total caps the single-unit simulation total. Both take whole rupees. The effective total ceiling is the smaller of the saved budget and supplied maximum, or the saved budget alone. A higher search maximum leaves the saved ceiling in place. This is a conservative choice pending clarification of intent 5. A user can explicitly change the saved budget through PATCH /api/profile. A single qualifying item does not establish that a future basket fits the budget.
+
+## Phase 4 basket
+
+One restaurant prepares all dishes in parallel. The simulated basket prep time is the maximum current prep_minutes. Add one restaurant-to-destination travel component. Quantities change the subtotal but do not change prep time in this simulation. Identify each line whose own prep plus shared travel exceeds the cart max_eta. Removing the slowest dish triggers a new estimate.
+
+Set explicit coordinates through PATCH /api/cart/constraints. They are bound to the profile city at the time supplied. An earlier search point is not silently copied. Without explicit coordinates, resolve the latest same-city profile pair or the catalogue centroid. A mismatch between the profile, restaurant or stored explicit point's city invalidates delivery and returns no estimate. Correct the point for the current city and remove or swap mismatched items. Clearing items retains explicit context. No inferred point is stored. The cart response omits precise coordinates.

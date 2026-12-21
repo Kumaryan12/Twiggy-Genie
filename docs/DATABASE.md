@@ -1,6 +1,6 @@
 # PostgreSQL storage
 
-Revision `eeb95717f9ad` contains seven application tables. Alembic tracks the revision separately.
+Revision `115318c1affc` adds five cart tables to the seven in `eeb95717f9ad`. Alembic tracks the revision separately.
 
 ```mermaid
 erDiagram
@@ -10,6 +10,54 @@ erDiagram
   restaurants ||--o{ dishes : lists
   dishes ||--o{ dish_allergens : declares
   allergens ||--o{ dish_allergens : identifies
+  users ||--o{ carts : owns
+  restaurants o|--o{ carts : supplies
+  carts ||--o{ cart_items : contains
+  dishes ||--o{ cart_items : identifies
+  carts ||--|| cart_constraints : retains
+  carts ||--o{ cart_allergens : avoids
+  allergens ||--o{ cart_allergens : identifies
+  users ||--o{ cart_retries : scopes
+  carts {
+    uuid id PK
+    uuid user_id FK
+    string restaurant_id FK
+    string status
+    bigint version
+    timestamptz created_at
+    timestamptz updated_at
+  }
+  cart_items {
+    uuid id PK
+    uuid cart_id FK
+    string dish_id FK
+    int quantity
+    timestamptz created_at
+    timestamptz updated_at
+  }
+  cart_constraints {
+    uuid cart_id PK,FK
+    int max_total_paise
+    string diet
+    int max_eta
+    int min_spice
+    int max_spice
+    float latitude
+    float longitude
+    string location_city
+  }
+  cart_allergens {
+    uuid cart_id PK,FK
+    string allergen PK,FK
+  }
+  cart_retries {
+    uuid user_id PK,FK
+    string operation PK
+    string key_digest PK
+    string payload_digest
+    jsonb response
+    timestamptz created_at
+  }
   users {
     uuid id PK
     string email UK
@@ -95,3 +143,9 @@ One transaction upserts the official restaurants and dishes, replaces only their
 Local Compose publishes the persistent development database on 127.0.0.1 port 55432 and the temporary test service on 55433. The test fixture requires a loopback URL for twiggy_test, creates a random schema, runs upgrade, downgrade, upgrade and model comparison there, and removes only that schema. Never downgrade development or production to test reversibility. The automatic test exercises the equivalent of `alembic downgrade base` only on the disposable schema.
 
 For remote PostgreSQL set DATABASE_URL in the host process to a PostgreSQL URL with URL-encoded credentials and verified TLS. Use a direct connection for migrations. The Compose API targets its own local db service. Keep Supabase access server-side and restrict table exposure before deployment. The SQLAlchemy engine reuses connections with pre-ping. Sessions close after requests and roll back uncommitted work.
+
+## Cart invariants
+
+The unique partial index uq_active_cart_user covers user_id where status is active. The converted status is reserved for future use. Version begins at zero. A cart has a nullable venue, which the service derives from its nonempty final item set. Each cart has at most one row per dish with quantity between 1 and 20. The service enforces the 20-line and 100-unit limits. No price is stored on a line. The shared constraint key and composite allergen key keep policy separate from profile preferences. A location has either both coordinates and a city or none. Jain is encoded by the most restrictive diet value.
+
+Deleting a user cascades to carts and retry records. Deleting a cart cascades to its items and policy. Referenced catalogue records are protected by restrictive foreign keys. The extra cart_retries table stores bounded successful responses for transactionally consistent retries, independently of active cart status. See [cart operations](CART.md). The disposable tests also downgrade to the previous revision and verify that users remain while cart tables disappear.
