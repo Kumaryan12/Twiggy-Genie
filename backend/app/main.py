@@ -15,10 +15,10 @@ from .cart_api import router as cart_router
 from .catalogue import DiscoveryError
 from .db import settings
 from .discovery_api import router as catalogue_router
+from .mcp_server import ProtocolBoundary, lifespan
 from .order_api import router as order_router
 from .request_limits import RequestLimits
 from .routes import router
-from .simulator import lifespan
 
 app = FastAPI(title="Twiggy Genie", lifespan=lifespan)
 app.add_middleware(RequestLimits)
@@ -172,6 +172,9 @@ async def log_request(request: Request, call_next):
     )
     logger.info(json.dumps(event))
     return response
+
+
+app.add_middleware(ProtocolBoundary)
 
 
 @app.get("/health")

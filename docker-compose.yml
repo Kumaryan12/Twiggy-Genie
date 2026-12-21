@@ -43,6 +43,8 @@ services:
       CONFIRMATION_TTL_SECONDS: ${CONFIRMATION_TTL_SECONDS:-300}
       JWT_TTL_MINUTES: ${JWT_TTL_MINUTES:-60}
       ENVIRONMENT: ${ENVIRONMENT:-development}
+      MCP_ALLOWED_HOSTS: '${MCP_ALLOWED_HOSTS:-["127.0.0.1:8000","localhost:8000"]}'
+      MCP_ALLOWED_ORIGINS: '${MCP_ALLOWED_ORIGINS:-["http://localhost:6274","http://127.0.0.1:6274","http://localhost:3000","http://127.0.0.1:8000","http://localhost:8000"]}'
       CORS_ORIGINS: '${CORS_ORIGINS:-["http://localhost:3000"]}'
 volumes:
   twiggy-data:

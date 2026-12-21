@@ -17,6 +17,14 @@ class Settings(BaseSettings):
         default=1.3, ge=1, le=10, allow_inf_nan=False
     )
     environment: str = "development"
+    mcp_allowed_hosts: list[str] = ["127.0.0.1:8000", "localhost:8000"]
+    mcp_allowed_origins: list[str] = [
+        "http://localhost:6274",
+        "http://127.0.0.1:6274",
+        "http://localhost:3000",
+        "http://127.0.0.1:8000",
+        "http://localhost:8000",
+    ]
     cors_origins: list[str] = ["http://localhost:3000"]
     database_url: SecretStr = SecretStr("")
     test_database_url: SecretStr = SecretStr("")

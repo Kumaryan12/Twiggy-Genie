@@ -13,7 +13,7 @@ def test_health(route):
 
 
 def test_missing_endpoint():
-    response = client.get("/mcp")
+    response = client.get("/api/missing-endpoint")
     assert response.status_code == 404
     assert response.json()["error"]["status"] == 404
 
