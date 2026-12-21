@@ -28,6 +28,9 @@ def database():
     schema = "test_" + uuid4().hex
     engine = create_engine(
         url,
+        pool_size=8,
+        max_overflow=24,
+        pool_timeout=10,
         connect_args={
             "options": f"-csearch_path={schema} -cstatement_timeout=15000 -clock_timeout=8000"
         },
@@ -76,7 +79,7 @@ def client(seeded, monkeypatch):
 
     app.dependency_overrides[session] = override
     try:
-        with TestClient(app) as client:
+        with TestClient(app, client=(str(uuid4()), 50000)) as client:
             yield client
     finally:
         app.dependency_overrides.clear()
