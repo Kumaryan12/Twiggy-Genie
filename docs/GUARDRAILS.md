@@ -35,3 +35,7 @@ Active restrictions also narrow discovery after clear. Search and menus need a s
 ## Phase 6 checkout
 
 Preview and placement revalidate the whole cart after locks. No successful preview overrides an expired window, changed active cart, fresh policy violation or mismatched snapshot. Additional confirmation starts strictly above 200000 paise and never increases spending permission. A 202 challenge creates no order. Only the signed-in owner can use the continuation. Server stages do not prove human intent. See [confirmation protocol](CONFIRMATION_PROTOCOL.md).
+
+## MCP guardrails
+
+A discovery filter narrows one response. Persist additional order restrictions with update_cart_constraints before adding and verify the returned cart. A later mutation can fail independently. Always re-read current state after a replay. The [MCP tests](../backend/tests/test_mcp.py) cover untrusted names and descriptions, forced actions, conflicting restrictions, ownership and races. Model behavior remains unevaluated.

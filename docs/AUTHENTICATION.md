@@ -43,3 +43,7 @@ Errors use error.status and error.code, with field locations on input failures. 
 ## Pure policy
 
 Veg accepts vegetarian dishes. Jain additionally requires the Jain flag. Eggetarian permits veg and egg. Nonveg permits all three source types. Independently, conflicting tags always reject. Map unknown dish metadata to None to fail closed for restricted users. An explicit empty list means no allergens listed in this simulation and makes no real-world safety guarantee.
+
+## MCP requests
+
+The same evaluation JWT works at /mcp. EvaluationVerifier implements the SDK TokenVerifier contract and calls authenticate in a worker thread for each request. The ASGI gate issues a plain Bearer challenge on 401. It rejects duplicate credentials. A session ID grants no rights. Browser preflight checks only transport policy. See [MCP security](MCP_SECURITY.md) for isolation and deployment limits.

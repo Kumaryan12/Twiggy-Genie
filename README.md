@@ -1,6 +1,49 @@
 # Twiggy Genie
 
-Twiggy Genie will let a web assistant and external AI clients use the same food ordering tools. Phase 7 includes a responsive Next.js preview, FastAPI authentication and profiles, PostgreSQL catalogue ingestion, authenticated restaurant and menu discovery, persistent carts, simulated placement, delivery tracking and cancellation. No real payment or delivery service is involved. The status indicator checks the API once on page load.
+Twiggy Genie exposes shared food ordering tools to authenticated MCP clients. Phase 8 includes a responsive Next.js preview, FastAPI authentication and profiles, PostgreSQL catalogue ingestion, authenticated restaurant and menu discovery, persistent carts, simulated placement, delivery tracking and cancellation. No real payment or delivery service is involved. The status indicator checks the API once on page load.
+
+## MCP SERVER — EVALUATOR QUICK START
+
+**http://127.0.0.1:8000/mcp** serves stateless Streamable HTTP. Supply `Authorization: Bearer <token>` on every request. This local endpoint uses pre-issued JWTs. There is no public deployment or OAuth sign-in.
+
+Complete [local setup](#local-setup) and [database seeding](#database-and-api) once. From the repository root, use the existing Compose API alone. The commands below assume a running Docker engine, the seeded database and R001 open in Bengaluru (10:00–23:00 IST, avoid closing time).
+
+```sh
+ORDER_SIMULATION_SPEED=5 docker compose up -d --build api
+# Wait for API startup
+curl -fsS http://127.0.0.1:8000/health
+BASE=http://127.0.0.1:8000
+TOKEN="$(curl -fsS "$BASE/api/eval/token" --json '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}' | backend/.venv/bin/python -c 'import json,sys; print(json.load(sys.stdin)["token"])')"
+```
+
+Each POST returns `{"token":"<JWT>"}` for a new identity. Keep shell tracing off. For manual Inspector use Streamable HTTP, the exact endpoint and an Authorization header containing `Bearer ` followed by the token value. Run `unset TOKEN` when done. For future hosting replace the base with the approved HTTPS origin and configure `MCP_ALLOWED_HOSTS` and `MCP_ALLOWED_ORIGINS` as JSON arrays. See [.env.example](.env.example).
+
+**Reproduce both clients** using Node 26.12.1 and the pinned Python environment. Each script provisions its own credentials and creates persistent simulated orders. The second command runs the official Inspector CLI through its launcher with private inputs.
+
+```sh
+PYTHONPATH=backend backend/.venv/bin/python -m scripts.run_mcp_audit --smoke
+TOOLS_DIR="$(mktemp -d)"
+npm install --prefix "$TOOLS_DIR" --ignore-scripts --no-audit --no-fund @modelcontextprotocol/inspector@2.20.0
+export PATH="$TOOLS_DIR/node_modules/.bin:$PATH"
+mcp-inspector --cli --version
+PYTHONPATH=backend backend/.venv/bin/python -m scripts.run_mcp_audit --smoke --inspector
+```
+
+**Mandatory ordering sequence** using the example identity and a fresh cart. Substitute only actual returned identifiers. Prices in results are paise.
+
+1. `search_restaurants({"city":"Bengaluru","max_price":400})` and `get_menu({"restaurant_id":"R001","page_size":50})`. Check D0001 is eligible. Discovery filters expire after the call. First persist any extra order allergy with `update_cart_constraints`.
+2. `add_to_cart({"dish_id":"D0001","quantity":1,"idempotency_key":"add-1"})` increments the line. Inspect `view_cart({})` and its current version.
+3. `preview_order({})` returns a private five-minute confirmation and authoritative summary. Present it and wait for explicit approval.
+4. `place_order({"confirmation_id":"<from preview>","idempotency_key":"place-1"})`. Only a PLACED receipt identifies an order. On uncertainty retain the exact retry key.
+5. `track_order({"order_id":"<order UUID>"})` returns current status. For a cancellation trial, repeat steps 2–4 with new keys and immediately call `cancel_order({"order_id":"<second UUID>"})`. Only PLACED and ACCEPTED are cancellable. The worker and reads reconcile elapsed deadlines.
+
+**Above ₹2,000** provision a separate identity with budget 5000. Use quantity 6 of D0001 (₹2,058). After the first approved submission, `additional_confirmation_required` means no order exists. Display the summary again, await a second independent decision and submit the returned child through `place_order` with a new key before the original expiry. The backend verifies the sequence. A trusted human approval controller remains future work.
+
+**Supporting tools** are `get_dish`, `update_cart_item`, `remove_cart_item`, `swap_cart_item`, `clear_cart`, `update_cart_constraints` and `list_orders`. The [tool reference](docs/MCP_TOOL_REFERENCE.md) covers bounds, retry effects and errors.
+
+Use 5× for interactive evaluation, or 1× for longer decisions. At the 60× demo default, ten minutes of prep allows just 2.5 seconds to cancel. Existing schedules remain fixed. This is a simulation without real payments, allergy guarantees or a chat agent. Public GitHub visibility, public HTTPS and remote CI verification are outstanding.
+
+[Client setup and future Genie integration](docs/MCP_CLIENT_SETUP.md) · [Architecture](docs/MCP_ARCHITECTURE.md) · [Security](docs/MCP_SECURITY.md) · [Live evidence](docs/MCP_AUDIT_RESULTS.md) · [Technical walkthrough](docs/MCP_WALKTHROUGH.md)
 
 ## Local setup
 
@@ -87,7 +130,7 @@ unset token
 
 ## Limitations and submission
 
-Health checks liveness only. The frontend preview cannot take orders. The REST API supports simulated checkout. No MCP, LLM or deployed service exists yet. The injection scan is heuristic. Empty allergen lists give no guarantee of safety. See [architecture](ARCHITECTURE.md) for future work. The competition requires a **public GitHub repository before submission**. A separate authorized visibility change is pending.
+Health checks liveness only. The frontend preview cannot take orders. The REST API supports simulated checkout. The MCP service runs locally. The LLM and hosted deployment remain pending. The injection scan is heuristic. Empty allergen lists give no guarantee of safety. See [architecture](ARCHITECTURE.md) for future work. The competition requires a **public GitHub repository before submission**. A separate authorized visibility change is pending.
 
 ## Phase 3 catalogue discovery
 

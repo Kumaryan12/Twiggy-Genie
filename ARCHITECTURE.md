@@ -4,11 +4,13 @@
 
 The Next.js preview probes FastAPI health. The API uses typed Pydantic inputs, an explicit field allowlist and request-scoped SQLAlchemy sessions. PostgreSQL is authoritative for identity, active status, profiles, restrictions and catalogue data. The API and database run in Compose. The test service has separate storage. A host-side seed validates the pinned v1 archive against the reproducible audit, writes in one transaction and checks readback. Catalogue text remains untrusted.
 
-[Database design](docs/DATABASE.md) and [authentication](docs/AUTHENTICATION.md) describe the implemented boundaries. The pure policy module treats diet and allergen constraints independently. Missing allergen metadata blocks restricted users. The shared bearer verifier is ready for a future MCP adapter. The remaining commerce interfaces below are planned.
+[Database design](docs/DATABASE.md) and [authentication](docs/AUTHENTICATION.md) describe the implemented boundaries. The pure policy module treats diet and allergen constraints independently. Missing allergen metadata blocks restricted users. REST and MCP use the same bearer verifier.
 
-## Future interfaces
+## Phase 8 interfaces
 
-The FastAPI commerce API and official Python MCP SDK server at `/mcp` over Streamable HTTP will both call shared domain services. All assistant commerce actions, including those from the LangGraph Genie agent, must use the same remote MCP interface.
+See [MCP architecture](docs/MCP_ARCHITECTURE.md) for SDK, lifespan, protocol negotiation and deployment decisions. [Verification](docs/MCP_AUDIT_RESULTS.md) covers both clients.
+
+The FastAPI commerce API and official Python MCP SDK server at `/mcp` over Streamable HTTP both call shared domain services. All assistant commerce actions, including those from the LangGraph Genie agent, must use the same remote MCP interface.
 
 | Tool | Responsibility |
 |---|---|
@@ -48,11 +50,11 @@ Target Vercel for Next.js and Railway for the containerized API, MCP and agent w
 
 ## Phase 3 discovery
 
-Authenticated REST adapters call a shared SQLAlchemy discovery service with a verified user and a server time snapshot. The service narrows candidates in PostgreSQL, aggregates tags per dish, evaluates policy and delivery, then ranks and paginates. It returns typed catalogue views without raw descriptions. There are no schema changes or external search dependencies. See [the pipeline and measurements](docs/SEARCH.md), [simulation assumptions](docs/DELIVERY_ETA.md) and [security boundaries](docs/GUARDRAILS.md). Future MCP adapters should call these services with verified identity. Discovery itself cannot place orders.
+Authenticated REST adapters call a shared SQLAlchemy discovery service with a verified user and a server time snapshot. The service narrows candidates in PostgreSQL, aggregates tags per dish, evaluates policy and delivery, then ranks and paginates. It returns typed catalogue views without raw descriptions. There are no schema changes or external search dependencies. See [the pipeline and measurements](docs/SEARCH.md), [simulation assumptions](docs/DELIVERY_ETA.md) and [security boundaries](docs/GUARDRAILS.md). MCP tools call these services with verified identity. Discovery itself cannot place orders.
 
 ## Phase 4 cart
 
-The HTTP adapter passes typed inputs and the verified principal to CartService. The service owns the transaction and retry receipts. It proposes final line quantities in memory, then the cart policy module reads live catalogue fields and applies dietary, location, monetary and time checks. Row locks coordinate with profile updates. A partial unique index enforces one active cart. No transaction spans a conversation turn. Future MCP adapters should call this same service using a fresh session per command. See [cart architecture](docs/CART.md) for lock order, recovery and future approval snapshots.
+The HTTP adapter passes typed inputs and the verified principal to CartService. The service owns the transaction and retry receipts. It proposes final line quantities in memory, then the cart policy module reads live catalogue fields and applies dietary, location, monetary and time checks. Row locks coordinate with profile updates. A partial unique index enforces one active cart. No transaction spans a conversation turn. MCP calls this same service using a fresh session per command. See [cart architecture](docs/CART.md) for lock order, recovery and future approval snapshots.
 
 ## Phase 5 enforcement
 
@@ -60,8 +62,8 @@ RequestLimits bounds the REST envelope before schema validation. FastAPI depende
 
 ## Phase 6 checkout
 
-The authenticated REST adapter delegates to Checkout using the same session and identity as cart commands. Shared locked_contents, load_catalogue and validate_cart enforce the existing rules at preview and placement. The confirmation row doubles as the durable retry receipt. Unique source carts, deferred PostgreSQL checks and immutable order records complement application validation. The future MCP adapter must delegate to these same methods. Keep streaming protocol checks separate from REST body processing. See [transaction and measurements](docs/CHECKOUT.md), [state machine](docs/CONFIRMATION_PROTOCOL.md) and [approval boundary](docs/CHECKOUT_SECURITY_DESIGN.md).
+The authenticated REST adapter delegates to Checkout using the same session and identity as cart commands. Shared locked_contents, load_catalogue and validate_cart enforce the existing rules at preview and placement. The confirmation row doubles as the durable retry receipt. Unique source carts, deferred PostgreSQL checks and immutable order records complement application validation. The MCP adapter delegates to these same methods. Keep streaming protocol checks separate from REST body processing. See [transaction and measurements](docs/CHECKOUT.md), [state machine](docs/CONFIRMATION_PROTOCOL.md) and [approval boundary](docs/CHECKOUT_SECURITY_DESIGN.md).
 
 ## Phase 7 fulfilment
 
-The 17 application tables now include a separate fulfilment and append-only event stream for each immutable order. Checkout initializes both in its own placement transaction. The original PLACED receipt stays stable. The lifespan worker and owner-scoped REST reads reconcile against the same persisted UTC deadlines. The worker claims bounded batches with SKIP LOCKED. Customer operations acquire the owned fulfilment lock and check the current clock before cancellation. PostgreSQL verifies each step and records the event. See the [state and lock diagrams](docs/ORDER_LIFECYCLE.md) and [worker design](docs/DELIVERY_SIMULATOR.md). A future MCP adapter must call OrderService directly. No streaming service or agent is implemented.
+The 17 application tables now include a separate fulfilment and append-only event stream for each immutable order. Checkout initializes both in its own placement transaction. The original PLACED receipt stays stable. The lifespan worker and owner-scoped REST reads reconcile against the same persisted UTC deadlines. The worker claims bounded batches with SKIP LOCKED. Customer operations acquire the owned fulfilment lock and check the current clock before cancellation. PostgreSQL verifies each step and records the event. See the [state and lock diagrams](docs/ORDER_LIFECYCLE.md) and [worker design](docs/DELIVERY_SIMULATOR.md). The MCP adapter calls OrderService directly. No streaming service or agent is implemented.
