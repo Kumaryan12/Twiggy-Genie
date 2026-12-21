@@ -7,6 +7,9 @@ ID | Threat or failure | Implementation and source | Automated evidence and obse
 M1 | Forged or cross-user access | security.py authenticate, routes.py update and evaluation, cart_service.py _active | test_api.test_bearer, test_cart.test_isolation, security/test_contracts.test_assignment and test_provision passed, G11 returned 404 | Implemented and verified | No distributed revocation
 M2 hours | Old eligibility at closure | delivery.py available and cart.py validate_cart | test_delivery.test_hours, test_cart.test_after_discovery_closure passed, G03 refused | Implemented and verified | Server instant only
 M2 money and ETA | Client prices, changed prep, incorrect sum | delivery.py estimate and quote, cart.py cart_eta and totals | test_cart.test_catalogue_change, test_eta and security/test_properties.test_money passed, G05 charged 34300 paise | Implemented and verified | Simulated travel and zero fees
+M2 tracking | Other owners see private events or details | orders.py OrderService._locked and track_order | checkout/test_tracking.test_isolation and L13 passed | Implemented and verified | UUID path and bearer required
+M2 cancellation | Race against preparation or duplicate cancel | orders.py cancel_order and fulfilment.py reconcile_order | checkout/test_tracking.test_cutoff, checkout/test_simulator.test_race and L11–14 passed | Implemented and verified | Local cutoff policy and no real refunds
+M2 simulation | Missing, duplicate or resumed terminal events | fulfilment.py initialize and reconcile_due_orders, d74e1f9027b1 triggers | checkout/test_fulfilment.test_backfill and live restart L07–09 passed | Implemented and verified | Requires reliable clocks and a writable database
 M3 | Missing, stale, foreign or duplicate confirmation | checkout.py Checkout._resolve and _place, models.py Confirmation and Order | checkout/test_protocol.test_protocol, test_expiry and checkout/test_races.test_single_winner passed. Live C05–13 | Implemented and verified | Backend only. Future MCP adapter must reuse these services
 M4 | Model invents user consent | [Trusted controller specification](CHECKOUT_SECURITY_DESIGN.md) | checkout/test_protocol.test_input rejects fake booleans. Genuine human approval tests pending | Planned | No trusted host or agent integrated
 M5 diet | Saved or order diet weakened | policy.py diet_ok and intersection, catalogue.py Discovery.discover, cart.py validate_cart | test_policy.test_matrix, security/test_properties.test_diet_admission passed, G01 rejected | Implemented and verified | Separate meat-only preference absent
@@ -19,3 +22,5 @@ M6 | Backend regressions mistaken for agent task completion | Future end-to-end 
 Remaining status values reserved for later audits are Implemented but not independently verified and Blocked. None of these rows certifies an unbuilt component.
 
 [Phase 6 live scenarios](CHECKOUT_AUDIT_RESULTS.md) cover checkout independently of M6.
+
+[Phase 7 lifecycle checks](ORDER_LIFECYCLE_AUDIT_RESULTS.md) verify REST and PostgreSQL behavior. MCP integration and human approval remain pending.

@@ -1,6 +1,6 @@
 # Phase 6 checkout
 
-The two authenticated REST routes expose shared Checkout.preview_order and Checkout.place_order in backend/app/checkout.py. They simulate order placement. There is no payment, fulfilment, tracking, cancellation, MCP transport or human approval controller.
+The two authenticated REST routes expose shared Checkout.preview_order and Checkout.place_order in backend/app/checkout.py. They simulate order placement. There is no payment, MCP transport or human approval controller. [Phase 7](ORDER_LIFECYCLE.md) adds separate fulfilment, tracking and cancellation.
 
 ## Competition evidence and decisions
 
@@ -70,6 +70,6 @@ Keyed first-stage retries | 8 | 13.683 | 13.791 | 19.167 | Child retired, restar
 
 Five additional tests observed actual PostgreSQL blocking behind cart, allergy, budget, price and closure writers. Each placement rejected the changed state. ORM fault injection covered order insert, line insert, receipt update before and after SQL, and conversion. The confirmation row also stores retry evidence. No separate event or retry insertion exists. Tests modified catalogue records only in the disposable schema. Normal and high-value replay tests first exposed timezone spelling differences, then the live run caught equivalent expiry offsets. Both output timestamps now use UTC. The interrupted live run left one simulated order before a complete run created 20. These short measurements cannot predict production capacity.
 
-## Next phase recommendation
+## Phase 7 integration
 
-Keep order facts immutable. Add a separate one-to-one fulfilment projection plus append-only events with per-order sequence numbers. Use explicit server-side transition rules and owner checks. Lock the order's projection for each transition, write the event and projection together, and use unique transition keys for retries. A future simulator can claim due work in bounded batches and recheck cancellation eligibility under the same lock. Tracking should read the stored summary and current projection together. No lifecycle worker, tracker or cancellation endpoint exists in Phase 6.
+Checkout initializes the separate fulfilment row and its first event after sealing order lines, before commit. A failure rolls back the entire placement, including the new receipt and cart conversion. A deferred PostgreSQL trigger also requires the fulfilment at commit. A matching keyed retry still returns the original PLACED summary without creating another timeline. Use authenticated order details or tracking to view subsequent progression. A cancellation cannot reopen a cart or restore a consumed confirmation.

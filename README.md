@@ -1,6 +1,6 @@
 # Twiggy Genie
 
-Twiggy Genie will let a web assistant and external AI clients use the same food ordering tools. Phase 6 includes a responsive Next.js preview, FastAPI authentication and profiles, PostgreSQL catalogue ingestion, authenticated restaurant and menu discovery, persistent carts and simulated order placement. No real payment or delivery service is involved. The status indicator checks the API once on page load.
+Twiggy Genie will let a web assistant and external AI clients use the same food ordering tools. Phase 7 includes a responsive Next.js preview, FastAPI authentication and profiles, PostgreSQL catalogue ingestion, authenticated restaurant and menu discovery, persistent carts, simulated placement, delivery tracking and cancellation. No real payment or delivery service is involved. The status indicator checks the API once on page load.
 
 ## Local setup
 
@@ -87,7 +87,7 @@ unset token
 
 ## Limitations and submission
 
-Health checks liveness only. The frontend preview cannot take orders. The REST API supports simulated checkout. No MCP, LLM, simulator or deployed service exists yet. The injection scan is heuristic. Empty allergen lists give no guarantee of safety. See [architecture](ARCHITECTURE.md) for future work. The competition requires a **public GitHub repository before submission**. A separate authorized visibility change is pending.
+Health checks liveness only. The frontend preview cannot take orders. The REST API supports simulated checkout. No MCP, LLM or deployed service exists yet. The injection scan is heuristic. Empty allergen lists give no guarantee of safety. See [architecture](ARCHITECTURE.md) for future work. The competition requires a **public GitHub repository before submission**. A separate authorized visibility change is pending.
 
 ## Phase 3 catalogue discovery
 
@@ -207,4 +207,29 @@ PYTHONPATH=backend backend/.venv/bin/python -m scripts.run_checkout_audit
 
 The last command creates two fresh local evaluation identities and 20 persistent simulated orders per complete run. Run it only on the local simulation while eligible Bengaluru restaurants are open. It replaces [Markdown](docs/CHECKOUT_AUDIT_RESULTS.md) and [JSON](evals/results/checkout_audit.json) reports after success. For verification without creating development orders, use the pytest suite alone.
 
-See [REST checkout](docs/CHECKOUT.md), [confirmation protocol](docs/CONFIRMATION_PROTOCOL.md), [human approval requirements](docs/CHECKOUT_SECURITY_DESIGN.md) and [technical walkthrough](docs/CHECKOUT_WALKTHROUGH.md). The API stops at PLACED.
+See [REST checkout](docs/CHECKOUT.md), [confirmation protocol](docs/CONFIRMATION_PROTOCOL.md), [human approval requirements](docs/CHECKOUT_SECURITY_DESIGN.md) and [technical walkthrough](docs/CHECKOUT_WALKTHROUGH.md). Placement receipts remain PLACED. Use tracking for current status.
+
+## Phase 7 simulated delivery
+
+From a seeded Phase 6 workspace, install the existing dev dependencies and use the existing local Compose project. The forward migration backfills old orders using their original timestamps and 60× schedules. It preserves purchase history. No manual seed or database reset is needed.
+
+```sh
+docker compose --profile test up -d db test-db
+(cd backend && .venv/bin/alembic upgrade head && .venv/bin/alembic current && .venv/bin/alembic check && .venv/bin/pip check)
+docker compose up -d --build api
+docker compose --profile test ps
+curl -fsS http://127.0.0.1:8000/health
+docker compose exec -T api pip check
+backend/.venv/bin/python -m pytest -q --tb=line --hypothesis-show-statistics
+backend/.venv/bin/python -m pytest -q -s --tb=line backend/tests/checkout/test_simulator.py
+ruff check .
+(cd apps/web && npm run lint && npm run typecheck && npm run build && npm test)
+```
+
+To exercise the live local simulation during Bengaluru service hours, use the default enabled worker and speed 60. The following command **briefly stops and restarts the local API** and leaves two fresh evaluation accounts and two simulated orders. Omit --restart for an uninterrupted run. Both modes regenerate [Markdown](docs/ORDER_LIFECYCLE_AUDIT_RESULTS.md) and [JSON](evals/results/order_lifecycle_audit.json).
+
+```sh
+PYTHONPATH=backend backend/.venv/bin/python -m scripts.run_order_lifecycle_audit --restart
+```
+
+See [lifecycle endpoints](docs/ORDER_LIFECYCLE.md), [schedule and worker](docs/DELIVERY_SIMULATOR.md), [database guarantees](docs/DATABASE.md) and [12 technical questions](docs/ORDER_LIFECYCLE_WALKTHROUGH.md).

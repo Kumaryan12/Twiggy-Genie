@@ -141,3 +141,34 @@ def test_worker_recovery(monkeypatch):
         assert len(calls) == before
 
     asyncio.run(run())
+
+
+def test_independent_owners(shop):
+    shop.instant = shop.instant.replace(year=2018)
+    identities = [shop.fresh() for _ in range(8)]
+    gate = Barrier(8, timeout=10)
+
+    def place(h):
+        assert shop.post("cart/items", {"dish_id": "D0001"}, h=h).status_code == 200
+        preview = shop.post("orders/preview", {}, h=h).json()
+        gate.wait()
+        return UUID(
+            shop.place(preview["confirmation_id"], h=h, key="independent").json()[
+                "order_id"
+            ]
+        )
+
+    with ThreadPoolExecutor(8) as pool:
+        ids = list(pool.map(place, identities, timeout=30))
+        assert len(set(ids)) == 8
+        gate = Barrier(2, timeout=10)
+
+        def process(_):
+            with Session(shop.engine) as db, db.begin():
+                gate.wait()
+                return reconcile_due_orders(db, shop.instant + timedelta(hours=1), 4)
+
+        assert list(pool.map(process, range(2), timeout=20)) == [16, 16]
+    with Session(shop.engine) as db:
+        rows = db.scalars(select(OrderEvent).where(OrderEvent.order_id.in_(ids))).all()
+        assert len(rows) == 40 and len({(r.order_id, r.sequence) for r in rows}) == 40

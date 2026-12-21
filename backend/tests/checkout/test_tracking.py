@@ -4,6 +4,7 @@ from uuid import uuid4
 import pytest
 from app.models import Fulfilment, OrderEvent, User
 from sqlalchemy import event, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 
@@ -167,3 +168,21 @@ def test_update_failure(sale, cancel):
         assert (
             len(db.scalars(select(OrderEvent).filter_by(order_id=sale.oid)).all()) == 1
         )
+
+
+@pytest.mark.parametrize("cancel", [False, True])
+def test_no_resumption(sale, cancel):
+    if cancel:
+        assert sale.cancel().status_code == 200
+    else:
+        sale.instant += timedelta(days=1)
+        assert sale.track().json()["status"] == "DELIVERED"
+    before = sale.track().json()
+    with Session(sale.engine) as db, pytest.raises(IntegrityError):
+        f = db.get(Fulfilment, sale.oid)
+        f.status = "ACCEPTED"
+        f.next_at = f.preparing_at
+        f.version = 2
+        f.cancelled_at = None
+        db.commit()
+    assert sale.track().json() == before

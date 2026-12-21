@@ -169,6 +169,23 @@ erDiagram
 ```
 
 - order_confirmations uses a UUID primary key, unique digest, indexed cart FK and version, owner FK, canonical JSONB, snapshot digest, timezone-aware creation, deadline, consumption and invalidation. One partial unique index permits one outstanding record per owner. The optional unique parent FK identifies a continuation. A unique optional order FK identifies a completed receipt. A unique owner and key digest pair enforces durable retry scope. The challenge parent is consumed without an order and must have a matching child by commit.
-- orders stores an immutable UUID, unique source cart FK, indexed owner FK, restaurant FK, PLACED status, four bigint paise amounts, historical JSONB and timestamp. Derive the public reference from the UUID. The initial status and creation time represent the single placement event. No event table or simulator is needed yet.
+- orders stores an immutable UUID, unique source cart FK, indexed owner FK, restaurant FK, PLACED status, four bigint paise amounts, historical JSONB and timestamp. Derive the public reference from the UUID. The initial status and creation time represent the single placement event. The Phase 7 timeline is stored separately.
 - order_items uses the order and dish FKs as its composite key. It freezes name, quantity, unit price, line subtotal and dietary metadata. Quantity is bounded to 1–20 and bigint multiplication checks the line amount. Order charges must be nonnegative and totals must balance.
 - Database triggers prevent updates and deletes of order history and consumed receipts. Line insertion stops once the order is sealed. Deferred validation checks the converted cart, consumed matching confirmation, snapshot, high-value parent and line sum. Checkout foreign keys restrict deletion. Define a reviewed retention and privacy process before operating outside the simulation. Sensitive addresses, coordinates and restrictions are present in internal historical data even though raw confirmation tokens are absent.
+
+## Phase 7 fulfilment storage
+
+Revision d74e1f9027b1 upgrades c61f9182a040 and brings the schema to 17 application tables. All seven earlier checkout triggers remain enabled. All lifecycle timestamps use timezone-aware columns and UTC service instants.
+
+```mermaid
+erDiagram
+    USERS ||--o{ ORDERS : owns
+    ORDERS ||--|{ ORDER_ITEMS : preserves
+    ORDERS ||--|| ORDER_FULFILMENTS : initializes
+    ORDER_FULFILMENTS ||--|{ ORDER_EVENTS : records
+```
+
+- order_fulfilments uses order_id as both primary key and foreign key. It stores status, version, speed, immutable accepted_at, preparing_at, dispatch_at and completion_at deadlines, next_at, changed_at, created_at, updated_at, cancelled_at and optional reason. The four milestone fields are scheduled deadlines even if cancelled. The partial (next_at, order_id) index excludes terminal states. The order history index uses (user_id, created_at, id).
+- order_events uses a generated UUID primary key, order_id FK, sequence, prior and new status, event_type, source, effective_at, recorded_at and optional reason. Unique (order_id, sequence) supports ordered reads. Unique (order_id, status) prevents repeated stages. Raw reasons remain owner-only and must be escaped for display.
+- The deferred require_fulfilment trigger rejects incomplete order commits. The record_step trigger checks the initial state, legal transitions, immutable schedule, sequence, deadline and cancellation cutoff, then appends one event per SQL change. Direct client SQL insertion, updates and deletion of events are blocked by triggers for ordinary database operations. Removing fulfilments is prohibited. Privileged schema administrators remain trusted.
+- Backfill uses the original UTC creation time, recorded preparation and travel values and a frozen 60× factor. A conflict on order_id skips initialization. Only overdue nonterminal steps progress, one SQL update per stage. The migration generated five ordered events for each of 21 past-due purchases. All 21 purchases, 21 lines, 35 confirmation records and 21 converted carts matched their pre-migration values. A populated disposable schema test repeated the backfill without duplicates. Never downgrade development. Downgrade discards the separate lifecycle history.

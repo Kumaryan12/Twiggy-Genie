@@ -61,3 +61,7 @@ RequestLimits bounds the REST envelope before schema validation. FastAPI depende
 ## Phase 6 checkout
 
 The authenticated REST adapter delegates to Checkout using the same session and identity as cart commands. Shared locked_contents, load_catalogue and validate_cart enforce the existing rules at preview and placement. The confirmation row doubles as the durable retry receipt. Unique source carts, deferred PostgreSQL checks and immutable order records complement application validation. The future MCP adapter must delegate to these same methods. Keep streaming protocol checks separate from REST body processing. See [transaction and measurements](docs/CHECKOUT.md), [state machine](docs/CONFIRMATION_PROTOCOL.md) and [approval boundary](docs/CHECKOUT_SECURITY_DESIGN.md).
+
+## Phase 7 fulfilment
+
+The 17 application tables now include a separate fulfilment and append-only event stream for each immutable order. Checkout initializes both in its own placement transaction. The original PLACED receipt stays stable. The lifespan worker and owner-scoped REST reads reconcile against the same persisted UTC deadlines. The worker claims bounded batches with SKIP LOCKED. Customer operations acquire the owned fulfilment lock and check the current clock before cancellation. PostgreSQL verifies each step and records the event. See the [state and lock diagrams](docs/ORDER_LIFECYCLE.md) and [worker design](docs/DELIVERY_SIMULATOR.md). A future MCP adapter must call OrderService directly. No streaming service or agent is implemented.
