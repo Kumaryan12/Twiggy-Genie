@@ -82,6 +82,30 @@ def save_items(db, cart, existing, proposed):
             )
 
 
+def locked_contents(db, cart):
+    """Caller holds profile and active cart locks."""
+    rows = {
+        i.dish_id: i
+        for i in db.scalars(
+            select(CartItem)
+            .where(CartItem.cart_id == cart.id)
+            .order_by(CartItem.id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+    }
+    entries = {k: Entry(row.id, row.quantity) for k, row in rows.items()}
+    extra = set(
+        db.scalars(select(CartAllergen.allergen).where(CartAllergen.cart_id == cart.id))
+    )
+    saved = set(
+        db.scalars(
+            select(UserAllergen.allergen).where(UserAllergen.user_id == cart.user_id)
+        )
+    )
+    return rows, entries, extra, saved
+
+
 class CartService:
     def __init__(self, db: Session, user: User, clock=now):
         self.db = db
@@ -161,33 +185,13 @@ class CartService:
         cart, c = self._active()
         if data.expected_version is not None and data.expected_version != cart.version:
             raise CartError("cart_version_conflict", current_version=cart.version)
-        rows = {
-            i.dish_id: i
-            for i in db.scalars(
-                select(CartItem)
-                .where(CartItem.cart_id == cart.id)
-                .order_by(CartItem.id)
-                .with_for_update()
-                .execution_options(populate_existing=True)
-            )
-        }
-        entries = {k: Entry(row.id, row.quantity) for k, row in rows.items()}
+        rows, entries, extra, saved = locked_contents(db, cart)
         proposed, increased = propose(entries, op, data, item_id)
         if (
             len(proposed) > MAX_LINES
             or sum(i.quantity for i in proposed.values()) > MAX_UNITS
         ):
             raise CartError("cart_size_limit", 422)
-        extra = set(
-            db.scalars(
-                select(CartAllergen.allergen).where(CartAllergen.cart_id == cart.id)
-            )
-        )
-        saved = set(
-            db.scalars(
-                select(UserAllergen.allergen).where(UserAllergen.user_id == self.uid)
-            )
-        )
         changed = proposed != entries
         if op == "constraints":
             tighten(c, data, profile.city)

@@ -15,6 +15,7 @@ from .cart_api import router as cart_router
 from .catalogue import DiscoveryError
 from .db import settings
 from .discovery_api import router as catalogue_router
+from .order_api import router as order_router
 from .request_limits import RequestLimits
 from .routes import router
 
@@ -29,6 +30,7 @@ app.add_middleware(
 )
 app.include_router(router)
 app.include_router(cart_router)
+app.include_router(order_router)
 app.include_router(catalogue_router)
 logger = logging.getLogger("twiggy")
 logger.setLevel(logging.INFO)
@@ -75,6 +77,10 @@ async def invalid(request: Request, exc: RequestValidationError):
             code = "invalid_cart_constraint"
         elif code == "invalid_filters":
             code = "invalid_input"
+    if request.url.path == "/api/orders/place" and any(
+        e["type"] == "missing" and "confirmation_id" in e["loc"] for e in errors
+    ):
+        code = "confirmation_required"
     request.state.decision = code
     return JSONResponse(
         {
@@ -141,6 +147,17 @@ async def log_request(request: Request, call_next):
         )
         if op != "view":
             response.headers["Idempotency-Replayed"] = str(service.replayed).lower()
+    checkout = getattr(request.state, "checkout", None)
+    if checkout and response.status_code < 300:
+        event["superseded"] = checkout.superseded
+        if request.url.path.endswith("/preview"):
+            event["decision"] = "preview_created"
+        elif response.status_code == 202:
+            event["decision"] = "additional_confirmation_required"
+        else:
+            event["decision"] = (
+                "order_replayed" if checkout.replayed else "order_placed"
+            )
     if hasattr(request.state, "decision"):
         event["decision"] = request.state.decision
     if response.status_code in (401, 403):
