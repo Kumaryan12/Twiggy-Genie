@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import create_engine
 from sqlalchemy.engine import make_url
@@ -16,6 +16,33 @@ class Settings(BaseSettings):
     road_distance_multiplier: float = Field(
         default=1.3, ge=1, le=10, allow_inf_nan=False
     )
+    groq_api_key: SecretStr = SecretStr("")
+    groq_model: str = Field("openai/gpt-oss-20b", pattern=r"^[a-zA-Z0-9._/-]{1,100}$")
+    groq_fallback_model: str = Field("", pattern=r"^[a-zA-Z0-9._/-]{0,100}$")
+    genie_mcp_url: str = "http://127.0.0.1:8000/mcp"
+    genie_max_tool_calls: int = Field(12, ge=2, le=24)
+    genie_max_model_calls: int = Field(8, ge=1, le=12)
+    genie_max_turn_seconds: int = Field(60, ge=2, le=120)
+    genie_max_history_tokens: int = Field(12000, ge=2048, le=24000)
+    genie_approval_key: SecretStr = SecretStr("")
+
+    @field_validator("genie_mcp_url")
+    @classmethod
+    def destination(cls, value):
+        from urllib.parse import urlsplit
+
+        u = urlsplit(value)
+        if (
+            not u.hostname
+            or u.username is not None
+            or u.query
+            or u.fragment
+            or u.path != "/mcp"
+            or (u.scheme != "https" and value != "http://127.0.0.1:8000/mcp")
+        ):
+            raise ValueError("Use a trusted HTTPS MCP endpoint or local API")
+        return value
+
     environment: str = "development"
     mcp_allowed_hosts: list[str] = ["127.0.0.1:8000", "localhost:8000"]
     mcp_allowed_origins: list[str] = [

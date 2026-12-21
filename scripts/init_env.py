@@ -1,5 +1,6 @@
 """Generate a local configuration once. Existing files are never overwritten."""
 
+import base64
 import os
 import secrets
 from pathlib import Path
@@ -10,6 +11,7 @@ base = f"postgresql+psycopg://twiggy:{password}@127.0.0.1"
 values = {
     "DATABASE_URL": base + ":55432/twiggy",
     "TEST_DATABASE_URL": base + ":55433/twiggy_test",
+    "GENIE_APPROVAL_KEY": base64.urlsafe_b64encode(secrets.token_bytes(32)).decode(),
     "JWT_SECRET": secrets.token_hex(48),
     "POSTGRES_PASSWORD": password,
 }

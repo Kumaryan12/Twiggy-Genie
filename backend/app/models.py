@@ -5,6 +5,7 @@ from sqlalchemy import (
     BigInteger,
     DateTime,
     ForeignKey,
+    ForeignKeyConstraint,
     Index,
     UniqueConstraint,
     func,
@@ -355,4 +356,72 @@ class OrderEvent(Base):
         UniqueConstraint("order_id", "status"),
         Check("sequence BETWEEN 1 AND 5 AND (sequence=1)=(previous_status IS NULL)"),
         Check("effective_at<=recorded_at"),
+    )
+
+
+class Conversation(Timestamps, Base):
+    __tablename__ = "genie_conversations"
+    id: Mapped[UUID] = column(primary_key=True, default=uuid4)
+    owner: Mapped[UUID] = column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    version: Mapped[int] = column(default=0)
+    context: Mapped[dict] = column(JSONB, default=dict)
+    lease: Mapped[UUID | None]
+    until: Mapped[datetime | None] = column(DateTime(timezone=True))
+    __table_args__ = (
+        UniqueConstraint("id", "owner"),
+        Check("version>=0 AND (lease IS NULL)=(until IS NULL)"),
+    )
+
+
+class Turn(Timestamps, Base):
+    """One client message and its bounded public reply form a single ordered pair."""
+
+    __tablename__ = "genie_turns"
+    id: Mapped[UUID] = column(primary_key=True, default=uuid4)
+    conversation_id: Mapped[UUID] = column(
+        ForeignKey("genie_conversations.id", ondelete="CASCADE")
+    )
+    sequence: Mapped[int]
+    client_message_id: Mapped[str]
+    message: Mapped[str]
+    response: Mapped[dict | None] = column(JSONB)
+    __table_args__ = (
+        UniqueConstraint("conversation_id", "sequence"),
+        UniqueConstraint("conversation_id", "client_message_id"),
+        Check("length(message) BETWEEN 1 AND 2000 AND sequence>0"),
+    )
+
+
+class Approval(Timestamps, Base):
+    __tablename__ = "genie_approvals"
+    id: Mapped[UUID] = column(primary_key=True, default=uuid4)
+    conversation_id: Mapped[UUID]
+    owner: Mapped[UUID]
+    kind: Mapped[str]
+    status: Mapped[str] = column(default="pending")
+    summary: Mapped[dict] = column(JSONB)
+    protected: Mapped[bytes | None]
+    execution_key: Mapped[UUID] = column(default=uuid4, unique=True)
+    expires: Mapped[datetime] = column(DateTime(timezone=True))
+    result: Mapped[dict | None] = column(JSONB)
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["conversation_id", "owner"],
+            ["genie_conversations.id", "genie_conversations.owner"],
+            ondelete="CASCADE",
+        ),
+        Index(
+            "uq_genie_pending",
+            "conversation_id",
+            unique=True,
+            postgresql_where=text("status='pending'"),
+        ),
+        Check("kind IN ('purchase','additional','preference','clear','cancel')"),
+        Check(
+            "status IN ('pending','executing','uncertain','completed','expired','rejected','failed','invalidated')"
+        ),
+        Check(
+            "(protected IS NOT NULL) = (kind IN ('purchase','additional') AND status IN ('pending','executing','uncertain'))"
+        ),
+        Check("(status='completed')=(result IS NOT NULL)"),
     )
