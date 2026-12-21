@@ -1,0 +1,180 @@
+{
+  "utc": "2026-12-21T15:56:59.817815+00:00",
+  "protocol": "2026-07-28",
+  "sdk": "2.4.0",
+  "speed": 5,
+  "inspector": {
+    "protocol": "2025-11-25",
+    "calls": [
+      "search_restaurants",
+      "get_menu",
+      "add_to_cart",
+      "view_cart",
+      "preview_order",
+      "place_order",
+      "track_order",
+      "add_to_cart",
+      "view_cart",
+      "preview_order",
+      "place_order",
+      "cancel_order"
+    ],
+    "schemas": 15,
+    "version": "2.20.0",
+    "node": "v26.12.1"
+  },
+  "checks": [
+    "Missing bearer rejected",
+    "Invalid bearer rejected",
+    "Abandoned HTTP response followed by keyed retry",
+    "Legacy initialize and authenticated cart",
+    "Bearer and server discovery",
+    "All mandatory signatures and 15 JSON schemas",
+    "Unknown tool protocol error",
+    "Authenticated search",
+    "Filtered menu",
+    "add_to_cart rejected with restaurant_closed",
+    "add_to_cart rejected with invalid_input",
+    "add_to_cart rejected with allergen_conflict",
+    "add_to_cart rejected with diet_violation",
+    "Safe addition",
+    "add_to_cart rejected with budget_exceeded",
+    "Cart unchanged after budget rejection",
+    "remove_cart_item rejected with cart_item_not_found",
+    "place_order rejected with confirmation_required",
+    "place_order rejected with confirmation_not_found",
+    "Preview",
+    "No purchase at preview",
+    "place_order rejected with confirmation_not_found",
+    "Atomic swap",
+    "place_order rejected with confirmation_cart_changed",
+    "Ordinary PLACED",
+    "Matching retry returns same receipt",
+    "place_order rejected with confirmation_already_used",
+    "track_order rejected with order_not_found",
+    "cancel_order rejected with order_not_found",
+    "Live tracking",
+    "Eligible cancellation",
+    "Terminal cancellation stable",
+    "Absolute quantity",
+    "High value challenge creates no order",
+    "place_order rejected with confirmation_not_found",
+    "Continuation placed exactly once",
+    "Eight concurrent reads isolated",
+    "Worker advanced stored schedule after Docker restart",
+    "Reconnect and track with original bearer",
+    "Cancellation closed at persisted cutoff"
+  ],
+  "ms": {
+    "MCP connect": {
+      "n": 10,
+      "mean": 5.890088,
+      "median": 5.843438,
+      "p95": 6.9495
+    },
+    "MCP list": {
+      "n": 10,
+      "mean": 3.071379,
+      "median": 2.955312,
+      "p95": 3.755125
+    },
+    "REST search_restaurants": {
+      "n": 10,
+      "mean": 13.658908,
+      "median": 8.927042,
+      "p95": 32.339042
+    },
+    "REST get_menu": {
+      "n": 10,
+      "mean": 4.703996,
+      "median": 4.545187,
+      "p95": 5.707542
+    },
+    "REST add_to_cart": {
+      "n": 10,
+      "mean": 5.955988,
+      "median": 5.945375,
+      "p95": 7.341292
+    },
+    "REST view_cart": {
+      "n": 10,
+      "mean": 4.963979,
+      "median": 4.82775,
+      "p95": 5.995625
+    },
+    "REST guardrail": {
+      "n": 10,
+      "mean": 4.62,
+      "median": 4.53425,
+      "p95": 5.526083
+    },
+    "REST preview_order": {
+      "n": 10,
+      "mean": 5.859063,
+      "median": 5.834584,
+      "p95": 6.755584
+    },
+    "REST place_order": {
+      "n": 10,
+      "mean": 7.322562,
+      "median": 7.215125,
+      "p95": 8.302417
+    },
+    "REST track_order": {
+      "n": 10,
+      "mean": 3.167183,
+      "median": 2.920396,
+      "p95": 5.575708
+    },
+    "MCP search_restaurants": {
+      "n": 10,
+      "mean": 9.983487,
+      "median": 10.054938,
+      "p95": 10.643291
+    },
+    "MCP get_menu": {
+      "n": 10,
+      "mean": 5.469533,
+      "median": 5.427854,
+      "p95": 6.112834
+    },
+    "MCP add_to_cart": {
+      "n": 10,
+      "mean": 6.387129,
+      "median": 6.210021,
+      "p95": 7.488333
+    },
+    "MCP view_cart": {
+      "n": 10,
+      "mean": 5.091312,
+      "median": 5.064646,
+      "p95": 5.629166
+    },
+    "MCP guardrail": {
+      "n": 10,
+      "mean": 5.074204,
+      "median": 5.1145,
+      "p95": 5.484292
+    },
+    "MCP preview_order": {
+      "n": 10,
+      "mean": 6.393179,
+      "median": 6.237229,
+      "p95": 7.293208
+    },
+    "MCP place_order": {
+      "n": 10,
+      "mean": 7.660654,
+      "median": 7.562604,
+      "p95": 8.614459
+    },
+    "MCP track_order": {
+      "n": 10,
+      "mean": 3.6655,
+      "median": 3.624124,
+      "p95": 4.463459
+    }
+  },
+  "environment": "Local Docker Compose API and PostgreSQL 17 over loopback. Python 3.12 host client.",
+  "method": "Stateless Streamable HTTP with JSON responses. Sequential, concurrency one. Timings include client serialization, loopback HTTP, JWT checks, database and response decoding. Each pair alternates order, uses fresh identical profiles and default pages, and excludes provisioning. REST reuses HTTPX connections. MCP opens a client per cycle and bypasses list caching. Connect includes server discovery. Guardrail measures a rejected nonvegetarian addition. Nearest-rank P95 is the maximum at n=10. Inspector timings excluded."
+}
