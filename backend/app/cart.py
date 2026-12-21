@@ -11,12 +11,10 @@ from .cart_schemas import CartView, Constraints, Line, Rules
 from .catalogue import Criteria, destination
 from .delivery import Point, available, estimate, quote
 from .models import CartConstraints, Dish, DishAllergen, Profile, Restaurant
-from .policy import allergens_ok, diet_ok
+from .policy import allergens_ok, ceiling, diet_ok, intersection
 
 MAX_LINES = 20
 MAX_UNITS = 100
-# The four existing permission sets are nested from narrowest to broadest.
-DIETS = ("jain", "veg", "eggetarian", "nonveg")
 
 
 class CartError(Exception):
@@ -31,10 +29,6 @@ class CartError(Exception):
 class Entry:
     item_id: UUID
     quantity: int
-
-
-def intersection(*diets):
-    return min((d for d in diets if d is not None), key=DIETS.index, default=None)
 
 
 def tighten(c: CartConstraints, patch: Constraints, city: str):
@@ -144,7 +138,7 @@ def validate_cart(
     r = restaurants[next(iter(ids))] if ids else None
     diet = intersection(profile.diet, c.diet)
     excluded = sorted(extra | saved)
-    budget = min(profile.budget_paise, c.max_total_paise or profile.budget_paise)
+    budget = ceiling(profile.budget_paise, c.max_total_paise)
     delivery = None
     common = []
     if r:

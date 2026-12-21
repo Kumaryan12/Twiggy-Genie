@@ -1,11 +1,13 @@
 import json
 import logging
 from time import monotonic
+from uuid import uuid4
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import DBAPIError
 from starlette.exceptions import HTTPException
 
 from .cart import CartError
@@ -13,11 +15,14 @@ from .cart_api import router as cart_router
 from .catalogue import DiscoveryError
 from .db import settings
 from .discovery_api import router as catalogue_router
+from .request_limits import RequestLimits
 from .routes import router
 
 app = FastAPI(title="Twiggy Genie")
+app.add_middleware(RequestLimits)
 app.add_middleware(
     CORSMiddleware,
+    expose_headers=["Idempotency-Replayed", "X-Request-ID"],
     allow_origins=settings.cors_origins,
     allow_methods=["GET", "POST", "PATCH", "DELETE"],
     allow_headers=["Authorization", "Content-Type", "Idempotency-Key"],
@@ -33,6 +38,7 @@ logger.propagate = False
 
 @app.exception_handler(CartError)
 async def cart_error(request: Request, exc: CartError):
+    request.state.decision = exc.code
     return JSONResponse(
         {"error": {"status": exc.status, "code": exc.code, **exc.details}},
         status_code=exc.status,
@@ -41,6 +47,7 @@ async def cart_error(request: Request, exc: CartError):
 
 @app.exception_handler(DiscoveryError)
 async def discovery_error(request: Request, exc: DiscoveryError):
+    request.state.decision = exc.code
     return JSONResponse(
         {"error": {"status": exc.status, "code": exc.code}}, status_code=exc.status
     )
@@ -68,6 +75,7 @@ async def invalid(request: Request, exc: RequestValidationError):
             code = "invalid_cart_constraint"
         elif code == "invalid_filters":
             code = "invalid_input"
+    request.state.decision = code
     return JSONResponse(
         {
             "error": {
@@ -99,14 +107,44 @@ async def http_error(request: Request, exc: HTTPException):
 @app.middleware("http")
 async def log_request(request: Request, call_next):
     start = monotonic()
-    event = {"environment": settings.environment, "method": request.method}
+    request_id = uuid4().hex
+    event = {
+        "request_id": request_id,
+        "environment": settings.environment,
+        "method": request.method,
+    }
     try:
         response = await call_next(request)
+    except DBAPIError as exc:
+        state = getattr(exc.orig, "sqlstate", None)
+        event["sqlstate"] = state
+        status = 503 if state in {"40001", "40P01", "55P03", "57014"} else 500
+        code = "transaction_conflict" if status == 503 else "database_error"
+        request.state.decision = code
+        response = JSONResponse(
+            {"error": {"status": status, "code": code}}, status_code=status
+        )
     except Exception as exc:  # noqa: BLE001 - redact unexpected errors at the HTTP boundary
         event["exception"] = type(exc).__name__
         response = JSONResponse(
             {"error": {"status": 500, "code": "internal_error"}}, status_code=500
         )
+    response.headers["X-Request-ID"] = request_id
+    service = getattr(request.state, "service", None)
+    if service and hasattr(service, "decision"):
+        op, valid, reasons = service.decision
+        event.update(
+            operation=op,
+            decision="replayed" if service.replayed else "accepted",
+            valid=valid,
+            reasons=reasons,
+        )
+        if op != "view":
+            response.headers["Idempotency-Replayed"] = str(service.replayed).lower()
+    if hasattr(request.state, "decision"):
+        event["decision"] = request.state.decision
+    if response.status_code in (401, 403):
+        event["decision"] = "authorization_failure"
     if request.url.path.startswith("/api/"):
         response.headers["Cache-Control"] = "no-store"
     event.update(

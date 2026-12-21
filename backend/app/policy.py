@@ -5,6 +5,8 @@ ALIASES = {"peanuts": "peanut", "tree_nuts": "tree_nut", "eggs": "egg"}
 
 
 def normalize(value: str) -> str:
+    if not isinstance(value, str):
+        raise TypeError("unsupported allergen")
     key = "_".join(value.strip().lower().replace("-", " ").split())
     key = ALIASES.get(key, key)
     if key not in ALLERGENS:
@@ -13,6 +15,8 @@ def normalize(value: str) -> str:
 
 
 def diet_ok(diet: str, veg_type: str, jain_friendly: bool) -> bool:
+    if not isinstance(veg_type, str) or not isinstance(diet, str):
+        return False
     if diet == "jain":
         return veg_type == "veg" and jain_friendly is True
     allowed = {
@@ -30,8 +34,24 @@ def compatible(diet, veg_type, jain_friendly, restrictions, listed):
 
 
 def allergens_ok(restrictions, listed):
-    if not restrictions:
-        return True
-    if listed is None:
+    if not isinstance(restrictions, (set, frozenset, list, tuple)):
         return False
-    return set(map(normalize, restrictions)).isdisjoint(map(normalize, listed))
+    if listed is None:
+        return not restrictions
+    if not isinstance(listed, (set, frozenset, list, tuple)):
+        return False
+    try:
+        blocked = set(map(normalize, restrictions))
+        return blocked.isdisjoint(set(map(normalize, listed)))
+    except (TypeError, ValueError):
+        return False
+
+
+def intersection(*diets):
+    """Permission sets nest from narrowest to broadest."""
+    order = ("jain", "veg", "eggetarian", "nonveg")
+    return min((d for d in diets if d is not None), key=order.index, default=None)
+
+
+def ceiling(*amounts):
+    return min((x for x in amounts if x is not None), default=None)

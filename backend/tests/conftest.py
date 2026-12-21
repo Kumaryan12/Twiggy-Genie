@@ -27,7 +27,11 @@ def database():
         pytest.fail("Use a dedicated local twiggy_test database")
     schema = "test_" + uuid4().hex
     engine = create_engine(
-        url, connect_args={"options": f"-csearch_path={schema}"}, hide_parameters=True
+        url,
+        connect_args={
+            "options": f"-csearch_path={schema} -cstatement_timeout=15000 -clock_timeout=8000"
+        },
+        hide_parameters=True,
     )
     with engine.begin() as conn:
         conn.execute(CreateSchema(schema))

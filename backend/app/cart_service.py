@@ -87,6 +87,7 @@ class CartService:
         self.db = db
         self.uid = user.id
         self.clock = clock
+        self.replayed = False
 
     def view_cart(self):
         return self._execute("view", Mutation())
@@ -128,6 +129,7 @@ class CartService:
         return cart, rules
 
     def _execute(self, op, data, key=None, item_id=None):
+        self.replayed = False
         # Authentication has already autobegun this request's SQLAlchemy transaction.
         try:
             profile = self.db.get(
@@ -137,6 +139,7 @@ class CartService:
                 raise CartError("invalid_token", 401)
             result = self._command(profile, op, data, key, item_id)
             self.db.commit()
+            self.decision = (op, result.valid, result.reasons)
             return result
         except Exception:
             self.db.rollback()
@@ -153,6 +156,7 @@ class CartService:
             if receipt:
                 if receipt.payload_digest != payload:
                     raise CartError("idempotency_conflict")
+                self.replayed = True
                 return CartView.model_validate(receipt.response)
         cart, c = self._active()
         if data.expected_version is not None and data.expected_version != cart.version:
@@ -162,6 +166,8 @@ class CartService:
             for i in db.scalars(
                 select(CartItem)
                 .where(CartItem.cart_id == cart.id)
+                .order_by(CartItem.id)
+                .with_for_update()
                 .execution_options(populate_existing=True)
             )
         }
@@ -190,9 +196,12 @@ class CartService:
             extra.update(additions)
             db.add_all(CartAllergen(cart_id=cart.id, allergen=a) for a in additions)
 
-        catalogue = load_catalogue(db, set(proposed))
+        catalogue = load_catalogue(
+            db, set(proposed) | (set(entries) if op == "swap" else set())
+        )
+        instant = self.clock()
         result = validate_cart(
-            db, cart, profile, c, extra, saved, proposed, catalogue, self.clock()
+            db, cart, profile, c, extra, saved, proposed, catalogue, instant
         )
         if increased and not result.valid:
             # A replacement can repair one line even while another line needs repair.
@@ -203,6 +212,13 @@ class CartService:
                     raise CartError(replacement.reasons[0])
                 if result.remaining_budget_paise < 0:
                     raise CartError("budget_exceeded")
+                before = validate_cart(
+                    db, cart, profile, c, extra, saved, entries, catalogue, instant
+                )
+                if not any(
+                    i.item_id == item_id and not i.eligible for i in before.items
+                ):
+                    raise CartError("repair_required")
             else:
                 raise CartError(result.reasons[0])
         if changed:

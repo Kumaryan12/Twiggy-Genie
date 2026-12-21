@@ -15,6 +15,9 @@ from sqlalchemy.orm import Session, defer
 from .delivery import Estimate, Point, Price, Source, available, estimate, quote
 from .models import (
     Allergen,
+    Cart,
+    CartAllergen,
+    CartConstraints,
     Dish,
     DishAllergen,
     Profile,
@@ -22,7 +25,7 @@ from .models import (
     User,
     UserAllergen,
 )
-from .policy import compatible, diet_ok
+from .policy import ceiling, compatible, diet_ok, intersection
 from .schemas import Diet, Input, Name, Tags
 
 Sort = Literal["rating", "price", "fastest"]
@@ -246,17 +249,45 @@ class Discovery:
     def __init__(self, db: Session, user: User, instant: datetime):
         self.db = db
         self.instant = instant
-        self.profile, self.exclusions = db.execute(
-            select(
-                Profile,
-                func.array_agg(UserAllergen.allergen).filter(
-                    UserAllergen.allergen.is_not(None)
-                ),
+        saved = (
+            select(func.array_agg(UserAllergen.allergen))
+            .where(UserAllergen.user_id == Profile.user_id)
+            .correlate(Profile)
+            .scalar_subquery()
+        )
+        temporary = (
+            select(func.array_agg(CartAllergen.allergen))
+            .where(CartAllergen.cart_id == Cart.id)
+            .correlate(Cart)
+            .scalar_subquery()
+        )
+        self.profile, self.rules, profile_tags, order_tags = db.execute(
+            select(Profile, CartConstraints, saved, temporary)
+            .select_from(Profile)
+            .outerjoin(
+                Cart, (Cart.user_id == Profile.user_id) & (Cart.status == "active")
             )
-            .outerjoin(UserAllergen, Profile.user_id == UserAllergen.user_id)
+            .outerjoin(CartConstraints, CartConstraints.cart_id == Cart.id)
             .where(Profile.user_id == user.id)
-            .group_by(Profile.user_id)
+            .execution_options(populate_existing=True)
         ).one()
+        self.exclusions = set(profile_tags or []) | set(order_tags or [])
+        self.diet = intersection(
+            self.profile.diet, self.rules.diet if self.rules else None
+        )
+
+    def _apply_order(self, f: Filters, city: str):
+        c = self.rules
+        if not c:
+            return f
+        changes = {
+            "max_eta": ceiling(f.max_eta, c.max_eta),
+            "min_spice": max(f.min_spice, c.min_spice or 0),
+            "max_spice": ceiling(f.max_spice, c.max_spice),
+        }
+        if f.latitude is None and c.location_city == city:
+            changes.update(latitude=c.latitude, longitude=c.longitude)
+        return f.model_copy(update=changes)
 
     def context(self, f: Criteria, target: Restaurant | None):
         requested = f.city or (target.city if target else self.profile.city)
@@ -269,8 +300,9 @@ class Discovery:
             raise DiscoveryError("unsupported_city")
         if target and target.city != row.city:
             raise DiscoveryError("city_mismatch")
+        f = self._apply_order(f, row.city)
         point, source = destination(f, self.profile, row.city, row[1:])
-        return row.city, point, source
+        return row.city, point, source, f
 
     def venues(self, f: Criteria, city: str, target: Restaurant | None):
         stmt = (
@@ -343,7 +375,7 @@ class Discovery:
             if not rid:
                 raise DiscoveryError("invalid_dish_id", 404)
         target = restaurant(self.db, rid) if rid else None
-        city, point, source = self.context(f, target)
+        city, point, source, f = self.context(f, target)
         venues = self.venues(f, city, target)
         if did and rid not in venues:
             raise DiscoveryError("filter_mismatch")
@@ -354,8 +386,9 @@ class Discovery:
                 if v[0].rating >= f.min_restaurant_rating
                 and (v[0].available or f.availability == "all")
             }
-        total_cap = min(
+        total_cap = ceiling(
             self.profile.budget_paise,
+            self.rules.max_total_paise if self.rules else None,
             f.max_total * 100 if f.max_total else self.profile.budget_paise,
         )
         cap = min(total_cap, f.max_price * 100 if f.max_price else total_cap)
@@ -378,9 +411,7 @@ class Discovery:
                 )
             ):
                 reasons.append("filter_mismatch")
-            if not compatible(
-                self.profile.diet, d.veg_type, d.jain_friendly, excluded, listed
-            ):
+            if not compatible(self.diet, d.veg_type, d.jain_friendly, excluded, listed):
                 reasons.append("profile_restriction")
             if (f.diet and not diet_ok(f.diet, d.veg_type, d.jain_friendly)) or (
                 f.jain_friendly and not diet_ok("jain", d.veg_type, d.jain_friendly)

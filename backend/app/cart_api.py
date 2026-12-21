@@ -38,7 +38,14 @@ def cart_service(db: DB, user: Current):
     return CartService(db, user)
 
 
-Service = Annotated[CartService, Depends(cart_service)]
+def tracked_service(
+    request: Request, service: Annotated[CartService, Depends(cart_service)]
+):
+    request.state.service = service
+    return service
+
+
+Service = Annotated[CartService, Depends(tracked_service)]
 
 
 @router.get("")
