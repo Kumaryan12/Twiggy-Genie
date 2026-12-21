@@ -1,8 +1,8 @@
-from datetime import datetime, time, UTC
+from datetime import UTC, datetime, time
 
 import pytest
-from app.delivery import IST, Point, available, estimate, haversine, quote
 from app.db import Settings
+from app.delivery import IST, Point, available, estimate, haversine, quote
 from pydantic import ValidationError
 
 

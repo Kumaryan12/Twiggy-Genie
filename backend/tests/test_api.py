@@ -3,32 +3,14 @@ from uuid import UUID, uuid4
 
 import jwt
 import pytest
-from app.db import session, settings
-from app.main import app
+from app.db import settings
 from app.models import Profile, User
 from app.security import hasher
-from fastapi.testclient import TestClient
 from pydantic import SecretStr
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 BASE = {"diet": "veg", "allergens": ["peanut"], "city": "Bengaluru", "budget": 500}
-
-
-@pytest.fixture
-def client(seeded, monkeypatch):
-    monkeypatch.setattr(settings, "jwt_secret", SecretStr(secrets.token_hex(40)))
-
-    def override():
-        with Session(seeded, expire_on_commit=False) as db:
-            yield db
-
-    app.dependency_overrides[session] = override
-    try:
-        with TestClient(app) as client:
-            yield client
-    finally:
-        app.dependency_overrides.clear()
 
 
 def bearer(token):

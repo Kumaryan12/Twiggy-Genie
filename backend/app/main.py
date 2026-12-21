@@ -8,7 +8,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 
+from .catalogue import DiscoveryError
 from .db import settings
+from .discovery_api import router as catalogue_router
 from .routes import router
 
 app = FastAPI(title="Twiggy Genie")
@@ -19,10 +21,18 @@ app.add_middleware(
     allow_headers=["Authorization", "Content-Type"],
 )
 app.include_router(router)
+app.include_router(catalogue_router)
 logger = logging.getLogger("twiggy")
 logger.setLevel(logging.INFO)
 logger.addHandler(logging.StreamHandler())
 logger.propagate = False
+
+
+@app.exception_handler(DiscoveryError)
+async def discovery_error(request: Request, exc: DiscoveryError):
+    return JSONResponse(
+        {"error": {"status": exc.status, "code": exc.code}}, status_code=exc.status
+    )
 
 
 @app.exception_handler(RequestValidationError)
@@ -33,6 +43,13 @@ async def invalid(request: Request, exc: RequestValidationError):
         if any(e["type"] == "unsupported_allergen" for e in errors)
         else "invalid_input"
     )
+    if any(
+        e["type"] == "invalid_coordinates" or set(e["loc"]) & {"latitude", "longitude"}
+        for e in errors
+    ):
+        code = "invalid_coordinates"
+    elif code == "invalid_input" and any(e["loc"][0] == "query" for e in errors):
+        code = "invalid_filters"
     return JSONResponse(
         {
             "error": {

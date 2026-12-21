@@ -1,11 +1,16 @@
+import secrets
 from pathlib import Path
 from uuid import uuid4
 
 import pytest
 from alembic import command
 from alembic.config import Config
-from app.db import db_url, settings
+from app.db import db_url, session, settings
+from app.main import app
+from fastapi.testclient import TestClient
+from pydantic import SecretStr
 from sqlalchemy import create_engine, inspect, text
+from sqlalchemy.orm import Session
 from sqlalchemy.schema import CreateSchema, DropSchema
 
 from scripts.seed_database import seed
@@ -50,3 +55,19 @@ def seeded(database):
     first = seed(database)
     assert seed(database) == first
     return database
+
+
+@pytest.fixture
+def client(seeded, monkeypatch):
+    monkeypatch.setattr(settings, "jwt_secret", SecretStr(secrets.token_hex(40)))
+
+    def override():
+        with Session(seeded, expire_on_commit=False) as db:
+            yield db
+
+    app.dependency_overrides[session] = override
+    try:
+        with TestClient(app) as client:
+            yield client
+    finally:
+        app.dependency_overrides.clear()
