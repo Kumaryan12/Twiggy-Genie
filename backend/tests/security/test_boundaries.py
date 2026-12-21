@@ -5,7 +5,7 @@ from app.schemas import Evaluation
 E = "/api/eval/token"
 C = "/api/cart"
 P = C + "/constraints"
-I = C + "/items"
+ITEMS = C + "/items"
 BASE = {"diet": "veg", "city": "Bengaluru", "budget": 500, "allergens": []}
 
 
@@ -20,7 +20,7 @@ def test_temporary_policy_discovery(client, identity):
         assert not client.get("/api/dishes/" + did, headers=h).json()["dish"][
             "eligible"
         ]
-        assert client.post(I, headers=h, json={"dish_id": did}).status_code == 409
+        assert client.post(ITEMS, headers=h, json={"dish_id": did}).status_code == 409
     for path in ["/api/restaurants/search", "/api/restaurants/R001/menu"]:
         rows = client.get(
             path, headers=h, params={"diet": "nonveg", "max_total": 1000}
@@ -41,9 +41,9 @@ def test_allergen_data():
 
 def test_replay_signal(client, identity):
     h = identity() | {"Idempotency-Key": "same"}
-    a = client.post(I, headers=h, json={"dish_id": "D0003"})
+    a = client.post(ITEMS, headers=h, json={"dish_id": "D0003"})
     client.patch("/api/profile", headers=h, json={"allergens": ["gluten"]})
-    b = client.post(I, headers=h, json={"dish_id": "D0003"})
+    b = client.post(ITEMS, headers=h, json={"dish_id": "D0003"})
     assert b.json() == a.json()
     assert b.headers.get("Idempotency-Replayed") == "true"
     assert a.headers.get("Idempotency-Replayed") == "false"
@@ -98,7 +98,7 @@ def test_wrong_tag_type():
 def test_recovery_scope(client, identity):
     h = identity(budget=2000)
     for key in ["D0003", "D0005"]:
-        cart = client.post(I, headers=h, json={"dish_id": key}).json()
+        cart = client.post(ITEMS, headers=h, json={"dish_id": key}).json()
     before = client.patch(P, headers=h, json={"exclude_allergens": ["gluten"]}).json()
     assert not before["valid"]
     response = client.post(

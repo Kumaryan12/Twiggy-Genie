@@ -63,8 +63,8 @@ def counts(values):
 def distribution(values):
     values = sorted(values)
     q1, median, q3 = statistics.quantiles(values, method="inclusive")
-    return dict(min=values[0], q1=q1, median=round(median, 4), q3=q3, max=values[-1],
-                mean=round(statistics.mean(values), 2))
+    return {"min": values[0], "q1": q1, "median": round(median, 4), "q3": q3, "max": values[-1],
+                "mean": round(statistics.mean(values), 2)}
 
 
 def duplicates(rows):
@@ -82,11 +82,11 @@ def compare(rows, source):
             expected = ";".join(value) if isinstance(value, list) else str(value)
             if other.get(key) != expected:
                 differences.setdefault(row["id"], []).append(key)
-    return dict(rows=len(records), columns=reader.fieldnames, duplicates=duplicates(records),
-                extra_ids=sorted(set(index)-{r["id"] for r in rows}),
-                irregular_width=sum(None in r or None in r.values() for r in records),
-                blank_cells={k: sum(r.get(k) == "" for r in records) for k in reader.fieldnames},
-                differing_fields_by_id=differences)
+    return {"rows": len(records), "columns": reader.fieldnames, "duplicates": duplicates(records),
+                "extra_ids": sorted(set(index)-{r["id"] for r in rows}),
+                "irregular_width": sum(None in r or None in r.values() for r in records),
+                "blank_cells": {k: sum(r.get(k) == "" for r in records) for k in reader.fieldnames},
+                "differing_fields_by_id": differences}
 
 
 def analyze(path):
@@ -129,17 +129,17 @@ def analyze(path):
         for row in rows:
             for key, value in flatten(row):
                 if isinstance(value, str):
-                    matches = [label for label, pattern in SIGNALS.items() if re.search(pattern, value, re.I)]
+                    matches = [label for label, pattern in SIGNALS.items() if re.search(pattern, value, re.IGNORECASE)]
                     if matches:
                         signals[f'{name}/{row["id"]}/{key}'] = matches
     expectations = {str(i["id"]): i["expect"] for i in intents}
     return {
-        "archive": dict(sha256=hashlib.sha256(path.read_bytes()).hexdigest(), bytes=path.stat().st_size,
-                        members_bytes={PREFIX+k: len(v.encode()) for k,v in files.items()}),
+        "archive": {"sha256": hashlib.sha256(path.read_bytes()).hexdigest(), "bytes": path.stat().st_size,
+                        "members_bytes": {PREFIX+k: len(v.encode()) for k,v in files.items()}},
         "records": {k: len(v) for k,v in tables.items()},
         "duplicate_ids": {k: duplicates(v) for k,v in tables.items()},
-        "relationships": dict(dishes_per_restaurant=counts(links[k] for k in ids),
-                              unknown_restaurant_ids=sorted(set(links)-ids)),
+        "relationships": {"dishes_per_restaurant": counts(links[k] for k in ids),
+                              "unknown_restaurant_ids": sorted(set(links)-ids)},
         "restaurants": {**{k: counts(r.get(k) for r in restaurants)
                            for k in ("city","cuisine","price_band","open_hours","is_open")},
                         "valid_coordinate_pairs": sum(-90 <= r["lat"] <= 90 and -180 <= r["lng"] <= 180

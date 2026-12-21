@@ -16,7 +16,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 C = "/api/cart"
-I = C + "/items"
+ITEMS = C + "/items"
 S = C + "/swap"
 P = C + "/constraints"
 PROFILE = "/api/profile"
@@ -66,7 +66,7 @@ def request(client, auth, method="GET", path=C, code=None, **data):
 
 
 def add(client, auth, dish="D0001", qty=1, **params):
-    return request(client, auth, "POST", I, dish_id=dish, quantity=qty, **params)
+    return request(client, auth, "POST", ITEMS, dish_id=dish, quantity=qty, **params)
 
 
 def line(cart):
@@ -82,7 +82,7 @@ def test_operations(client, auth):
     b = add(client, auth)
     assert a["cart_id"] == empty["cart_id"] and line(a) == line(b)
     assert b["total_paise"] == 68600 and b["version"] == 2
-    path = I + "/" + line(a)
+    path = ITEMS + "/" + line(a)
     assert request(client, auth, "PATCH", path, quantity=2) == b
     c = request(client, auth, "PATCH", path, quantity=4, expected_version=2)
     assert c["version"] == 3 and c["total_paise"] == 137200
@@ -117,9 +117,9 @@ def test_mass_assignment(client, auth, field):
 def test_auth(client):
     for method, path in [
         ("GET", C),
-        ("POST", I),
-        ("PATCH", I + "/" + str(uuid4())),
-        ("DELETE", I + "/" + str(uuid4())),
+        ("POST", ITEMS),
+        ("PATCH", ITEMS + "/" + str(uuid4())),
+        ("DELETE", ITEMS + "/" + str(uuid4())),
         ("POST", S),
         ("PATCH", P),
         ("DELETE", C),
@@ -135,7 +135,7 @@ def test_isolation(client, auth):
     item = line(a)
     for method, data in [("PATCH", {"quantity": 2}), ("DELETE", {})]:
         request(
-            client, other, method, I + "/" + item, code="cart_item_not_found", **data
+            client, other, method, ITEMS + "/" + item, code="cart_item_not_found", **data
         )
     request(
         client,
@@ -222,12 +222,12 @@ def test_budget(client):
     a = add(client, h, qty=2)
     assert a["remaining_budget_paise"] == 0 and a["effective_budget_paise"] == 68600
     add(client, h, "D0005", code="budget_exceeded")
-    request(client, h, "PATCH", I + "/" + line(a), quantity=3, code="budget_exceeded")
+    request(client, h, "PATCH", ITEMS + "/" + line(a), quantity=3, code="budget_exceeded")
     assert request(client, h) == a
     reduced = request(client, h, "PATCH", P, max_total=400)
     assert reduced["affected_item_ids"] == [line(a)]
     assert reduced["remaining_budget_paise"] == -28600 and not reduced["valid"]
-    assert request(client, h, "PATCH", I + "/" + line(a), quantity=1)["valid"]
+    assert request(client, h, "PATCH", ITEMS + "/" + line(a), quantity=1)["valid"]
 
 
 def test_cumulative_and_swap(client):
@@ -288,7 +288,7 @@ def test_eta(client, auth):
     c = request(client, auth, "PATCH", P, **LOC, max_eta=12)
     assert c["delivery"]["location_source"] == "explicit_coordinates" and not c["valid"]
     assert c["items"][1]["reasons"] == ["eta_limit_exceeded"]
-    d = request(client, auth, "DELETE", I + "/" + c["items"][1]["item_id"])
+    d = request(client, auth, "DELETE", ITEMS + "/" + c["items"][1]["item_id"])
     assert d["valid"] and d["delivery"]["eta_minutes"] == 10
     add(client, auth, "D0005", code="eta_limit_exceeded")
     request(client, auth, "PATCH", PROFILE, latitude=12, longitude=76)
@@ -312,9 +312,9 @@ def test_profile_change(client, auth, change, reason):
     request(client, auth, "PATCH", PROFILE, **change)
     b = request(client, auth)
     assert not b["valid"] and reason in b["reasons"] and b["version"] == a["version"]
-    c = request(client, auth, "PATCH", I + "/" + line(a), quantity=1)
+    c = request(client, auth, "PATCH", ITEMS + "/" + line(a), quantity=1)
     assert c["version"] == 2
-    assert request(client, auth, "DELETE", I + "/" + line(a))["valid"]
+    assert request(client, auth, "DELETE", ITEMS + "/" + line(a))["valid"]
 
 
 @pytest.mark.parametrize(
@@ -360,7 +360,7 @@ def test_concurrent_add(client, mode):
     if mode == "retry":
         h["Idempotency-Key"] = "same"
     responses = race(
-        *([lambda: client.post(I, headers=h, json={"dish_id": "D0001"})] * 6)
+        *([lambda: client.post(ITEMS, headers=h, json={"dish_id": "D0001"})] * 6)
     )
     statuses = sorted(r.status_code for r in responses)
     assert statuses == ([200] + [409] * 5 if mode == "budget" else [200] * 6)
@@ -378,7 +378,7 @@ def test_concurrent_add(client, mode):
 
 
 def test_concurrent_set(client, auth):
-    path = I + "/" + line(add(client, auth))
+    path = ITEMS + "/" + line(add(client, auth))
 
     def set_qty(q):
         return client.patch(
@@ -393,7 +393,7 @@ def test_concurrent_set(client, auth):
 def test_concurrent_policy(client, auth):
     responses = race(
         lambda: client.patch(PROFILE, headers=auth, json={"allergens": ["tree_nut"]}),
-        lambda: client.post(I, headers=auth, json={"dish_id": "D0003"}),
+        lambda: client.post(ITEMS, headers=auth, json={"dish_id": "D0003"}),
         lambda: client.patch(P, headers=auth, json={"exclude_allergens": ["peanut"]}),
         lambda: client.patch(P, headers=auth, json={"exclude_allergens": ["soy"]}),
     )
@@ -549,7 +549,7 @@ def test_invalid_cart_partial_recovery(client, auth):
         quantity=1,
     )
     assert not c["valid"] and c["items"][0]["eligible"]
-    assert request(client, auth, "DELETE", I + "/" + c["items"][1]["item_id"])["valid"]
+    assert request(client, auth, "DELETE", ITEMS + "/" + c["items"][1]["item_id"])["valid"]
 
 
 def test_concurrent_constraint_and_version(client, auth):
@@ -568,7 +568,7 @@ def test_concurrent_constraint_and_version(client, auth):
 def test_extra_inputs(client, auth):
     request(client, auth, "DELETE", C, code="invalid_input", user_id=str(uuid4()))
     request(
-        client, auth, "POST", I + "?user_id=x", code="invalid_input", dish_id="D0001"
+        client, auth, "POST", ITEMS + "?user_id=x", code="invalid_input", dish_id="D0001"
     )
     request(client, auth, "PATCH", P, code="invalid_cart_constraint", max_eta=None)
 

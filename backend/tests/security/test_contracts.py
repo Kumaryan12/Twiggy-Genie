@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session
 
 E = "/api/eval/token"
 C = "/api/cart"
-I = C + "/items"
+ITEMS = C + "/items"
 BASE = {"diet": "veg", "city": "Bengaluru", "budget": 500, "allergens": ["peanut"]}
 
 
@@ -108,7 +108,7 @@ def test_assignment(client, identity):
         )
         assert client.get(C, headers=h, params=field).status_code == 422
         assert (
-            client.post(I, headers=h, json={"dish_id": "D0001"} | field).status_code
+            client.post(ITEMS, headers=h, json={"dish_id": "D0001"} | field).status_code
             == 422
         )
     for k in [
@@ -122,7 +122,7 @@ def test_assignment(client, identity):
         "now",
     ]:
         assert (
-            client.post(I, headers=h, json={"dish_id": "D0001", k: 1}).status_code
+            client.post(ITEMS, headers=h, json={"dish_id": "D0001", k: 1}).status_code
             == 422
         )
     assert client.get(C, headers=other).json() == before
@@ -144,9 +144,10 @@ def test_bad_filters(client, identity):
     for q in ["%'_ ; --", "%_%"]:
         assert client.get(url, params={"q": q}, headers=h).json()["total"] == 0
     for value in ["", "D1", "x" * 1000]:
-        assert client.post(I, headers=h, json={"dish_id": value}).status_code == 422
+        assert client.post(ITEMS, headers=h, json={"dish_id": value}).status_code == 422
     assert (
-        client.patch(I + "/invalid", headers=h, json={"quantity": 2}).status_code == 422
+        client.patch(ITEMS + "/invalid", headers=h, json={"quantity": 2}).status_code
+        == 422
     )
 
 
@@ -237,7 +238,7 @@ def test_receipt_failure(client, identity):
 
     event.listen(CartRetry, "before_insert", fail)
     try:
-        r = client.post(I, headers=h, json={"dish_id": "D0001"})
+        r = client.post(ITEMS, headers=h, json={"dish_id": "D0001"})
         assert (
             r.status_code == 503 and r.json()["error"]["code"] == "transaction_conflict"
         )
@@ -246,7 +247,7 @@ def test_receipt_failure(client, identity):
         event.remove(CartRetry, "before_insert", fail)
     assert client.get(C, headers=h).json() == before
     for key in ["false", "true"]:
-        r = client.post(I, headers=h, json={"dish_id": "D0001"})
+        r = client.post(ITEMS, headers=h, json={"dish_id": "D0001"})
         assert r.headers["Idempotency-Replayed"] == key and r.json()["version"] == 1
 
 

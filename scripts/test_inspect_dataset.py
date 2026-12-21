@@ -2,7 +2,8 @@ import json
 import zipfile
 
 import pytest
-from scripts.inspect_dataset import FILES, PREFIX, LIMIT, analyze, unpack
+
+from scripts.inspect_dataset import FILES, LIMIT, PREFIX, analyze, unpack
 
 
 def fixture(tmp_path, changes=None):

@@ -165,3 +165,32 @@ def test_persisted_sequence(seeded, budget, qty, increment):
             assert fixed.valid and fixed.total_paise <= budget * 100
             assert {i.dish_id for i in fixed.items} == {"D0001", "D0005"}
         transaction.rollback()
+
+
+@settings(max_examples=32, database=None, derandomize=True, deadline=None)
+@given(diets, diets, st.sampled_from(["D0001", "D0002", "D0005"]))
+def test_diet_admission(seeded, saved, requested, dish):
+    # Independent fixture labels: ordinary veg, nonveg, Jain veg.
+    index = {"D0001": 1, "D0002": 3, "D0005": 0}[dish]
+    with seeded.connect() as conn:
+        outer = conn.begin()
+        with Session(conn, join_transaction_mode="create_savepoint") as db:
+            user = User(email=f"{uuid4().hex}@example.org", account_type="evaluation")
+            db.add(user)
+            db.flush()
+            db.add(
+                Profile(
+                    user_id=user.id, diet=saved, budget_paise=50000, city="Bengaluru"
+                )
+            )
+            db.commit()
+            s = CartService(db, user, lambda: datetime(2026, 1, 1, 19, tzinfo=IST))
+            before = s.update_cart_constraints(Constraints(diet=requested))
+            if index in permissions[saved] & permissions[requested]:
+                result = s.add_to_cart(Add(dish_id=dish))
+                assert result.valid and result.version == before.version + 1
+            else:
+                with pytest.raises(CartError, match="diet_violation"):
+                    s.add_to_cart(Add(dish_id=dish))
+                assert s.view_cart() == before
+        outer.rollback()
