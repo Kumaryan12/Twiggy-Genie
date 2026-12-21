@@ -1,19 +1,31 @@
 # Twiggy Genie
 
-Twiggy Genie will let a web assistant and external AI clients use the same food ordering tools. Phase 1 includes a responsive Next.js preview, two FastAPI liveness routes and an offline audit of the official dataset. The status indicator checks the API once on page load.
+Twiggy Genie will let a web assistant and external AI clients use the same food ordering tools. Phase 2 includes a responsive Next.js preview, FastAPI authentication and profiles, PostgreSQL catalogue ingestion and evaluation identities. This is simulated commerce with no real payment or ordering service. The status indicator checks the API once on page load.
 
 ## Local setup
 
 Use Python 3.12, Node 24 or 26 and npm. Local checks used Python 3.12.14, Node 26.0.0 and npm 11.12.1. CI uses Node 24. Run commands from the repository root in a POSIX shell.
 
 ```sh
-cp -n .env.example .env
+python3.12 scripts/init_env.py  # once on a fresh clone with no .env
 python3.12 -m venv backend/.venv
 backend/.venv/bin/python -m pip install -r backend/requirements.txt
 (cd apps/web && npm ci)
 ```
 
-The API reads root .env. Defaults work without secrets. For a different API address set NEXT_PUBLIC_API_URL in apps/web/.env.local before starting or building Next.js. Only that public URL belongs in browser configuration. Set CORS_ORIGINS in root .env to a JSON array of exact web origins.
+The generator writes random local credentials to an ignored .env and refuses to overwrite it. The API reads that file. Existing installations should reconcile new keys with .env.example before starting. Keep the password consistent with the persistent volume. For a different API address set NEXT_PUBLIC_API_URL in apps/web/.env.local before starting or building Next.js. Only that public URL belongs in browser configuration. Set CORS_ORIGINS in root .env to a JSON array of exact web origins.
+
+## Database and API
+
+Install Docker Compose and start Docker. On a fresh clone, first download the official ZIP using **Reproduce the audit** below. Run these commands from the root. The migration and seed run on the host.
+
+```sh
+docker compose --profile test up -d --wait db test-db
+(cd backend && .venv/bin/alembic upgrade head && .venv/bin/alembic current && .venv/bin/alembic check)
+PYTHONPATH=backend backend/.venv/bin/python -m scripts.seed_database
+```
+
+The seed is safe to repeat. See [database operations and ER diagram](docs/DATABASE.md) for schema details and isolated migration rollback tests.
 
 ## Run
 
@@ -49,15 +61,30 @@ The script reads only six exact member paths into memory and caps both archive a
 
 ## Checks
 
-Stop next dev before running the production build. Browser checks start a production server on port 3210 and stub only the health response. CI uses synthetic invalid archives without downloading the official data.
+Stop next dev before running the production build. Browser checks start a production server on port 3210 and stub only the health response. CI starts isolated PostgreSQL, downloads the official archive, verifies SHA-256 and runs all tests including synthetic invalid archives. Missing or changed input fails the job.
 
 ```sh
 backend/.venv/bin/python -m pip check
 backend/.venv/bin/python -m pytest -q
 (cd apps/web && npm run lint && npm run typecheck && npm run build && npx playwright install chromium --only-shell && npm test)
-docker compose config
+docker compose --profile test config --quiet
 ```
 
-## Limitations
+## Competition token
 
-Health checks liveness only. The preview cannot take orders. No database, authentication, MCP, LLM, simulator or deployed service exists yet. The injection scan is heuristic. Empty allergen lists give no guarantee of safety. See [architecture](ARCHITECTURE.md) for the future competition contract.
+POST /api/eval/token requires no prior authentication. Each successful call returns HTTP 200 with only `{"token":"..."}` for a fresh user. Use the same bearer scheme as regular login. Budget is a positive integer in rupees. Diet accepts veg, jain, eggetarian or nonveg.
+
+```sh
+api=http://127.0.0.1:8000/api
+token=$(curl -fsS "$api/eval/token" --json '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}' |
+  python3 -c 'import json,sys; print(json.load(sys.stdin)["token"])')
+curl -fsS "$api/auth/me" -H "Authorization: Bearer $token"
+curl -fsS "$api/profile" -H "Authorization: Bearer $token"
+unset token
+```
+
+[Authentication examples](docs/AUTHENTICATION.md) cover signup, login, profile changes, validation and JWT handling. Default access lifetime is 60 minutes. See http://127.0.0.1:8000/docs for request schemas.
+
+## Limitations and submission
+
+Health checks liveness only. The preview cannot take orders. No MCP, LLM, simulator or deployed service exists yet. The injection scan is heuristic. Empty allergen lists give no guarantee of safety. See [architecture](ARCHITECTURE.md) for future work. The competition requires a **public GitHub repository before submission**. A separate authorized visibility change is pending.

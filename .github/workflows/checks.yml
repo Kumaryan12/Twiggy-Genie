@@ -1,17 +1,39 @@
-name: Phase 1 checks
+name: Phase 2 checks
 on: [push, pull_request]
 permissions:
   contents: read
 jobs:
   checks:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: twiggy
+          POSTGRES_DB: twiggy_test
+          POSTGRES_PASSWORD: ${{ github.run_id }}-${{ github.run_attempt }}
+        ports:
+          - 127.0.0.1:55433:5432
+        options: >-
+          --health-cmd "pg_isready -U twiggy -d twiggy_test"
+          --health-interval 2s --health-timeout 3s --health-retries 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - run: pip install -r backend/requirements.txt
-      - run: python -m pytest scripts && cd backend && python -m pytest
+      - name: Fetch and verify official v1 input
+        run: |
+          mkdir -p data/raw
+          curl -fLsS --retry 3 --max-filesize 4000000 https://d2ufls9ug2ki79.cloudfront.net/uploaded/1797832421911-twiggy_genie_v1.zip -o data/raw/twiggy.zip
+          echo "c05d33d4d9099778d618b759b38c6c995690047e83b50cb12ba56ad35ce5c68f  data/raw/twiggy.zip" | sha256sum -c -
+      - name: Test migrations, catalogue and API
+        env:
+          TEST_DATABASE_URL: postgresql+psycopg://twiggy:${{ github.run_id }}-${{ github.run_attempt }}@127.0.0.1:55433/twiggy_test
+        run: |
+          python -m pip check
+          python -m pytest -q
       - uses: actions/setup-node@v4
         with:
           node-version: '24'

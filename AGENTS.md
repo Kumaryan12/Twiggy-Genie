@@ -6,3 +6,6 @@
 - Keep the evaluation token shape, MCP endpoint and eight tool names stable. Both assistants must use MCP. Enforce ownership, diet, allergies, budget, availability and confirmation in shared backend code. Require independent user approval in Genie.
 - Never track secrets or raw archives. Avoid logging tokens, request bodies and user text. Review staged files before each milestone.
 - Verify dependency compatibility and update locks with dependency changes. Use the README checks. Add regression tests for changes and report actual failures or skipped checks. Keep future schema changes in reviewed Alembic migrations.
+- Run the full suite against the loopback twiggy_test service with the digest-checked official ZIP present. Keep downgrade tests scoped to generated test schemas. Never reset the development volume during verification.
+- Keep evaluation identities passwordless and fresh. Reject protected profile fields, derive identity from the active verified subject and keep the public evaluation route available for judges.
+- The repository must eventually be public for submission. Get explicit authorization for remote changes.

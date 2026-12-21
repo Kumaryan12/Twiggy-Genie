@@ -1,8 +1,10 @@
 # Twiggy Genie architecture
 
-## Phase 1
+## Phase 2
 
-The existing Twiggy workspace is the repository root to avoid a redundant nested clone. One FastAPI module handles configuration, logging, errors and health. The Next.js App Router serves a static page with a client-side health probe. The archive audit uses only the Python standard library. Add the proposed backend subpackages, Alembic migrations and eval directories with their first implementations to keep imports and ownership clear. Compose starts only the API because liveness has no database dependency.
+The Next.js preview probes FastAPI health. The API uses typed Pydantic inputs, an explicit field allowlist and request-scoped SQLAlchemy sessions. PostgreSQL is authoritative for identity, active status, profiles, restrictions and catalogue data. The API and database run in Compose. The test service has separate storage. A host-side seed validates the pinned v1 archive against the reproducible audit, writes in one transaction and checks readback. Catalogue text remains untrusted.
+
+[Database design](docs/DATABASE.md) and [authentication](docs/AUTHENTICATION.md) describe the implemented boundaries. The pure policy module treats diet and allergen constraints independently. Missing allergen metadata blocks restricted users. The shared bearer verifier is ready for a future MCP adapter. The remaining commerce interfaces below are planned.
 
 ## Future interfaces
 
@@ -23,7 +25,7 @@ Genie will stream progress via SSE and use a configurable model provider, initia
 
 ## Authentication and competition contract
 
-Future `POST /api/eval/token` must create a fresh authenticated user on each call. Example input follows.
+The implemented `POST /api/eval/token` creates a fresh authenticated user on each call. Example input follows.
 
 ```json
 {"diet":"veg","allergens":[],"city":"Bengaluru","budget":500}
@@ -40,6 +42,6 @@ Accept veg, jain, eggetarian or nonveg. Return `{"token":"..."}`. Isolate evalua
 
 ## Proposed persistence and deployment
 
-Use PostgreSQL on Supabase with SQLAlchemy and Alembic. Preserve external IDs and reference restaurant IDs from dishes. Keep allergen tags separate from metadata completeness. Preserve spice zero pending clarification. Store money in integer minor units and store availability separately from local hours. Retain provenance for repeatable imports. No schema has been finalized.
+Use PostgreSQL on Supabase with SQLAlchemy and Alembic. Preserve external IDs and reference restaurant IDs from dishes. Keep allergen tags separate from metadata completeness. Preserve spice zero pending clarification. Store money in integer minor units and store availability separately from local hours. Retain provenance for repeatable imports. The seven Phase 2 tables are migrated. Later commerce tables remain undecided.
 
 Target Vercel for Next.js and Railway for the containerized API, MCP and agent with HTTPS, streaming support and restricted origins. Keep database credentials and model keys server-side. GitHub Actions runs checks only. Evaluate at least 25 supplied intents end to end in the later evaluation phase.
