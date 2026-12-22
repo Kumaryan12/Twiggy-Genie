@@ -1247,3 +1247,63 @@ def test_unknown_venue_and_no_unrequested_substitute(client):
         and not r["recommendations"]
         and not r["pending_approval"]
     )
+
+
+def test_usual_dish_requires_opt_in_and_repeated_unique_match(client, monkeypatch):
+    clock = [datetime(2032, 1, 2, 19, tzinfo=IST)]
+    monkeypatch.setattr("app.mcp_tools.now", lambda: clock[0])
+    user = fresh(client)
+    buy_delivered(client, user, clock)
+    assert (
+        send(client, user, "Order my usual dosa").json()["error_code"]
+        == "personalization_disabled"
+    )
+    assert client.patch(
+        "/api/preferences", headers=user[0], json={"enabled": True}
+    ).is_success
+    assert send(client, user, "Order my usual dosa").json()["status"] == "clarification"
+    buy_delivered(client, user, clock)
+    preview = send(client, user, "Order my usual dosa").json()
+    assert (
+        preview["pending_approval"]
+        and preview["cart"]["items"][0]["dish_id"] == "D0001"
+    )
+    assert len(client.get("/api/orders", headers=user[0]).json()["items"]) == 2
+
+
+def test_reorder_price_and_closure_revalidated(client, monkeypatch, seeded):
+    from app.models import Dish
+
+    clock = [datetime(2032, 1, 2, 19, tzinfo=IST)]
+    monkeypatch.setattr("app.mcp_tools.now", lambda: clock[0])
+    user = fresh(client)
+    buy_delivered(client, user, clock)
+    clock[0] = clock[0].replace(hour=23)
+    refused = send(client, user, "Reorder my last meal").json()
+    assert refused["error_code"] == "restaurant_closed" and not refused["cart"]["items"]
+    clock[0] = clock[0].replace(hour=19)
+    with seeded.connect() as connection, connection.begin() as outer:
+        with Session(connection, join_transaction_mode="create_savepoint") as db:
+            db.get(Dish, "D0001").price_paise = 40000
+            db.flush()
+            uid = UUID(client.get("/api/auth/me", headers=user[0]).json()["id"])
+            from app.cart_schemas import Reorder
+            from app.cart_service import CartService
+            from app.models import User
+
+            service = CartService(db, db.get(User, uid), clock=lambda: clock[0])
+            current = service.view_cart()
+            from app.cart import CartError
+
+            with pytest.raises(CartError, match="cart_version_conflict"):
+                service.reorder_last(
+                    Reorder(expected_cart_id=uuid4(), expected_version=current.version)
+                )
+            updated = service.reorder_last(
+                Reorder(
+                    expected_cart_id=current.cart_id, expected_version=current.version
+                )
+            )
+            assert updated.items[0].unit_price_paise == 40000
+            assert updated.total_paise == 40000
+        outer.rollback()

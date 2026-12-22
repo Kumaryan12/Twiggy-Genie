@@ -92,7 +92,10 @@ function description(n?: Notice) {
     (
       {
         "model.started": "Understanding your request",
-        "model.retry": p.delay_ms === 0 ? "Rechecking tool arguments" : "Provider busy · retrying",
+        "model.retry":
+          p.delay_ms === 0
+            ? "Rechecking tool arguments"
+            : "Provider busy · retrying",
         "model.finished": "Model request finished",
         "approval.required": "Waiting for your approval",
         "cart.updated": "Refreshing basket",
@@ -655,6 +658,24 @@ function Private({ path }: { path: string }) {
             )}
           </div>
         )}
+        {chatPage && (
+          <div className="row wrap">
+            <button
+              className="outline"
+              disabled={busy || !!retry || !!a}
+              onClick={() => submit("Recommend food for me")}
+            >
+              Recommend for me
+            </button>
+            <button
+              className="outline"
+              disabled={busy || !!retry || !!a}
+              onClick={() => submit("Reorder my last meal")}
+            >
+              Reorder last delivered meal
+            </button>
+          </div>
+        )}
         {chatPage ? (
           <ChatView
             key={cid}
@@ -671,6 +692,7 @@ function Private({ path }: { path: string }) {
             {path === "/settings" ? (
               <Settings
                 p={profile}
+                session={session}
                 save={(data) =>
                   run(async () => {
                     save(

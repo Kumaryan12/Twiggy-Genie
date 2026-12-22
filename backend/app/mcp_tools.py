@@ -14,7 +14,7 @@ from pydantic import Field, ValidationError, create_model
 from sqlalchemy.orm import Session
 
 from .cart import CartError
-from .cart_schemas import Add, Constraints, DishID, Mutation, SetQuantity, Swap
+from .cart_schemas import Add, Constraints, DishID, Mutation, Reorder, SetQuantity, Swap
 from .cart_service import CartService
 from .catalogue import Discovery, DiscoveryError, Filters
 from .checkout import Checkout, Placed
@@ -118,8 +118,8 @@ TOOLS = {
         "mutation",
     ),
     "reorder_last": Tool(
-        Mutation,
-        "Copy the latest delivered basket into an empty cart at current prices. No order or approval is created.",
+        Reorder,
+        "Copy the latest delivered basket or a uniquely repeated dish into an empty cart using current prices and restrictions. No order is created.",
         "mutation",
     ),
     "view_cart": Tool(

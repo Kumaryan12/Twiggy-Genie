@@ -214,16 +214,21 @@ class Agent:
 
     async def history_or_grounded_request(self):
         text = self.text.strip().rstrip(".!?")
-        if match(
+        usual = match(r"^(?:please )?(?:reorder|order) my usual (.{2,120})$", text)
+        if usual or match(
             r"^(?:please )?(?:reorder (?:my )?last (?:meal|order)|order the same thing as last time)$",
             text,
         ):
-            await self.mutate("reorder_last", {})
+            command = {"expected_cart_id": self.cart["cart_id"]}
+            if usual:
+                command["dish_name"] = usual[1]
+            await self.mutate("reorder_last", command)
             preview = await self.call(
                 "preview_order", expected_version=self.cart["version"]
             )
             self.approval = ("purchase", preview)
-            self.answer = f"I copied your latest delivered meal to the basket. Review the current total of {amount(preview['total_paise'])} before approving."
+            scope = "usual dish" if usual else "latest delivered meal"
+            self.answer = f"I copied your {scope} to the basket. Review the current total of {amount(preview['total_paise'])} before approving."
             return True
         if match(r"^(?:show|list) (?:me )?my (?:previous|past|recent) orders$", text):
             data = await self.call("list_orders", page_size=5)

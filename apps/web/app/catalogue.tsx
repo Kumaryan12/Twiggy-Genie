@@ -1,7 +1,16 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Star, Clock, Utensils, SlidersHorizontal } from "lucide-react";
-import { api, type Card, type Cart, diets, explain, label, money } from "./api";
+import {
+  api,
+  type Card,
+  type Cart,
+  type RecommendationReason,
+  diets,
+  explain,
+  label,
+  money,
+} from "./api";
 import { Diet, Tags, Loader, Empty, Pager, Quantity, type Change } from "./ui";
 type Restaurant = {
   id: string;
@@ -26,7 +35,11 @@ type Dish = {
   eligible: boolean;
   reasons: string[];
 };
-type Match = { restaurant: Restaurant; dish: Dish };
+type Match = {
+  restaurant: Restaurant;
+  dish: Dish;
+  recommendation_reason?: RecommendationReason | null;
+};
 type Results = {
   items: (Match | Dish)[];
   restaurant?: Restaurant;
@@ -72,6 +85,13 @@ export function Food({
             (d.allergens.map(label).join(", ") || "none listed")
           : "Allergen details unknown"}
       </small>
+      {active && d.recommendation_reason && (
+        <small>
+          {d.recommendation_reason === "ordered_before"
+            ? "Ordered more than once in your delivered meals"
+            : "Cuisine associated with multiple delivered meals"}
+        </small>
+      )}
       {!!reasons.length && (
         <small className="warn">{reasons.map(explain).join(" ")}</small>
       )}
@@ -213,7 +233,9 @@ export function Catalogue({
         onChange={(e) => {
           const params = new URLSearchParams();
           new FormData(e.currentTarget).forEach((v, k) => {
-            if (String(v).trim()) params.append(k, String(v).trim());
+            if (k === "sort" && v === "for-you")
+              params.set("personalized", "true");
+            else if (String(v).trim()) params.append(k, String(v).trim());
           });
           set(params.toString());
           go(1);
@@ -233,6 +255,7 @@ export function Catalogue({
           />
           <select name="sort" aria-label="Sort">
             <option value="">Top rated</option>
+            {!id && <option value="for-you">Recommended for you</option>}
             <option value="fastest">Fastest</option>
             <option value="price">Lowest price</option>
           </select>
@@ -340,6 +363,8 @@ export function Catalogue({
                     d={{
                       ...d,
                       dish_id: d.id,
+                      recommendation_reason:
+                        "dish" in x ? x.recommendation_reason : null,
                       restaurant: r.name,
                       restaurant_id: r.id,
                       price_paise: d.price.unit_paise,

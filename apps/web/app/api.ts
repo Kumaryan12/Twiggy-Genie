@@ -70,7 +70,9 @@ export type Approval = {
     version?: number;
   };
 };
+export type RecommendationReason = "ordered_before" | "similar_cuisine";
 export type Card = {
+  recommendation_reason?: RecommendationReason | null;
   dish_id: string;
   restaurant_id: string;
   restaurant: string;

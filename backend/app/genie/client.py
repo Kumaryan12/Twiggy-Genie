@@ -55,7 +55,7 @@ def registry(tools):
         if (
             schema.get("additionalProperties") is not False
             or schema.get("type") != "object"
-            or set(schema.get("required", [])) & PRIVATE
+            or (t.name in MODEL and set(schema.get("required", [])) & PRIVATE)
         ):
             raise Stop("tool_contract")
         if t.name in MODEL:

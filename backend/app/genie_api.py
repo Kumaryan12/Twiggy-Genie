@@ -185,6 +185,7 @@ async def execute(auth, uid, cid, body, work):
     status = "stopped" if code else agent.status
     if code in {
         "ambiguous_item",
+        "ambiguous_usual",
         "unknown_selection",
         "unknown_restriction",
         "unknown_limit",

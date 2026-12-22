@@ -4,7 +4,7 @@ from uuid import UUID
 from pydantic import BaseModel, Field, StrictBool, computed_field, model_validator
 
 from .delivery import Estimate
-from .schemas import Budget, Diet, Input, Latitude, Longitude, Tags
+from .schemas import Budget, Diet, Input, Latitude, Longitude, Name, Tags
 
 Quantity = Annotated[int, Field(strict=True, ge=1, le=20)]
 DishID = Annotated[str, Field(pattern=r"^D[0-9]{4}$")]
@@ -13,6 +13,12 @@ Version = Annotated[int, Field(strict=True, ge=0, le=2**63 - 1)]
 
 class Mutation(Input):
     expected_version: Version | None = None
+
+
+class Reorder(Input):
+    expected_cart_id: UUID
+    expected_version: Version
+    dish_name: Name | None = None
 
 
 class Add(Mutation):

@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { type Profile, api, explain } from "./api";
 import { Tags, Diet, Dialog } from "./ui";
@@ -62,15 +62,18 @@ function profile(f: FormData) {
 }
 export function Settings({
   p,
+  session,
   save,
 }: {
   p: Profile;
+  session: string;
   save: (x: object) => void;
 }) {
   const [patch, set] = useState<object | null>(null);
   return (
     <section className="narrow stack">
       <h1>Preferences</h1>
+      <PurchasePreferences session={session} />
       <p>
         Changes apply to future checks. Review your basket and request a fresh
         preview after saving.
@@ -106,6 +109,86 @@ export function Settings({
     </section>
   );
 }
+type PurchaseHistory = {
+  enabled: boolean;
+  eligible_order_count: number;
+  frequent_dishes: string[];
+  favourite_cuisines: string[];
+};
+
+function PurchasePreferences({ session }: { session: string }) {
+  const [history, setHistory] = useState<PurchaseHistory>();
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    let current = true;
+    api<PurchaseHistory>("/preferences", session)
+      .then((data) => {
+        if (current) setHistory(data);
+      })
+      .catch(() => {
+        if (current) setError("Could not load purchase personalization.");
+      });
+    return () => {
+      current = false;
+    };
+  }, [session]);
+
+  async function change(enabled: boolean) {
+    setPending(true);
+    setError("");
+    try {
+      await api("/preferences", session, { enabled }, "PATCH");
+      setHistory(await api<PurchaseHistory>("/preferences", session));
+    } catch {
+      setError(
+        "Could not refresh personalization. Reload to check your setting.",
+      );
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <section className="panel stack" aria-labelledby="purchase-settings">
+      <h2 id="purchase-settings">Purchase-history personalization</h2>
+      <p>
+        Use delivered meals to rank eligible recommendations. You can turn this
+        off at any time. Your order history stays available.
+      </p>
+      {history && (
+        <>
+          <label>
+            <input
+              type="checkbox"
+              checked={history.enabled}
+              disabled={pending}
+              onChange={(e) => void change(e.currentTarget.checked)}
+            />
+            Use delivered purchases for recommendations
+          </label>
+          {history.enabled &&
+            (history.eligible_order_count < 2 ? (
+              <p role="status">
+                Personalized ranking starts after two delivered meals. For now,
+                recommendations use the regular ranking.
+              </p>
+            ) : (
+              <p role="status">
+                Based on {history.eligible_order_count} delivered meals.{" "}
+                {history.favourite_cuisines.length > 0 &&
+                  "Cuisines from those restaurants: " +
+                    history.favourite_cuisines.join(", ") +
+                    "."}
+              </p>
+            ))}
+        </>
+      )}
+      {error && <p role="alert">{error}</p>}
+    </section>
+  );
+}
+
 export function Auth({
   signup = false,
   expired = false,

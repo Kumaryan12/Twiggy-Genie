@@ -3,10 +3,10 @@ import { createHash } from "node:crypto";
 const target = process.env.TWIGGY_API_URL || "http://127.0.0.1:8000";
 const cookie = "twiggy_session";
 const rules: Record<string, RegExp> = {
-  GET: /^(auth\/me|profile|cart|catalogue\/filters|restaurants\/(search|R\d{3}\/menu)|orders(\/[\da-f-]{36}(\/events)?)?|genie\/conversations(\/[\da-f-]{36}(\/turns\/[\da-f-]{36}(\/events)?)?)?)$/,
+  GET: /^(auth\/me|profile|preferences|cart|catalogue\/filters|restaurants\/(search|R\d{3}\/menu)|orders(\/[\da-f-]{36}(\/events)?)?|genie\/conversations(\/[\da-f-]{36}(\/turns\/[\da-f-]{36}(\/events)?)?)?)$/,
   POST: /^(auth\/(login|signup|logout)|eval\/token|cart\/(items|swap)|orders\/[\da-f-]{36}\/cancel|genie\/conversations(\/[\da-f-]{36}\/(turns|messages|approvals\/[\da-f-]{36}\/decision))?)$/,
   DELETE: /^cart(\/items\/[\da-f-]{36})?$/,
-  PATCH: /^(profile|cart\/items\/[\da-f-]{36})$/,
+  PATCH: /^(profile|preferences|cart\/items\/[\da-f-]{36})$/,
 };
 const session = (token: string) =>
   createHash("sha256").update(token).digest("hex").slice(0, 32);

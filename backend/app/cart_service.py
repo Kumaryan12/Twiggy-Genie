@@ -25,12 +25,13 @@ from .models import (
     CartConstraints,
     CartItem,
     CartRetry,
+    Dish,
     OrderItem,
     Profile,
     User,
     UserAllergen,
 )
-from .preferences import delivered
+from .preferences import HISTORY_LIMIT, delivered
 
 
 def digest(value):
@@ -229,6 +230,47 @@ class CartService:
         # full revalidation, versioning and receipt persistence in this transaction.
         setattr(rules, attr, None)
 
+    def _reorder_contents(self, profile, data):
+        if data.dish_name is None:
+            order = self.db.scalar(delivered(self.uid).limit(1))
+            if not order:
+                raise CartError("no_delivered_order", 404)
+            if order.snapshot["summary"]["city"] != profile.city:
+                raise CartError("reorder_city_changed")
+            lines = self.db.scalars(
+                select(OrderItem).where(OrderItem.order_id == order.id)
+            )
+            return {line.dish_id: Entry(uuid4(), line.quantity) for line in lines}
+
+        if not profile.personalization_enabled:
+            raise CartError("personalization_disabled")
+        # Only a uniquely supported dish qualifies as an inferred usual.
+        recent = delivered(self.uid).limit(HISTORY_LIMIT).subquery()
+        lines = self.db.execute(
+            select(
+                OrderItem.dish_id,
+                OrderItem.quantity,
+                recent.c.snapshot["summary"]["city"].as_string(),
+            )
+            .join(recent, recent.c.id == OrderItem.order_id)
+            .join(Dish, Dish.id == OrderItem.dish_id)
+            .where(Dish.name.icontains(data.dish_name, autoescape=True))
+            .order_by(recent.c.created_at.desc(), recent.c.id.desc(), OrderItem.dish_id)
+        )
+        matches = {}
+        for dish, quantity, city in lines:
+            if city == profile.city:
+                matches.setdefault(dish, []).append(quantity)
+        frequent = {
+            dish: quantities
+            for dish, quantities in matches.items()
+            if len(quantities) >= 2
+        }
+        if len(frequent) != 1:
+            raise CartError("ambiguous_usual")
+        dish, quantities = next(iter(frequent.items()))
+        return {dish: Entry(uuid4(), quantities[0])}
+
     def _command(self, profile, op, data, key, item_id):
         db = self.db
         if key:
@@ -248,17 +290,11 @@ class CartService:
         self._authorized_change(key, cart, c, profile, data, op)
         rows, entries, extra, saved = locked_contents(db, cart)
         if op == "reorder":
+            if data.expected_cart_id != cart.id:
+                raise CartError("cart_version_conflict", current_version=cart.version)
             if entries:
                 raise CartError("reorder_cart_not_empty")
-            if data.expected_version is None:
-                raise CartError("cart_version_required", 422)
-            order = db.scalar(delivered(self.uid).limit(1))
-            if not order:
-                raise CartError("no_delivered_order", 404)
-            if order.snapshot["summary"]["city"] != profile.city:
-                raise CartError("reorder_city_changed")
-            lines = db.scalars(select(OrderItem).where(OrderItem.order_id == order.id))
-            proposed = {line.dish_id: Entry(uuid4(), line.quantity) for line in lines}
+            proposed = self._reorder_contents(profile, data)
             if not proposed:
                 raise CartError("no_delivered_order", 404)
             increased = True
