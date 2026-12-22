@@ -77,8 +77,10 @@ export function ChatView({
                   {m.status === "clarification" ? "One more detail" : "Genie"}
                 </strong>
                 <p>
-                  {m.assistant_message ??
-                    "No reply recorded. Check the basket and orders before continuing."}
+                  {m.execution === "running"
+                    ? "Working on your request…"
+                    : (m.assistant_message ??
+                      "No reply recorded. Check the basket and orders before continuing.")}
                 </p>
                 {m.error_code && (
                   <p className="warn">{explain(m.error_code)}</p>
@@ -98,6 +100,8 @@ export function ChatView({
                     {m.tool_trace.map((t, i) => (
                       <small className="block" key={i}>
                         {t.label} · {t.outcome}{" "}
+                        {t.duration_ms != null && " · " + t.duration_ms + " ms"}{" "}
+                        <code>{t.tool}</code>{" "}
                         {t.error_code && explain(t.error_code)}
                       </small>
                     ))}
@@ -107,7 +111,7 @@ export function ChatView({
             </div>
           </article>
         ))}
-        {busy && <p role="status">Checking with the service…</p>}
+
         <div ref={bottom} />
       </div>
       <form

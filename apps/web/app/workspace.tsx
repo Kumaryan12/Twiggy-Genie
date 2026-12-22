@@ -1,5 +1,6 @@
 "use client";
 import { useState, useRef, useEffect } from "react";
+import { subscribe, type Notice } from "./stream";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -73,6 +74,34 @@ function Purchase({ id, session }: { id: string; session: string }) {
     </details>
   ) : null;
 }
+function description(n?: Notice) {
+  if (!n) return "Connecting to Genie…";
+  const p = n.payload;
+  if (n.type.startsWith("tool."))
+    return (
+      p.label +
+      " · " +
+      (n.type === "tool.started"
+        ? "Running"
+        : n.type === "tool.failed"
+          ? "Failed"
+          : "Completed") +
+      (p.duration_ms != null ? " · " + p.duration_ms + " ms" : "")
+    );
+  return (
+    (
+      {
+        "model.started": "Understanding your request",
+        "model.retry": "Provider busy · retrying",
+        "model.finished": "Model request finished",
+        "approval.required": "Waiting for your approval",
+        "cart.updated": "Refreshing basket",
+        "turn.completed": "Loading response",
+        "turn.failed": "Checking completed steps",
+      } as Record<string, string>
+    )[n.type] || "Genie is working"
+  );
+}
 function Private({ path }: { path: string }) {
   const chatPage = path === "/genie",
     id = path.split("/")[2];
@@ -84,7 +113,7 @@ function Private({ path }: { path: string }) {
     [chat, select] = useState<Chat>(),
     [receipt, result] = useState<Decision>(),
     [retry, retain] = useState<Turn>();
-  const [busy, lock] = useState(false),
+  const [working, lock] = useState(false),
     [error, fail] = useState(""),
     [toast, notify] = useState(""),
     [drawer, open] = useState(""),
@@ -93,6 +122,12 @@ function Private({ path }: { path: string }) {
     if (chat?.conversation_id)
       sessionStorage.setItem("twiggy.chat", chat.conversation_id);
   }, [chat]);
+  const [network, connection] = useState("");
+  const [steps, trace] = useState<Notice[]>([]);
+  const last = chat?.messages.at(-1);
+  const liveId = last?.execution === "running" ? last.turn_id : undefined;
+  const liveChat = chat?.conversation_id;
+  const busy = working || !!liveId;
   const mutex = useRef(false);
   const session = owner?.session || "",
     a = chat?.pending_approval;
@@ -104,6 +139,8 @@ function Private({ path }: { path: string }) {
         end(true);
       }
     };
+    const logout = new BroadcastChannel("twiggy.logout");
+    logout.onmessage = expire;
     window.addEventListener("expired", expire);
     async function init() {
       let me: Identity;
@@ -129,8 +166,11 @@ function Private({ path }: { path: string }) {
       const remembered = sessionStorage.getItem("twiggy.chat");
       const current =
         l.items.find((i) => i.conversation_id === remembered) || l.items[0];
+      const manual =
+        sessionStorage.getItem("twiggy.review") === path &&
+        remembered === current?.conversation_id;
       const last =
-        chatPage && current
+        (chatPage || manual) && current
           ? await api<Chat>(chats + "/" + current.conversation_id, s)
           : undefined;
       if (active) {
@@ -151,10 +191,11 @@ function Private({ path }: { path: string }) {
     window.addEventListener("pageshow", back);
     return () => {
       active = false;
+      logout.close();
       window.removeEventListener("expired", expire);
       window.removeEventListener("pageshow", back);
     };
-  }, [chatPage]);
+  }, [chatPage, path]);
   useEffect(() => {
     if (!toast) return;
     const t = setTimeout(() => notify(""), 4000);
@@ -177,6 +218,61 @@ function Private({ path }: { path: string }) {
       window.removeEventListener("focus", focus);
     };
   }, [session]);
+  useEffect(() => {
+    if (!session || !liveId || !liveChat) return;
+    const ctrl = new AbortController();
+    const path = chats + "/" + liveChat,
+      target = path + "/turns/" + liveId;
+    async function reload() {
+      const [detail, basket, rows] = await Promise.all([
+        api<Chat>(path, session),
+        api<Cart>("/cart", session),
+        api<{ items: Chat[] }>(chats, session),
+      ]);
+      if (ctrl.signal.aborted) return;
+      select(detail);
+      update(basket);
+      list(rows.items);
+      trace([]);
+      connection("");
+      const message = detail.messages.find((m) => m.turn_id === liveId);
+      if (message?.execution === "interrupted")
+        fail(
+          "Execution interrupted. Check your basket and orders before making another request.",
+        );
+      else if (detail.pending_approval) show(true);
+      else if (!chatPage)
+        fail(message?.assistant_message || "Review unavailable");
+    }
+    async function watch() {
+      await subscribe({
+        path: target,
+        session,
+        after: 0,
+        signal: ctrl.signal,
+        network: connection,
+        fallback: async () =>
+          (await api<{ state: string }>(target, session)).state !== "running",
+        handle: async (n) => {
+          trace((prev) =>
+            prev.some((x) => x.id === n.id) ? prev : [...prev, n],
+          );
+          if (n.type === "cart.updated") {
+            const c = await api<Cart>("/cart", session);
+            if (!ctrl.signal.aborted) update(c);
+          }
+        },
+      });
+      if (!ctrl.signal.aborted) await reload();
+    }
+    watch().catch((e) => {
+      if (!ctrl.signal.aborted) {
+        fail(explain(e));
+        connection("Refresh to recover");
+      }
+    });
+    return () => ctrl.abort();
+  }, [liveId, liveChat, session, chatPage]);
   if (owner === null) return <Auth expired={expired} destination={path} />;
   if (!owner || !profile || !cart)
     return (
@@ -255,14 +351,38 @@ function Private({ path }: { path: string }) {
       open("");
       result(undefined);
       const current = chat || (await create());
+      if (!chatPage) {
+        sessionStorage.setItem("twiggy.chat", current.conversation_id);
+        sessionStorage.setItem("twiggy.review", path);
+      }
       retain(turn);
       try {
-        const r = await api<Reply>(
-          chats + "/" + current.conversation_id + "/messages",
+        const r = await api<Reply & { turn_id?: string; state?: string }>(
+          chats + "/" + current.conversation_id + "/turns",
           session,
           turn,
         );
         retain(undefined);
+        if (r.turn_id) {
+          trace([]);
+          connection("");
+          select({
+            ...current,
+            pending_approval: null,
+            messages: [
+              ...current.messages.filter(
+                (m) => m.client_message_id !== turn.client_message_id,
+              ),
+              {
+                ...turn,
+                assistant_message: null,
+                execution: "running",
+                turn_id: r.turn_id,
+              },
+            ].slice(-20),
+          });
+          return;
+        }
         if (r.replayed) {
           await resume(current.conversation_id);
           return;
@@ -291,7 +411,7 @@ function Private({ path }: { path: string }) {
           retain(undefined);
         throw e;
       } finally {
-        await Promise.all([refresh(), history()]);
+        if (!chatPage) await history();
       }
     });
   }
@@ -316,6 +436,7 @@ function Private({ path }: { path: string }) {
           session,
           { decision: yes ? "approve" : "reject" },
         );
+        if (!d.pending_approval) sessionStorage.removeItem("twiggy.review");
         result(d);
         select({ ...chat, pending_approval: d.pending_approval || null });
         show(
@@ -391,6 +512,9 @@ function Private({ path }: { path: string }) {
           onClick={() =>
             run(async () => {
               await api("/auth/logout", session, {});
+              const channel = new BroadcastChannel("twiggy.logout");
+              channel.postMessage("logout");
+              channel.close();
               location.replace("/");
             })
           }
@@ -436,7 +560,7 @@ function Private({ path }: { path: string }) {
           <div className="row">
             <button
               className="icon"
-              disabled={busy}
+              disabled={working || (!!liveId && !network)}
               aria-label="Refresh conversation and basket"
               onClick={() =>
                 run(async () => {
@@ -458,6 +582,26 @@ function Private({ path }: { path: string }) {
             </button>
           </div>
         </header>
+        {liveId && (
+          <div className="live note" role="status">
+            {network || description(steps.at(-1))}
+            {steps.length > 0 && (
+              <details>
+                <summary>Live activity</summary>
+                {steps.map((n) => (
+                  <small key={n.id} className="block">
+                    {description(n)} {n.payload.tool}
+                  </small>
+                ))}
+              </details>
+            )}
+          </div>
+        )}
+        {last?.execution === "interrupted" && (
+          <p role="alert">
+            Interrupted turn. Check the basket and orders before continuing.
+          </p>
+        )}
         {error && (
           <div className="warn between" role="alert">
             {error}

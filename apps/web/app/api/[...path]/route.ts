@@ -3,8 +3,8 @@ import { createHash } from "node:crypto";
 const target = process.env.TWIGGY_API_URL || "http://127.0.0.1:8000";
 const cookie = "twiggy_session";
 const rules: Record<string, RegExp> = {
-  GET: /^(auth\/me|profile|cart|catalogue\/filters|restaurants\/(search|R\d{3}\/menu)|orders(\/[\da-f-]{36})?|genie\/conversations(\/[\da-f-]{36})?)$/,
-  POST: /^(auth\/(login|signup|logout)|eval\/token|cart\/(items|swap)|orders\/[\da-f-]{36}\/cancel|genie\/conversations(\/[\da-f-]{36}\/(messages|approvals\/[\da-f-]{36}\/decision))?)$/,
+  GET: /^(auth\/me|profile|cart|catalogue\/filters|restaurants\/(search|R\d{3}\/menu)|orders(\/[\da-f-]{36}(\/events)?)?|genie\/conversations(\/[\da-f-]{36}(\/turns\/[\da-f-]{36}(\/events)?)?)?)$/,
+  POST: /^(auth\/(login|signup|logout)|eval\/token|cart\/(items|swap)|orders\/[\da-f-]{36}\/cancel|genie\/conversations(\/[\da-f-]{36}\/(turns|messages|approvals\/[\da-f-]{36}\/decision))?)$/,
   DELETE: /^cart(\/items\/[\da-f-]{36})?$/,
   PATCH: /^(profile|cart\/items\/[\da-f-]{36})$/,
 };
@@ -44,6 +44,9 @@ async function route(req: NextRequest) {
   }
   const headers = new Headers();
   if (!login) headers.set("Authorization", "Bearer " + token);
+  const stream = path.endsWith("/events");
+  const cursor = req.headers.get("last-event-id");
+  if (stream && cursor) headers.set("Last-Event-ID", cursor);
   const key = req.headers.get("idempotency-key");
   if (key) headers.set("Idempotency-Key", key);
   try {
@@ -74,8 +77,21 @@ async function route(req: NextRequest) {
       body,
       redirect: "error",
       cache: "no-store",
-      signal: AbortSignal.timeout(70000),
+      signal: AbortSignal.any([req.signal, AbortSignal.timeout(70000)]),
     });
+    if (stream && response.ok) {
+      if (
+        !response.headers.get("content-type")?.startsWith("text/event-stream")
+      )
+        return error("invalid_stream", 502);
+      return new Response(response.body, {
+        headers: {
+          "Content-Type": "text/event-stream; charset=utf-8",
+          "Cache-Control": "private, no-store, no-transform",
+          "X-Accel-Buffering": "no",
+        },
+      });
+    }
     const data = await response.json();
     if (!response.ok)
       return error(data.error?.code || "service_error", response.status);

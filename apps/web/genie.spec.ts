@@ -49,7 +49,7 @@ test("only independent clicks submit each decision", async ({ page }) => {
       await route.fulfill({
         json: url.endsWith("/token")
           ? { signed_in: true }
-          : url.endsWith("/messages")
+          : url.endsWith("/turns")
             ? preview("purchase")
             : { conversation_id: "demo" },
       });

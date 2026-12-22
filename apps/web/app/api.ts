@@ -85,11 +85,14 @@ export type Card = {
   spice: number;
 };
 export type Message = {
+  turn_id?: string;
+  execution?: string;
   client_message_id: string;
   message: string;
   assistant_message: string | null;
   tool_trace?: {
     tool: string;
+    duration_ms?: number;
     label: string;
     outcome: string;
     error_code?: string;

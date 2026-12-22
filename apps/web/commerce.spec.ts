@@ -15,6 +15,7 @@ async function send(p: Page, text: string) {
   await expect(p.locator(".turn").last().locator(".user")).toHaveText(text, {
     timeout: 75000,
   });
+  await expect(p.locator(".live")).toHaveCount(0, { timeout: 75000 });
 }
 async function scan(page: Page) {
   const report = await new AxeBuilder({ page })
@@ -100,7 +101,7 @@ test.describe("loopback commerce", () => {
     await expect(p.locator(".user")).toHaveText("/cart");
     await p.reload();
     await expect(p.locator(".user")).toHaveText("/cart");
-    await p.route("**/messages", (r) =>
+    await p.route("**/turns", (r) =>
       r.fulfill({
         json: {
           status: "stopped",
@@ -286,21 +287,10 @@ if (process.env.TWIGGY_GROQ === "1")
     const turns = ["Show me the menu at R001", "Add D0001", "Preview my order"];
     for (const [index, message] of turns.entries()) {
       if (index) await new Promise((r) => setTimeout(r, 31000));
-      const response = p.waitForResponse((r) => r.url().endsWith("/messages"), {
-        timeout: 75000,
-      });
       await send(p, message);
-      const data = await (await response).json();
-      console.log(
-        "live step",
-        index,
-        data.status,
-        data.error_code,
-        data.metrics.model_calls,
-        data.metrics.prompt_tokens,
-        data.tool_trace.map((t: { tool: string }) => t.tool),
-      );
-      expect(data.metrics.prompt_tokens).toBeGreaterThan(0);
+      await expect(
+        p.locator(".turn").last().locator("details").first(),
+      ).toBeVisible();
       if (index === 0)
         await expect(p.locator(".turn .food").first()).toBeVisible();
       if (index === 1)
@@ -363,7 +353,7 @@ test.describe("local recovery and safety", () => {
   }) => {
     await demo(p);
     const keys: string[] = [];
-    await p.route("**/messages", async (r) => {
+    await p.route("**/turns", async (r) => {
       keys.push(r.request().postDataJSON().client_message_id);
       if (keys.length === 1) {
         await r.fetch();

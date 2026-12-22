@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { api, type Details, money, label, date, explain } from "./api";
+import { subscribe } from "./stream";
 import { Pager, Loader, Bill, Dialog, Empty } from "./ui";
 export function Orders({ session, id }: { session: string; id?: string }) {
   const [data, set] = useState<{ items: Details[]; has_more: boolean }>(),
@@ -9,8 +10,10 @@ export function Orders({ session, id }: { session: string; id?: string }) {
     [cancel, ask] = useState(false),
     [revision, refresh] = useState(0),
     [busy, lock] = useState(false);
+  const [network, connection] = useState("");
   const path = "/orders/" + id;
   useEffect(() => {
+    const ctrl = new AbortController();
     let live = true,
       timer: ReturnType<typeof setTimeout>,
       count = 0;
@@ -31,7 +34,36 @@ export function Orders({ session, id }: { session: string; id?: string }) {
             );
         if (!live) return;
         set(result);
-        if (id && !result.items[0].fulfilment.terminal) schedule();
+        if (id && !result.items[0].fulfilment.terminal) {
+          async function sync() {
+            const detail = await api<Details>(path, session);
+            if (live) set({ items: [detail], has_more: false });
+            if (detail.fulfilment.terminal) {
+              connection("");
+              ctrl.abort();
+            }
+            return detail.fulfilment.terminal;
+          }
+          await subscribe({
+            path,
+            session,
+            after: result.items[0].fulfilment.timeline.at(-1)?.sequence || 0,
+            signal: ctrl.signal,
+            network: (message) => {
+              if (live)
+                connection(
+                  message
+                    ? "Live updates interrupted · checking order periodically"
+                    : "Live updates connected",
+                );
+            },
+            handle: async (n) => {
+              if (n.type === "order.progress") await sync();
+            },
+            fallback: async () => (document.hidden ? false : sync()),
+          });
+          if (live) connection("");
+        }
       } catch (e) {
         if (live) fail(explain(e));
       }
@@ -39,6 +71,7 @@ export function Orders({ session, id }: { session: string; id?: string }) {
     void load();
     return () => {
       live = false;
+      ctrl.abort();
       clearTimeout(timer);
     };
   }, [path, page, session, id, revision]);
@@ -70,6 +103,7 @@ export function Orders({ session, id }: { session: string; id?: string }) {
           Refresh
         </button>
       </div>
+      {network && <small role="status">{network}</small>}
       {error && <p role="alert">{error}</p>}
       {!data && !error && <Loader />}
       {data && !data.items.length && (

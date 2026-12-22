@@ -883,3 +883,12 @@ progress {
     scroll-behavior: auto !important;
   }
 }
+.live {
+  margin: 6px 12px;
+  max-height: 24dvh;
+  overflow: auto;
+  border-left: 4px solid var(--accent);
+}
+.live summary {
+  min-height: 32px;
+}
