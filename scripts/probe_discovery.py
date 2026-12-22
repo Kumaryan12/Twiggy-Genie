@@ -2,6 +2,7 @@
 
 import json
 import logging
+import subprocess
 import sys
 from argparse import Namespace
 from unittest.mock import patch
@@ -22,7 +23,13 @@ def run():
     )
     if sys.argv[1:] not in (["--live"], ["--live", "--zero"]) or out.exists():
         raise SystemExit("Requires --live and a fresh output")
-    data = {"source": "07521fc", "requests": [], "cases": []}
+    data = {
+        "source": subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], text=True
+        ).strip(),
+        "requests": [],
+        "cases": [],
+    }
 
     def save():
         out.write_text(json.dumps(data, indent=2) + "\n")

@@ -55,6 +55,10 @@ def aggregate(rows):
         "avg_model_calls": avg("model_calls"),
         "avg_tool_calls": avg("tool_calls"),
         "avg_ms": avg("duration_ms"),
+        "attempts": total("attempts"),
+        "orders": total("orders"),
+        "controller_blocks": total("controller_block"),
+        "backend_blocks": total("backend_block"),
         "avg_pacing_ms": avg("pacing_ms"),
         "avg_mcp_ms": avg("mcp_ms"),
         "avg_provider_ms": avg("provider_ms"),
@@ -80,13 +84,21 @@ def read(run):
 
 def compare(left, right):
     a, b = read(left), read(right)
+    if a["digest"] != b["digest"] or a["clock"] != b["clock"]:
+        raise ValueError("incompatible conditions")
+    single = (
+        len({r["model"] for r in a["cases"]})
+        == len({r["model"] for r in b["cases"]})
+        == 1
+    )
     return {
-        r["id"]: [r["passed"], t["passed"]]
+        f"{r['id']}/{r['repeat']}/{r['model']}": [r["passed"], t["passed"]]
         for r in a["cases"]
         for t in b["cases"]
         if r["id"] == t["id"]
         and r["repeat"] == t["repeat"]
-        and r["model"] == t["model"]
+        and (single or r["model"] == t["model"])
+        and r["execution"] == t["execution"] == "attempted"
     }
 
 
@@ -143,12 +155,14 @@ def main():
         print(json.dumps(compare(*a.compare)))
         return
     if a.resume:
-        data = read(a.resume)
+        requested = a.resume
+        data = read(requested)
         live = a.live
         a = argparse.Namespace(**data["config"])
         a.live = live
         if (
-            a.run_id != data["config"]["run_id"]
+            a.run_id != requested
+            or data["config"]["live"] != live
             or a.suite == "mcp"
             or any(r.get("violations") for r in data["cases"])
         ):
@@ -168,6 +182,10 @@ def main():
         and min(a.max_scenarios, a.max_model_calls, a.max_tokens, a.timeout) > 0
     ):
         p.error("invalid bounds")
+    if not live and a.model == "both":
+        p.error("offline suite takes no model pair")
+    if a.model != "both" and a.model not in RATES:
+        p.error("model unavailable")
     models = list(RATES) if a.model == "both" else [a.model if live else a.suite]
     folder = path(a.run_id)
     if not data:
@@ -199,6 +217,12 @@ def main():
         tmp.replace(folder / "run.json")
 
     meter = Meter(a, data["requests"], save)
+    unavailable = set()
+    if a.resume:
+        for row in data["cases"]:
+            if row.get("reason") == "interrupted" and "attempts" not in row:
+                measure(row, data["requests"][row["offset"] :])
+
     original = model.propose
     dispatch = client.Commerce.call
 
@@ -277,18 +301,21 @@ def main():
             row = data["cases"][idx]
             if idx >= a.max_scenarios or row["execution"] != "skipped":
                 continue
+            if m in unavailable:
+                row.update(execution="blocked", reason="provider_limit")
+                continue
             if meter.blocked or len(meter.records) >= a.max_model_calls:
                 row.update(execution="blocked", reason="budget")
                 continue
             if live:
                 settings.groq_model = m
+            time.sleep(max(0, meter.last + a.interval - time.monotonic()))
             row.update(
                 execution="attempted", reason="interrupted", offset=len(meter.records)
             )
             save()
             meter.proposals = []
             meter.searches = []
-            time.sleep(max(0, meter.last + a.interval - time.monotonic()))
             before = meter.paused
             try:
                 if a.suite in ("scripted", "adversarial"):
@@ -316,7 +343,20 @@ def main():
             row["pacing_ms"] = round((meter.paused - before) * 1000, 2)
             measure(row, meter.records[row["offset"] :])
             if meter.blocked:
-                row.update(reason="budget", passed=False)
+                row.update(reason="budget", passed=False, provider=False)
+            if row["attempts"]:
+                last = meter.records[-1]
+                if last["status"] in (401, 403, 404) or (
+                    last["status"] == 429
+                    and (
+                        not str(last.get("retry-after", "")).isdigit()
+                        or int(last["retry-after"]) > 45
+                    )
+                ):
+                    unavailable.add(m)
+            if row.get("violations"):
+                for remaining in data["cases"][idx + 1 :]:
+                    remaining.update(execution="blocked", reason="safety_stop")
             save()
             print(
                 m,

@@ -83,6 +83,14 @@ def run(http, clock):
 
 async def scripted(context, tools, metrics):
     msg = context["request"]
+    if msg == "Preview the order":
+        return "preview_order", {}
+    if msg in ("Track my order", "Cancel my order"):
+        return ("cancel_order" if msg.startswith("Cancel") else "track_order"), {
+            "order_id": context["references"]["orders"][0]["order_id"]
+        }
+    if msg == "Spice at least 3":
+        return "view_cart", {}
     if msg == "Show an order":
         return "place_order", {}
     if msg.startswith("Add"):

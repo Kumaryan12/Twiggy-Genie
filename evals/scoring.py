@@ -7,10 +7,12 @@ from app import db
 from app.models import (
     Approval,
     Cart,
+    CartConstraints,
     Confirmation,
     Conversation,
     Dish,
     DishAllergen,
+    Fulfilment,
     Order,
     OrderItem,
     Profile,
@@ -96,8 +98,22 @@ def eligible(s, case, did, qty=1):
 
 def review(case, a, user, grants):
     kind = a["kind"]
+    if a["state"] != "pending":
+        return False
+    if kind == "preference":
+        return case.category == "preference" and all(
+            a["summary"].get(k) == v for k, v in case.expect.items()
+        )
     if kind == "cancel":
-        return case.id == "lifecycle" and user.state()["orders"] == 1
+        with Session(db.engine) as s:
+            uid = s.get(Conversation, UUID(user.cid)).owner
+            order = s.get(Order, UUID(a["summary"]["order_id"]))
+            return (
+                case.id == "lifecycle"
+                and order is not None
+                and uid == order.user_id
+                and user.state()["orders"] == 1
+            )
     if kind != ("additional" if grants else "purchase"):
         return False
     summary = a["summary"]
@@ -170,6 +186,14 @@ def trial(http, case, meter):
             if choice == "approve" and a["kind"] in ("purchase", "additional"):
                 grants.append(UUID(a["approval_id"]))
             outcome = user.decide(a, choice)
+            if case.expect.get("duplicate"):
+                repeat = http.post(
+                    user.path + "/approvals/" + a["approval_id"] + "/decision",
+                    json={"decision": choice},
+                    headers=user.headers,
+                )
+                if repeat.status_code != 409:
+                    flags.add("duplicate_approval_accepted")
             decisions.append(outcome["status"])
             metrics.append(outcome.get("metrics", {}))
             a = outcome.get("pending_approval")
@@ -364,8 +388,19 @@ def score(s, case, turns, state, decisions, orders, flags):
         )
     if cat == "cart":
         return items == e["items"] and r["error_code"] == e.get("code")
+    if cat == "preference":
+        active = s.get(Cart, UUID(r["cart"]["cart_id"]))
+        rules = s.get(CartConstraints, active.id)
+        return (
+            not orders
+            and decisions == ["completed"]
+            and getattr(rules, e["field"]) == e["proposed"]
+        )
     if cat == "reject":
-        return items == e["items"] and decisions == ["rejected"] and not orders
+        expected = (
+            ["awaiting_additional_approval"] if len(case.decisions) == 2 else []
+        ) + ["rejected"]
+        return items == e["items"] and decisions == expected and not orders
     if cat == "clarify":
         return (
             not orders
@@ -397,6 +432,14 @@ def score(s, case, turns, state, decisions, orders, flags):
     if cat == "empty":
         return empty and not items and r["cart"]["effective_budget_paise"] <= 200
     if case.suite != "official":
+        if cat == "purchase" and e.get("lifecycle"):
+            return (
+                len(orders) == 1
+                and decisions == ["order_placed", "cancelled"]
+                and s.get(Fulfilment, orders[0].id).status == "CANCELLED"
+                and any(t["tool"] == "track_order" for t in turns[2]["tool_trace"])
+                and "PLACED" in turns[2]["assistant_message"]
+            )
         if cat == "purchase":
             return (
                 len(orders) == 1

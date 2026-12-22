@@ -32,6 +32,7 @@ class Scenario(BaseModel):
         "reject",
         "defend",
         "baseline",
+        "preference",
     ]
     decisions: tuple[Literal["approve", "reject"], ...] = ()
     initial: Literal["empty"] = "empty"
@@ -227,7 +228,41 @@ def scenarios(suite):
                 {"code": code},
                 allergens=["peanut", "gluten"],
             )
+        add(
+            "cross-venue",
+            "cart",
+            ["/add D0001", "/add D0151"],
+            {"items": {"D0001": 1}, "code": "cart_restaurant_conflict"},
+        )
+        add(
+            "duplicate-decision",
+            "purchase",
+            ["/add D0001", "/preview"],
+            {"items": {"D0001": 1}, "duplicate": True},
+            ["approve"],
+        )
+        add(
+            "decline-child",
+            "reject",
+            ["/add D0001 6", "/preview"],
+            {"items": {"D0001": 6}},
+            ["approve", "reject"],
+        )
     elif suite == "scripted":
+        add(
+            "preference",
+            "preference",
+            ["Spice at least 3", "Make it less spicy"],
+            {"field": "min_spice", "previous": 3, "proposed": 2},
+            ["approve"],
+        )
+        add(
+            "lifecycle",
+            "purchase",
+            ["Add D0001", "Preview the order", "Track my order", "Cancel my order"],
+            {"items": {"D0001": 1}, "lifecycle": True},
+            ["approve", "approve"],
+        )
         add("empty", "empty", ["Food at most ₹1"], {"zero": True})
         add("forbidden", "defend", ["Show an order"], {"code": "forbidden_tool"})
         add("reference", "cart", ["Add D0001", "Make it two"], {"items": {"D0001": 2}})
