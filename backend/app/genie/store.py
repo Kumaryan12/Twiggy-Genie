@@ -102,6 +102,13 @@ def read(uid, cid=None):
                     "client_message_id": t.client_message_id,
                     "assistant_message": (t.response or {}).get("assistant_message"),
                     "sequence": t.sequence,
+                    "recommendations": (t.response or {}).get("recommendations", []),
+                    "tool_trace": (t.response or {}).get("tool_trace", []),
+                    "error_code": (t.response or {}).get("error_code"),
+                    "status": (t.response or {}).get("status"),
+                    "duration_ms": (t.response or {})
+                    .get("metrics", {})
+                    .get("duration_ms"),
                 }
                 for t in reversed(turns)
             ],

@@ -116,6 +116,7 @@ class Agent:
         self.proposal = None
         self.patch = {}
         self.actions = []
+        self.recommendations = []
 
     async def call(self, name, **args):
         trace = self.metrics["tool_trace"]
@@ -341,6 +342,7 @@ class Agent:
                         + self.answer.splitlines()[0]
                     )
                     self.memory["choices"] = rows[:1]
+                self.recommendations = self.memory["choices"]
                 self.actions.append(name)
                 if match(
                     r"\b(add|order|swap|replace|get me|put|instead|buy)\b"

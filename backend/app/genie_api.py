@@ -144,6 +144,7 @@ async def message(request: Request, uid: Owner, cid: UUID, body: Message):
     reply = {
         "conversation_id": str(cid),
         "turn_id": str(work["turn"]),
+        "recommendations": agent.recommendations if agent else [],
         "status": status,
         "error_code": code,
         "assistant_message": answer[:3000],

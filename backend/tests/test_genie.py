@@ -690,3 +690,21 @@ def test_model_interrupted_after_add(client, monkeypatch):
     assert r["error_code"] == "model_timeout" and r["cart"]["items"][0]["quantity"] == 1
     assert send(client, u, "Add D0001 then preview", "stable").json()["replayed"]
     assert send(client, u, "/cart").json()["cart"]["items"][0]["quantity"] == 1
+
+
+def test_card_history(client, monkeypatch):
+    user = fresh(client)
+    scripted(monkeypatch, ("get_menu", {"restaurant_id": "R001"}))
+    reply = send(client, user, "Show R001").json()
+    assert 0 < len(reply["recommendations"]) <= 5
+    assert all(
+        row["restaurant_id"] == "R001" and "description" not in row
+        for row in reply["recommendations"]
+    )
+    send(client, user, "/cart")
+    first, second = client.get(user[1], headers=user[0]).json()["messages"]
+    assert first["recommendations"] == reply["recommendations"]
+    assert first["tool_trace"] == reply["tool_trace"]
+    assert first["duration_ms"] >= 0
+    assert not second["recommendations"]
+    assert "cart" not in first and "pending_approval" not in first
