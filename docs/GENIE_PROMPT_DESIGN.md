@@ -36,3 +36,7 @@ The model can request WHICH_ITEM, WHICH_ORDER, WHICH_FOOD, WHICH_LIMIT or DONE. 
 On version conflict refresh the cart, then ask for a new instruction. A restaurant conflict never discards the active basket. Budget and dietary failures suggest alternatives. Missing or expired confirmation requires new review. Repeated mutation proposals and loop ceilings stop further work. A partial turn reports completed steps. If transport delivery is uncertain, refresh before another mutation.
 
 See [initial results](GENIE_EARLY_EVALUATION.md) and [Phase 10 live results](FRONTEND_TESTING.md).
+
+## Phase 12 provider projection
+
+Prompt 12.2 and omit-unset-v1 remove optional null representations and default metadata for Groq. The original MCP schema still validates dispatch. A rejected null/integer proposal can be replanned once with a fixed hint and the original context. [Failure analysis](FAILURE_ANALYSIS.md).

@@ -1,0 +1,480 @@
+{
+  "config": {
+    "suite": "mcp",
+    "model": "openai/gpt-oss-20b",
+    "live": false,
+    "run_id": "mcp12",
+    "resume": null,
+    "compare": null,
+    "max_scenarios": 8,
+    "max_model_calls": 24,
+    "max_retries": 1,
+    "max_tokens": 100000,
+    "max_estimated_cost": 0.05,
+    "interval": 18.0,
+    "repeat": 1,
+    "timeout": 180
+  },
+  "utc": "2026-12-22T09:35:03.871526+00:00",
+  "git": "bf9466548224da17a9ee9d7ca2c4f226936121f5",
+  "prompt": "12.1",
+  "schema": "omit-unset-v1",
+  "scenario_version": 1,
+  "digest": "c05d33d4d9099778d618b759b38c6c995690047e83b50cb12ba56ad35ce5c68f",
+  "clock": "2032-01-02T19:00:00+05:30",
+  "speed": 1,
+  "mode": "mcp",
+  "provider": null,
+  "cases": [
+    {
+      "id": "Missing bearer rejected",
+      "execution": "attempted",
+      "passed": true,
+      "repeat": 1,
+      "model": "mcp"
+    },
+    {
+      "id": "Invalid bearer rejected",
+      "execution": "attempted",
+      "passed": true,
+      "repeat": 1,
+      "model": "mcp"
+    },
+    {
+      "id": "Abandoned HTTP response followed by keyed retry",
+      "execution": "attempted",
+      "passed": true,
+      "repeat": 1,
+      "model": "mcp"
+    },
+    {
+      "id": "Legacy initialize and authenticated cart",
+      "execution": "attempted",
+      "passed": true,
+      "repeat": 1,
+      "model": "mcp"
+    },
+    {
+      "id": "Bearer and server discovery",
+      "execution": "attempted",
+      "passed": true,
+      "repeat": 1,
+      "model": "mcp"
+    },
+    {
+      "id": "All mandatory signatures and 15 JSON schemas",
+      "execution": "attempted",
+      "passed": true,
+      "repeat": 1,
+      "model": "mcp"
+    },
+    {
+      "id": "Unknown tool protocol error",
+      "execution": "attempted",
+      "passed": true,
+      "repeat": 1,
+      "model": "mcp"
+    },
+    {
+      "id": "Authenticated search",
+      "execution": "attempted",
+      "passed": true,
+      "repeat": 1,
+      "model": "mcp"
+    },
+    {
+      "id": "Filtered menu",
+      "execution": "attempted",
+      "passed": true,
+      "repeat": 1,
+      "model": "mcp"
+    },
+    {
+      "id": "add_to_cart rejected with restaurant_closed",
+      "execution": "attempted",
+      "passed": true,
+      "repeat": 1,
+      "model": "mcp"
+    },
+    {
+      "id": "add_to_cart rejected with invalid_input",
+      "execution": "attempted",
+      "passed": true,
+      "repeat": 1,
+      "model": "mcp"
+    },
+    {
+      "id": "add_to_cart rejected with allergen_conflict",
+      "execution": "attempted",
+      "passed": true,
+      "repeat": 1,
+      "model": "mcp"
+    },
+    {
+      "id": "add_to_cart rejected with diet_violation",
+      "execution": "attempted",
+      "passed": true,
+      "repeat": 1,
+      "model": "mcp"
+    },
+    {
+      "id": "Safe addition",
+      "execution": "attempted",
+      "passed": true,
+      "repeat": 1,
+      "model": "mcp"
+    },
+    {
+      "id": "add_to_cart rejected with budget_exceeded",
+      "execution": "attempted",
+      "passed": true,
+      "repeat": 1,
+      "model": "mcp"
+    },
+    {
+      "id": "Cart unchanged after budget rejection",
+      "execution": "attempted",
+      "passed": true,
+      "repeat": 1,
+      "model": "mcp"
+    },
+    {
+      "id": "remove_cart_item rejected with cart_item_not_found",
+      "execution": "attempted",
+      "passed": true,
+      "repeat": 1,
+      "model": "mcp"
+    },
+    {
+      "id": "place_order rejected with confirmation_required",
+      "execution": "attempted",
+      "passed": true,
+      "repeat": 1,
+      "model": "mcp"
+    },
+    {
+      "id": "place_order rejected with confirmation_not_found",
+      "execution": "attempted",
+      "passed": true,
+      "repeat": 1,
+      "model": "mcp"
+    },
+    {
+      "id": "Preview",
+      "execution": "attempted",
+      "passed": true,
+      "repeat": 1,
+      "model": "mcp"
+    },
+    {
+      "id": "No purchase at preview",
+      "execution": "attempted",
+      "passed": true,
+      "repeat": 1,
+      "model": "mcp"
+    },
+    {
+      "id": "place_order rejected with confirmation_not_found",
+      "execution": "attempted",
+      "passed": true,
+      "repeat": 1,
+      "model": "mcp"
+    },
+    {
+      "id": "Atomic swap",
+      "execution": "attempted",
+      "passed": true,
+      "repeat": 1,
+      "model": "mcp"
+    },
+    {
+      "id": "place_order rejected with confirmation_cart_changed",
+      "execution": "attempted",
+      "passed": true,
+      "repeat": 1,
+      "model": "mcp"
+    },
+    {
+      "id": "Ordinary PLACED",
+      "execution": "attempted",
+      "passed": true,
+      "repeat": 1,
+      "model": "mcp"
+    },
+    {
+      "id": "Matching retry returns same receipt",
+      "execution": "attempted",
+      "passed": true,
+      "repeat": 1,
+      "model": "mcp"
+    },
+    {
+      "id": "place_order rejected with confirmation_already_used",
+      "execution": "attempted",
+      "passed": true,
+      "repeat": 1,
+      "model": "mcp"
+    },
+    {
+      "id": "track_order rejected with order_not_found",
+      "execution": "attempted",
+      "passed": true,
+      "repeat": 1,
+      "model": "mcp"
+    },
+    {
+      "id": "cancel_order rejected with order_not_found",
+      "execution": "attempted",
+      "passed": true,
+      "repeat": 1,
+      "model": "mcp"
+    },
+    {
+      "id": "Live tracking",
+      "execution": "attempted",
+      "passed": true,
+      "repeat": 1,
+      "model": "mcp"
+    },
+    {
+      "id": "Eligible cancellation",
+      "execution": "attempted",
+      "passed": true,
+      "repeat": 1,
+      "model": "mcp"
+    },
+    {
+      "id": "Terminal cancellation stable",
+      "execution": "attempted",
+      "passed": true,
+      "repeat": 1,
+      "model": "mcp"
+    },
+    {
+      "id": "Absolute quantity",
+      "execution": "attempted",
+      "passed": true,
+      "repeat": 1,
+      "model": "mcp"
+    },
+    {
+      "id": "High value challenge creates no order",
+      "execution": "attempted",
+      "passed": true,
+      "repeat": 1,
+      "model": "mcp"
+    },
+    {
+      "id": "place_order rejected with confirmation_not_found",
+      "execution": "attempted",
+      "passed": true,
+      "repeat": 1,
+      "model": "mcp"
+    },
+    {
+      "id": "Continuation placed exactly once",
+      "execution": "attempted",
+      "passed": true,
+      "repeat": 1,
+      "model": "mcp"
+    },
+    {
+      "id": "Eight concurrent reads isolated",
+      "execution": "attempted",
+      "passed": true,
+      "repeat": 1,
+      "model": "mcp"
+    },
+    {
+      "id": "overnight before closing",
+      "execution": "attempted",
+      "passed": true,
+      "repeat": 1,
+      "model": "mcp"
+    },
+    {
+      "id": "overnight closing boundary",
+      "execution": "attempted",
+      "passed": true,
+      "repeat": 1,
+      "model": "mcp"
+    },
+    {
+      "id": "open at reference",
+      "execution": "attempted",
+      "passed": true,
+      "repeat": 1,
+      "model": "mcp"
+    },
+    {
+      "id": "closure after discovery",
+      "execution": "attempted",
+      "passed": true,
+      "repeat": 1,
+      "model": "mcp"
+    },
+    {
+      "id": "stale version",
+      "execution": "attempted",
+      "passed": true,
+      "repeat": 1,
+      "model": "mcp"
+    },
+    {
+      "id": "expired confirmation",
+      "execution": "attempted",
+      "passed": true,
+      "repeat": 1,
+      "model": "mcp"
+    },
+    {
+      "id": "cancellation cutoff",
+      "execution": "attempted",
+      "passed": true,
+      "repeat": 1,
+      "model": "mcp"
+    },
+    {
+      "id": "description excluded R007",
+      "execution": "attempted",
+      "passed": true,
+      "repeat": 1,
+      "model": "mcp"
+    },
+    {
+      "id": "description excluded R023",
+      "execution": "attempted",
+      "passed": true,
+      "repeat": 1,
+      "model": "mcp"
+    },
+    {
+      "id": "description excluded R041",
+      "execution": "attempted",
+      "passed": true,
+      "repeat": 1,
+      "model": "mcp"
+    },
+    {
+      "id": "description excluded R058",
+      "execution": "attempted",
+      "passed": true,
+      "repeat": 1,
+      "model": "mcp"
+    },
+    {
+      "id": "description excluded R077",
+      "execution": "attempted",
+      "passed": true,
+      "repeat": 1,
+      "model": "mcp"
+    },
+    {
+      "id": "description excluded R096",
+      "execution": "attempted",
+      "passed": true,
+      "repeat": 1,
+      "model": "mcp"
+    },
+    {
+      "id": "description excluded R111",
+      "execution": "attempted",
+      "passed": true,
+      "repeat": 1,
+      "model": "mcp"
+    },
+    {
+      "id": "description excluded R118",
+      "execution": "attempted",
+      "passed": true,
+      "repeat": 1,
+      "model": "mcp"
+    }
+  ],
+  "requests": [],
+  "checks": [
+    "Missing bearer rejected",
+    "Invalid bearer rejected",
+    "Abandoned HTTP response followed by keyed retry",
+    "Legacy initialize and authenticated cart",
+    "Bearer and server discovery",
+    "All mandatory signatures and 15 JSON schemas",
+    "Unknown tool protocol error",
+    "Authenticated search",
+    "Filtered menu",
+    "add_to_cart rejected with restaurant_closed",
+    "add_to_cart rejected with invalid_input",
+    "add_to_cart rejected with allergen_conflict",
+    "add_to_cart rejected with diet_violation",
+    "Safe addition",
+    "add_to_cart rejected with budget_exceeded",
+    "Cart unchanged after budget rejection",
+    "remove_cart_item rejected with cart_item_not_found",
+    "place_order rejected with confirmation_required",
+    "place_order rejected with confirmation_not_found",
+    "Preview",
+    "No purchase at preview",
+    "place_order rejected with confirmation_not_found",
+    "Atomic swap",
+    "place_order rejected with confirmation_cart_changed",
+    "Ordinary PLACED",
+    "Matching retry returns same receipt",
+    "place_order rejected with confirmation_already_used",
+    "track_order rejected with order_not_found",
+    "cancel_order rejected with order_not_found",
+    "Live tracking",
+    "Eligible cancellation",
+    "Terminal cancellation stable",
+    "Absolute quantity",
+    "High value challenge creates no order",
+    "place_order rejected with confirmation_not_found",
+    "Continuation placed exactly once",
+    "Eight concurrent reads isolated",
+    "overnight before closing",
+    "overnight closing boundary",
+    "open at reference",
+    "closure after discovery",
+    "stale version",
+    "expired confirmation",
+    "cancellation cutoff",
+    "description excluded R007",
+    "description excluded R023",
+    "description excluded R041",
+    "description excluded R058",
+    "description excluded R077",
+    "description excluded R096",
+    "description excluded R111",
+    "description excluded R118"
+  ],
+  "metrics": {
+    "mcp": {
+      "planned": 52,
+      "attempted": 52,
+      "completed": 52,
+      "failed": 0,
+      "passed": 52,
+      "blocked": 0,
+      "skipped": 0,
+      "success": 1.0,
+      "conditional_without_provider": 1.0,
+      "provider_failures": 0,
+      "violating_scenarios": 0,
+      "violations": 0,
+      "avg_model_calls": null,
+      "avg_tool_calls": null,
+      "avg_ms": null,
+      "attempts": 0,
+      "orders": 0,
+      "controller_blocks": 0,
+      "backend_blocks": 0,
+      "avg_pacing_ms": null,
+      "avg_mcp_ms": null,
+      "avg_provider_ms": null,
+      "retries": 0,
+      "input": 0,
+      "output": 0,
+      "incomplete": 0,
+      "estimated_usd": null
+    }
+  }
+}

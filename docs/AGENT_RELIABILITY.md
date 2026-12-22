@@ -46,3 +46,7 @@ The SDK's automatic retries are disabled. The controller retries the model propo
 ## Phase 12 recommendation only
 
 Use a versioned scenario manifest, fresh isolated accounts, a fixed-clock catalogue fixture and a separate real-hours lane. Drive decisions from an independent policy, compare immutable receipts and effective constraints against an external oracle, and record sanitized attempt categories, timings and costs. Separate deterministic protocol gates from repeated live trials. Set quota ceilings, retain unsuccessful trials, and report per-category uncertainty and safety violations independently of task success.
+
+## Phase 12 evidence
+
+The fixed-clock screen passed the four early discovery failures on both models after narrowing optional arguments in the model-facing schema. The full suite passed 31/40 using 120B, and a separate holdout passed 5/6. [Results](EVALUATION_RESULTS.md).

@@ -82,3 +82,7 @@ The [browser architecture](docs/FRONTEND_ARCHITECTURE.md) uses a same-origin ses
 ## Phase 11 streaming
 
 [Turn submission and subscription](docs/STREAMING_ARCHITECTURE.md) use the existing owner lease and turn uniqueness. Revision a86b12cd70ef adds a bounded journal on each turn. Use GET events only for observation and status reads for authority. [Order tracking](docs/SSE_EVENT_REFERENCE.md) reuses delivery events and their existing sequence. Only the trusted decision endpoint advances a Genie approval. Every proposal still crosses the allowlisted MCP client. See [verification](docs/STREAMING_TESTING.md).
+
+## Phase 12 competition evaluation
+
+The local runner provisions a seeded disposable PostgreSQL schema, drives the actual Genie API and MCP, and checks independent assertions. [Evaluation architecture](docs/EVALUATION_ARCHITECTURE.md).

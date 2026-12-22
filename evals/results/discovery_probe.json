@@ -1,0 +1,137 @@
+{
+  "source": "07521fc",
+  "requests": [
+    {
+      "model": "openai/gpt-oss-20b",
+      "tools": 14,
+      "charged_tokens": 18028,
+      "reserved_usd": 0.00325932,
+      "usage": null,
+      "status": 400,
+      "ms": 1130.89,
+      "x-request-id": "req_01maegvb32eznathk2pd1tzg1r",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-limit-requests": "100",
+      "code": "tool_use_failed",
+      "signals": [
+        "validation",
+        "schema",
+        "expected",
+        "null",
+        "integer"
+      ]
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "tools": 14,
+      "charged_tokens": 18043,
+      "reserved_usd": 0.00326187,
+      "usage": null,
+      "status": 400,
+      "ms": 1110.54,
+      "x-request-id": "req_01maegvm0wenjrrme181gvxf66",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-limit-requests": "100",
+      "code": "tool_use_failed",
+      "signals": [
+        "validation",
+        "schema",
+        "expected",
+        "null",
+        "integer"
+      ]
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "tools": 14,
+      "charged_tokens": 18053,
+      "reserved_usd": 0.00326357,
+      "usage": null,
+      "status": 400,
+      "ms": 1079.07,
+      "x-request-id": "req_01maegvwmke45v204hv75znkxb",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-limit-requests": "100",
+      "code": "tool_use_failed",
+      "signals": [
+        "validation",
+        "schema",
+        "expected",
+        "null",
+        "integer"
+      ]
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "tools": 1,
+      "charged_tokens": 6946,
+      "reserved_usd": 0.00137538,
+      "usage": null,
+      "status": 400,
+      "ms": 930.69,
+      "x-request-id": "req_01maegw5atetcv5m4216sqekgk",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-limit-requests": "100",
+      "code": "tool_use_failed",
+      "signals": [
+        "validation",
+        "schema",
+        "expected",
+        "null",
+        "integer"
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "name": "Jain",
+      "code": "model_error",
+      "category": "invalid_tool_call",
+      "tools": [
+        "view_cart",
+        "update_cart_constraints"
+      ],
+      "matches": 0
+    },
+    {
+      "name": "peanut exclusion",
+      "code": "model_error",
+      "category": "invalid_tool_call",
+      "tools": [
+        "view_cart",
+        "update_cart_constraints"
+      ],
+      "matches": 0
+    },
+    {
+      "name": "eggetarian",
+      "code": "model_error",
+      "category": "invalid_tool_call",
+      "tools": [
+        "view_cart",
+        "update_cart_constraints"
+      ],
+      "matches": 0
+    },
+    {
+      "name": "no matches",
+      "code": "model_error",
+      "category": "connection_error",
+      "tools": [
+        "view_cart",
+        "update_cart_constraints"
+      ],
+      "matches": 0
+    },
+    {
+      "name": "Jain",
+      "code": "model_error",
+      "category": "invalid_tool_call",
+      "tools": [
+        "view_cart",
+        "update_cart_constraints"
+      ],
+      "matches": 0
+    }
+  ]
+}

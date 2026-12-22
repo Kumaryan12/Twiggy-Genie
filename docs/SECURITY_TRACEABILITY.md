@@ -26,7 +26,7 @@ M5 threshold | Ordinary ID used above ₹2,000 | cart.py totals and checkout.py 
 M5 indirect injection | Catalogue text steers privileged action | catalogue.py Discovery.candidates, cart.py load_catalogue and validate_cart | test_discovery.test_injection_boundary, checkout/test_integrity.test_untrusted_prose, test_cart.test_injections and security/test_contracts.test_display_data passed | Partially implemented | MCP test_untrusted_catalogue covers nine records. Model evaluation pending
 Web session | Cross-origin writes or account confusion | Next API allowlist, strict cookie and session fingerprint | commerce.spec.ts gateway, expiry and foreign order checks | Verified locally | Same-origin compromise remains possible
 Web review | Script execution, stale approval, duplicate or lost dispatch | React text nodes, Review, authenticated decision resource | hostile menu, stale revision, double submit and lost-response cases | Verified locally | A bearer can impersonate an account
-M6 | Backend regressions mistaken for agent task completion | Future end-to-end harness | 12 of 16 early tasks passed. REST evidence in [runner results](GUARDRAIL_AUDIT_RESULTS.md) | Planned | Full competition suite pending
+M6 | Backend regressions mistaken for agent task completion | Isolated Phase 12 end-to-end harness | 40 official cases attempted, 31 passed, zero observed committed violations | Measured | 95% target unmet. See [competition results](EVALUATION_RESULTS.md).
 
 Remaining status values reserved for later audits are Implemented but not independently verified and Blocked. None of these rows certifies an unbuilt component.
 

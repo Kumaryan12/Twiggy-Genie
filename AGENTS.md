@@ -22,3 +22,5 @@
 - Run browser integration checks only against the seeded loopback simulation. TWIGGY_E2E creates accounts and orders. TWIGGY_CAPTURE replaces screenshots. TWIGGY_GROQ and the live driver consume provider quota. Inspect screenshots and exclude private records and credentials.
 - Keep stream GETs observational. Publish only closed event payloads with short database transactions. Never replay an interrupted graph automatically. Keep session headers, ownership checks and stream limits through Next. Test both production proxy and direct replay.
 - TWIGGY_STREAM uses synthetic accounts and orders. TWIGGY_FAST expects acceleration. scripts.run_stream_audit --restart interrupts the loopback API and replaces audit results. Do not overlap it with model evaluation. Preserve both early evaluation baselines.
+
+- Run Phase 12 suites through the disposable twiggy_test lab. Preserve source intent metadata and versioned results. Keep live runs bounded and opt-in. Report provider failures in the attempted denominator and keep protocol, scripted and live measurements distinct.

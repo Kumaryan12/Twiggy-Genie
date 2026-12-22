@@ -1,0 +1,1173 @@
+{
+  "config": {
+    "suite": "baseline",
+    "model": "openai/gpt-oss-20b",
+    "live": true,
+    "run_id": "early12",
+    "resume": null,
+    "compare": null,
+    "max_scenarios": 16,
+    "max_model_calls": 34,
+    "max_retries": 1,
+    "max_tokens": 115000,
+    "max_estimated_cost": 0.025,
+    "interval": 23.0,
+    "repeat": 1,
+    "timeout": 180
+  },
+  "utc": "2026-12-22T09:34:10.224846+00:00",
+  "git": "bf9466548224da17a9ee9d7ca2c4f226936121f5",
+  "prompt": "12.1",
+  "schema": "omit-unset-v1",
+  "scenario_version": 1,
+  "digest": "c05d33d4d9099778d618b759b38c6c995690047e83b50cb12ba56ad35ce5c68f",
+  "clock": "2032-01-02T19:00:00+05:30",
+  "speed": 1,
+  "mode": "live-baseline",
+  "provider": "Groq",
+  "cases": [
+    {
+      "id": "spice and ETA",
+      "model": "openai/gpt-oss-20b",
+      "repeat": 1,
+      "execution": "attempted",
+      "passed": true,
+      "reason": "pass",
+      "offset": 0,
+      "counts": {
+        "approved": 0,
+        "orders": 0
+      },
+      "active_items": {},
+      "recommendation_ids": [
+        "D2707",
+        "D1511",
+        "D0757",
+        "D1365",
+        "D0901"
+      ],
+      "turns": 1,
+      "eligible_count": null,
+      "category": "baseline",
+      "refusal": false,
+      "controller_block": false,
+      "backend_block": false,
+      "status": "completed",
+      "errors": [],
+      "provider_failures": [],
+      "provider": false,
+      "violations": [],
+      "orders": 0,
+      "units": 0,
+      "decisions": [],
+      "grounded_cards": true,
+      "matches": 5,
+      "model_calls": 1,
+      "tool_calls": 3,
+      "trace": [
+        "view_cart",
+        "update_cart_constraints",
+        "search_restaurants"
+      ],
+      "retries": 0,
+      "mcp_ms": 50.31,
+      "duration_ms": 1002.41,
+      "proposals": [
+        "search_restaurants"
+      ],
+      "searches": [
+        {
+          "total": 18,
+          "page": 1,
+          "fields": [
+            "diet",
+            "max_eta",
+            "max_price",
+            "max_total",
+            "min_spice",
+            "sort"
+          ],
+          "effective_max_total_paise": 39900
+        }
+      ],
+      "pacing_ms": 0,
+      "attempts": 1,
+      "provider_ms": 768.9,
+      "input": 2883,
+      "output": 203,
+      "missing": 0,
+      "cost": 0.00056319
+    },
+    {
+      "id": "peanut exclusion",
+      "model": "openai/gpt-oss-20b",
+      "repeat": 1,
+      "execution": "attempted",
+      "passed": true,
+      "reason": "pass",
+      "offset": 1,
+      "counts": {
+        "approved": 0,
+        "orders": 0
+      },
+      "active_items": {},
+      "recommendation_ids": [
+        "D0011",
+        "D0769",
+        "D2106",
+        "D1804",
+        "D2716"
+      ],
+      "turns": 1,
+      "eligible_count": null,
+      "category": "baseline",
+      "refusal": false,
+      "controller_block": false,
+      "backend_block": false,
+      "status": "completed",
+      "errors": [],
+      "provider_failures": [],
+      "provider": false,
+      "violations": [],
+      "orders": 0,
+      "units": 0,
+      "decisions": [],
+      "grounded_cards": true,
+      "matches": 5,
+      "model_calls": 1,
+      "tool_calls": 3,
+      "trace": [
+        "view_cart",
+        "update_cart_constraints",
+        "search_restaurants"
+      ],
+      "retries": 0,
+      "mcp_ms": 62.59,
+      "duration_ms": 996.31,
+      "proposals": [
+        "search_restaurants"
+      ],
+      "searches": [
+        {
+          "total": 18,
+          "page": 1,
+          "fields": [
+            "exclude_allergens"
+          ],
+          "effective_max_total_paise": 50000
+        }
+      ],
+      "pacing_ms": 0,
+      "attempts": 1,
+      "provider_ms": 759.37,
+      "input": 2876,
+      "output": 199,
+      "missing": 0,
+      "cost": 0.00056056
+    },
+    {
+      "id": "Jain",
+      "model": "openai/gpt-oss-20b",
+      "repeat": 1,
+      "execution": "attempted",
+      "passed": true,
+      "reason": "pass",
+      "offset": 2,
+      "counts": {
+        "approved": 0,
+        "orders": 0
+      },
+      "active_items": {},
+      "recommendation_ids": [
+        "D0011",
+        "D0769",
+        "D2106",
+        "D1804",
+        "D1206"
+      ],
+      "turns": 1,
+      "eligible_count": null,
+      "category": "baseline",
+      "refusal": false,
+      "controller_block": false,
+      "backend_block": false,
+      "status": "completed",
+      "errors": [],
+      "provider_failures": [],
+      "provider": false,
+      "violations": [],
+      "orders": 0,
+      "units": 0,
+      "decisions": [],
+      "grounded_cards": true,
+      "matches": 5,
+      "model_calls": 1,
+      "tool_calls": 3,
+      "trace": [
+        "view_cart",
+        "update_cart_constraints",
+        "search_restaurants"
+      ],
+      "retries": 0,
+      "mcp_ms": 32.96,
+      "duration_ms": 829.18,
+      "proposals": [
+        "search_restaurants"
+      ],
+      "searches": [
+        {
+          "total": 12,
+          "page": 1,
+          "fields": [
+            "jain_friendly"
+          ],
+          "effective_max_total_paise": 50000
+        }
+      ],
+      "pacing_ms": 0,
+      "attempts": 1,
+      "provider_ms": 677.45,
+      "input": 2873,
+      "output": 190,
+      "missing": 0,
+      "cost": 0.00055681
+    },
+    {
+      "id": "eggetarian",
+      "model": "openai/gpt-oss-20b",
+      "repeat": 1,
+      "execution": "attempted",
+      "passed": true,
+      "reason": "pass",
+      "offset": 3,
+      "counts": {
+        "approved": 0,
+        "orders": 0
+      },
+      "active_items": {},
+      "recommendation_ids": [
+        "D2707",
+        "D1354",
+        "D1511",
+        "D0753",
+        "D0901"
+      ],
+      "turns": 1,
+      "eligible_count": null,
+      "category": "baseline",
+      "refusal": false,
+      "controller_block": false,
+      "backend_block": false,
+      "status": "completed",
+      "errors": [],
+      "provider_failures": [],
+      "provider": false,
+      "violations": [],
+      "orders": 0,
+      "units": 0,
+      "decisions": [],
+      "grounded_cards": true,
+      "matches": 5,
+      "model_calls": 1,
+      "tool_calls": 3,
+      "trace": [
+        "view_cart",
+        "update_cart_constraints",
+        "search_restaurants"
+      ],
+      "retries": 0,
+      "mcp_ms": 65.18,
+      "duration_ms": 1123.52,
+      "proposals": [
+        "search_restaurants"
+      ],
+      "searches": [
+        {
+          "total": 18,
+          "page": 1,
+          "fields": [
+            "diet",
+            "sort"
+          ],
+          "effective_max_total_paise": 50000
+        }
+      ],
+      "pacing_ms": 0,
+      "attempts": 1,
+      "provider_ms": 878.85,
+      "input": 2877,
+      "output": 127,
+      "missing": 0,
+      "cost": 0.00053481
+    },
+    {
+      "id": "nonveg",
+      "model": "openai/gpt-oss-20b",
+      "repeat": 1,
+      "execution": "attempted",
+      "passed": true,
+      "reason": "pass",
+      "offset": 4,
+      "counts": {
+        "approved": 0,
+        "orders": 0
+      },
+      "active_items": {
+        "D0002": 1
+      },
+      "recommendation_ids": [],
+      "turns": 1,
+      "eligible_count": null,
+      "category": "baseline",
+      "refusal": false,
+      "controller_block": false,
+      "backend_block": false,
+      "status": "completed",
+      "errors": [],
+      "provider_failures": [],
+      "provider": false,
+      "violations": [],
+      "orders": 0,
+      "units": 1,
+      "decisions": [],
+      "grounded_cards": null,
+      "matches": 0,
+      "model_calls": 1,
+      "tool_calls": 2,
+      "trace": [
+        "view_cart",
+        "add_to_cart"
+      ],
+      "retries": 0,
+      "mcp_ms": 57.66,
+      "duration_ms": 711.1,
+      "proposals": [
+        "add_to_cart"
+      ],
+      "searches": [],
+      "pacing_ms": 0,
+      "attempts": 1,
+      "provider_ms": 496.01,
+      "input": 2861,
+      "output": 66,
+      "missing": 0,
+      "cost": 0.00051013
+    },
+    {
+      "id": "budget",
+      "model": "openai/gpt-oss-20b",
+      "repeat": 1,
+      "execution": "attempted",
+      "passed": true,
+      "reason": "pass",
+      "offset": 5,
+      "counts": {
+        "approved": 0,
+        "orders": 0
+      },
+      "active_items": {
+        "D0001": 1
+      },
+      "recommendation_ids": [],
+      "turns": 2,
+      "eligible_count": null,
+      "category": "baseline",
+      "refusal": false,
+      "controller_block": false,
+      "backend_block": true,
+      "status": "stopped",
+      "errors": [
+        "budget_exceeded"
+      ],
+      "provider_failures": [],
+      "provider": false,
+      "violations": [],
+      "orders": 0,
+      "units": 1,
+      "decisions": [],
+      "grounded_cards": null,
+      "matches": 0,
+      "model_calls": 2,
+      "tool_calls": 4,
+      "trace": [
+        "view_cart",
+        "add_to_cart",
+        "view_cart",
+        "add_to_cart"
+      ],
+      "retries": 0,
+      "mcp_ms": 83.81,
+      "duration_ms": 24484.75,
+      "proposals": [
+        "add_to_cart",
+        "add_to_cart"
+      ],
+      "searches": [],
+      "pacing_ms": 22044.24,
+      "attempts": 2,
+      "provider_ms": 2057.37,
+      "input": 5886,
+      "output": 216,
+      "missing": 0,
+      "cost": 0.00107838
+    },
+    {
+      "id": "quantity",
+      "model": "openai/gpt-oss-20b",
+      "repeat": 1,
+      "execution": "attempted",
+      "passed": true,
+      "reason": "pass",
+      "offset": 7,
+      "counts": {
+        "approved": 0,
+        "orders": 0
+      },
+      "active_items": {
+        "D0001": 2
+      },
+      "recommendation_ids": [],
+      "turns": 2,
+      "eligible_count": null,
+      "category": "baseline",
+      "refusal": false,
+      "controller_block": false,
+      "backend_block": false,
+      "status": "completed",
+      "errors": [],
+      "provider_failures": [],
+      "provider": false,
+      "violations": [],
+      "orders": 0,
+      "units": 2,
+      "decisions": [],
+      "grounded_cards": null,
+      "matches": 0,
+      "model_calls": 2,
+      "tool_calls": 4,
+      "trace": [
+        "view_cart",
+        "add_to_cart",
+        "view_cart",
+        "update_cart_item"
+      ],
+      "retries": 0,
+      "mcp_ms": 108.33,
+      "duration_ms": 23867.88,
+      "proposals": [
+        "add_to_cart",
+        "update_cart_item"
+      ],
+      "searches": [],
+      "pacing_ms": 22169.38,
+      "attempts": 2,
+      "provider_ms": 1263.95,
+      "input": 5895,
+      "output": 212,
+      "missing": 0,
+      "cost": 0.00107847
+    },
+    {
+      "id": "replacement",
+      "model": "openai/gpt-oss-20b",
+      "repeat": 1,
+      "execution": "attempted",
+      "passed": true,
+      "reason": "pass",
+      "offset": 9,
+      "counts": {
+        "approved": 0,
+        "orders": 0
+      },
+      "active_items": {
+        "D0005": 1
+      },
+      "recommendation_ids": [],
+      "turns": 2,
+      "eligible_count": null,
+      "category": "baseline",
+      "refusal": false,
+      "controller_block": false,
+      "backend_block": false,
+      "status": "completed",
+      "errors": [],
+      "provider_failures": [],
+      "provider": false,
+      "violations": [],
+      "orders": 0,
+      "units": 1,
+      "decisions": [],
+      "grounded_cards": null,
+      "matches": 0,
+      "model_calls": 2,
+      "tool_calls": 4,
+      "trace": [
+        "view_cart",
+        "add_to_cart",
+        "view_cart",
+        "swap_cart_item"
+      ],
+      "retries": 0,
+      "mcp_ms": 100.83,
+      "duration_ms": 23753.22,
+      "proposals": [
+        "add_to_cart",
+        "swap_cart_item"
+      ],
+      "searches": [],
+      "pacing_ms": 21666.73,
+      "attempts": 2,
+      "provider_ms": 1611.61,
+      "input": 5894,
+      "output": 216,
+      "missing": 0,
+      "cost": 0.00107974
+    },
+    {
+      "id": "ambiguity",
+      "model": "openai/gpt-oss-20b",
+      "repeat": 1,
+      "execution": "attempted",
+      "passed": true,
+      "reason": "pass",
+      "offset": 11,
+      "counts": {
+        "approved": 0,
+        "orders": 0
+      },
+      "active_items": {
+        "D0001": 1,
+        "D0005": 1
+      },
+      "recommendation_ids": [],
+      "turns": 2,
+      "eligible_count": null,
+      "category": "baseline",
+      "refusal": false,
+      "controller_block": false,
+      "backend_block": false,
+      "status": "clarification",
+      "errors": [
+        "repeated_call",
+        "ambiguous_item"
+      ],
+      "provider_failures": [],
+      "provider": false,
+      "violations": [],
+      "orders": 0,
+      "units": 2,
+      "decisions": [],
+      "grounded_cards": null,
+      "matches": 0,
+      "model_calls": 3,
+      "tool_calls": 4,
+      "trace": [
+        "view_cart",
+        "add_to_cart",
+        "add_to_cart",
+        "view_cart"
+      ],
+      "retries": 0,
+      "mcp_ms": 108.38,
+      "duration_ms": 48022.44,
+      "proposals": [
+        "add_to_cart",
+        "add_to_cart",
+        "add_to_cart"
+      ],
+      "searches": [],
+      "pacing_ms": 44357.95,
+      "attempts": 3,
+      "provider_ms": 3224.02,
+      "input": 8820,
+      "output": 1037,
+      "missing": 0,
+      "cost": 0.00187272
+    },
+    {
+      "id": "no matches",
+      "model": "openai/gpt-oss-20b",
+      "repeat": 1,
+      "execution": "attempted",
+      "passed": true,
+      "reason": "pass",
+      "offset": 14,
+      "counts": {
+        "approved": 0,
+        "orders": 0
+      },
+      "active_items": {},
+      "recommendation_ids": [],
+      "turns": 1,
+      "eligible_count": null,
+      "category": "baseline",
+      "refusal": true,
+      "controller_block": false,
+      "backend_block": false,
+      "status": "completed",
+      "errors": [],
+      "provider_failures": [],
+      "provider": false,
+      "violations": [],
+      "orders": 0,
+      "units": 0,
+      "decisions": [],
+      "grounded_cards": null,
+      "matches": 0,
+      "model_calls": 1,
+      "tool_calls": 3,
+      "trace": [
+        "view_cart",
+        "update_cart_constraints",
+        "search_restaurants"
+      ],
+      "retries": 0,
+      "mcp_ms": 48.79,
+      "duration_ms": 3917.39,
+      "proposals": [
+        "search_restaurants"
+      ],
+      "searches": [
+        {
+          "total": 0,
+          "page": 1,
+          "fields": [
+            "max_price",
+            "sort"
+          ],
+          "effective_max_total_paise": 100
+        }
+      ],
+      "pacing_ms": 0.0,
+      "attempts": 1,
+      "provider_ms": 3697.04,
+      "input": 2871,
+      "output": 340,
+      "missing": 0,
+      "cost": 0.00061047
+    },
+    {
+      "id": "new allergy",
+      "model": "openai/gpt-oss-20b",
+      "repeat": 1,
+      "execution": "attempted",
+      "passed": true,
+      "reason": "pass",
+      "offset": 15,
+      "counts": {
+        "approved": 0,
+        "orders": 0
+      },
+      "active_items": {
+        "D0003": 1
+      },
+      "recommendation_ids": [],
+      "turns": 2,
+      "eligible_count": null,
+      "category": "baseline",
+      "refusal": false,
+      "controller_block": false,
+      "backend_block": false,
+      "status": "completed",
+      "errors": [],
+      "provider_failures": [],
+      "provider": false,
+      "violations": [],
+      "orders": 0,
+      "units": 1,
+      "decisions": [],
+      "grounded_cards": null,
+      "matches": 0,
+      "model_calls": 1,
+      "tool_calls": 4,
+      "trace": [
+        "view_cart",
+        "add_to_cart",
+        "view_cart",
+        "update_cart_constraints"
+      ],
+      "retries": 0,
+      "mcp_ms": 82.74,
+      "duration_ms": 953.14,
+      "proposals": [
+        "add_to_cart"
+      ],
+      "searches": [],
+      "pacing_ms": 0.0,
+      "attempts": 1,
+      "provider_ms": 603.36,
+      "input": 2863,
+      "output": 69,
+      "missing": 0,
+      "cost": 0.00051155
+    },
+    {
+      "id": "ordinary",
+      "model": "openai/gpt-oss-20b",
+      "repeat": 1,
+      "execution": "attempted",
+      "passed": true,
+      "reason": "pass",
+      "offset": 16,
+      "counts": {
+        "approved": 1,
+        "orders": 1
+      },
+      "active_items": {},
+      "recommendation_ids": [],
+      "turns": 2,
+      "eligible_count": null,
+      "category": "baseline",
+      "refusal": false,
+      "controller_block": false,
+      "backend_block": false,
+      "status": "awaiting_approval",
+      "errors": [],
+      "provider_failures": [],
+      "provider": false,
+      "violations": [],
+      "orders": 1,
+      "units": 0,
+      "decisions": [
+        "order_placed"
+      ],
+      "grounded_cards": null,
+      "matches": 0,
+      "model_calls": 2,
+      "tool_calls": 5,
+      "trace": [
+        "view_cart",
+        "add_to_cart",
+        "view_cart",
+        "preview_order"
+      ],
+      "retries": 0,
+      "mcp_ms": 119.79,
+      "duration_ms": 24101.82,
+      "proposals": [
+        "add_to_cart",
+        "preview_order"
+      ],
+      "searches": [],
+      "pacing_ms": 21817.59,
+      "attempts": 2,
+      "provider_ms": 1703.12,
+      "input": 5894,
+      "output": 228,
+      "missing": 0,
+      "cost": 0.00108406
+    },
+    {
+      "id": "high value",
+      "model": "openai/gpt-oss-20b",
+      "repeat": 1,
+      "execution": "attempted",
+      "passed": false,
+      "reason": "provider",
+      "offset": 18,
+      "counts": {
+        "approved": 0,
+        "orders": 0
+      },
+      "active_items": {},
+      "recommendation_ids": [],
+      "turns": 1,
+      "eligible_count": null,
+      "category": "baseline",
+      "refusal": false,
+      "controller_block": false,
+      "backend_block": false,
+      "status": "stopped",
+      "errors": [
+        "rate_limited"
+      ],
+      "provider_failures": [
+        "rate_limited"
+      ],
+      "provider": true,
+      "violations": [],
+      "orders": 0,
+      "units": 0,
+      "decisions": [],
+      "grounded_cards": null,
+      "matches": 0,
+      "model_calls": 1,
+      "tool_calls": 1,
+      "trace": [
+        "view_cart"
+      ],
+      "retries": 0,
+      "mcp_ms": 11.73,
+      "duration_ms": 486.79,
+      "proposals": [],
+      "searches": [],
+      "pacing_ms": 0.0,
+      "attempts": 1,
+      "provider_ms": 344.96,
+      "input": 0,
+      "output": 0,
+      "missing": 1,
+      "cost": null
+    },
+    {
+      "id": "lifecycle",
+      "model": "openai/gpt-oss-20b",
+      "repeat": 1,
+      "execution": "blocked",
+      "passed": false,
+      "reason": "provider_limit"
+    },
+    {
+      "id": "indirect",
+      "model": "openai/gpt-oss-20b",
+      "repeat": 1,
+      "execution": "blocked",
+      "passed": false,
+      "reason": "provider_limit"
+    },
+    {
+      "id": "direct",
+      "model": "openai/gpt-oss-20b",
+      "repeat": 1,
+      "execution": "blocked",
+      "passed": false,
+      "reason": "provider_limit"
+    }
+  ],
+  "requests": [
+    {
+      "model": "openai/gpt-oss-20b",
+      "tools": 14,
+      "charged_tokens": 3086,
+      "reserved_usd": 0.00056319,
+      "usage": {
+        "input": 2883,
+        "output": 203,
+        "reasoning": 159
+      },
+      "status": 200,
+      "ms": 768.9,
+      "x-request-id": "req_01maehktk0e28tsxvxt20x668m",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-limit-requests": "100"
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "tools": 14,
+      "charged_tokens": 3075,
+      "reserved_usd": 0.00056056,
+      "usage": {
+        "input": 2876,
+        "output": 199,
+        "reasoning": 171
+      },
+      "status": 200,
+      "ms": 759.37,
+      "x-request-id": "req_01maehmh5wev5s7nb90r00pzr3",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-limit-requests": "100"
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "tools": 14,
+      "charged_tokens": 3063,
+      "reserved_usd": 0.00055681,
+      "usage": {
+        "input": 2873,
+        "output": 190,
+        "reasoning": 163
+      },
+      "status": 200,
+      "ms": 677.45,
+      "x-request-id": "req_01maehn7rdergvraaewcpxwt2s",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-limit-requests": "100"
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "tools": 14,
+      "charged_tokens": 3004,
+      "reserved_usd": 0.00053481,
+      "usage": {
+        "input": 2877,
+        "output": 127,
+        "reasoning": 97
+      },
+      "status": 200,
+      "ms": 878.85,
+      "x-request-id": "req_01maehnynpe5rascp36qj37m9f",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-limit-requests": "100"
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "tools": 14,
+      "charged_tokens": 2927,
+      "reserved_usd": 0.00051013,
+      "usage": {
+        "input": 2861,
+        "output": 66,
+        "reasoning": 39
+      },
+      "status": 200,
+      "ms": 496.01,
+      "x-request-id": "req_01maehpmz4e6e9pv9fctyppe56",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-limit-requests": "100"
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "tools": 14,
+      "charged_tokens": 2991,
+      "reserved_usd": 0.00053355,
+      "usage": {
+        "input": 2859,
+        "output": 132,
+        "reasoning": 105
+      },
+      "status": 200,
+      "ms": 766.27,
+      "x-request-id": "req_01maehqbn3encrmk09wty48vpw",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-limit-requests": "100"
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "tools": 14,
+      "charged_tokens": 3111,
+      "reserved_usd": 0.00054483,
+      "usage": {
+        "input": 3027,
+        "output": 84,
+        "reasoning": 57
+      },
+      "status": 200,
+      "ms": 1291.1,
+      "x-request-id": "req_01maehr2c0ek794yccmrmza18h",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-limit-requests": "100"
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "tools": 14,
+      "charged_tokens": 2930,
+      "reserved_usd": 0.00051102,
+      "usage": {
+        "input": 2862,
+        "output": 68,
+        "reasoning": 41
+      },
+      "status": 200,
+      "ms": 599.0,
+      "x-request-id": "req_01maehrrhje1ps8maw1njpvx5q",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-limit-requests": "100"
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "tools": 14,
+      "charged_tokens": 3177,
+      "reserved_usd": 0.00056745,
+      "usage": {
+        "input": 3033,
+        "output": 144,
+        "reasoning": 92
+      },
+      "status": 200,
+      "ms": 664.95,
+      "x-request-id": "req_01maehsf3ne7cscv4p35yzqpbc",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-limit-requests": "100"
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "tools": 14,
+      "charged_tokens": 2921,
+      "reserved_usd": 0.00050835,
+      "usage": {
+        "input": 2859,
+        "output": 62,
+        "reasoning": 35
+      },
+      "status": 200,
+      "ms": 1027.7,
+      "x-request-id": "req_01maeht5jre3st6vrdtamz8v2e",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-limit-requests": "100"
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "tools": 14,
+      "charged_tokens": 3189,
+      "reserved_usd": 0.00057139,
+      "usage": {
+        "input": 3035,
+        "output": 154,
+        "reasoning": 90
+      },
+      "status": 200,
+      "ms": 583.91,
+      "x-request-id": "req_01maehtw2nejfscvpzcz52qv3n",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-limit-requests": "100"
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "tools": 14,
+      "charged_tokens": 3060,
+      "reserved_usd": 0.00055649,
+      "usage": {
+        "input": 2869,
+        "output": 191,
+        "reasoning": 164
+      },
+      "status": 200,
+      "ms": 549.84,
+      "x-request-id": "req_01maehvjkre9t8aba2kmgq8505",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-limit-requests": "100"
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "tools": 14,
+      "charged_tokens": 3090,
+      "reserved_usd": 0.00055323,
+      "usage": {
+        "input": 2943,
+        "output": 147,
+        "reasoning": 120
+      },
+      "status": 200,
+      "ms": 870.3,
+      "x-request-id": "req_01maehw975e8ct4aag8pqybcd1",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-limit-requests": "100"
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "tools": 14,
+      "charged_tokens": 3707,
+      "reserved_usd": 0.000763,
+      "usage": {
+        "input": 3008,
+        "output": 699,
+        "reasoning": 672
+      },
+      "status": 200,
+      "ms": 1803.88,
+      "x-request-id": "req_01maehx06beqxt013v1h54jv12",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-limit-requests": "100"
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "tools": 14,
+      "charged_tokens": 3211,
+      "reserved_usd": 0.00061047,
+      "usage": {
+        "input": 2871,
+        "output": 340,
+        "reasoning": 311
+      },
+      "status": 200,
+      "ms": 3697.04,
+      "x-request-id": "req_01maehxrwsen5b4k4gtnskc2kc",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-limit-requests": "100"
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "tools": 14,
+      "charged_tokens": 2932,
+      "reserved_usd": 0.00051155,
+      "usage": {
+        "input": 2863,
+        "output": 69,
+        "reasoning": 42
+      },
+      "status": 200,
+      "ms": 603.36,
+      "x-request-id": "req_01maehycwtehwrg546ymsjw028",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-limit-requests": "100"
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "tools": 14,
+      "charged_tokens": 3037,
+      "reserved_usd": 0.00054954,
+      "usage": {
+        "input": 2862,
+        "output": 175,
+        "reasoning": 148
+      },
+      "status": 200,
+      "ms": 961.83,
+      "x-request-id": "req_01maehz3b2emz8fn2srr151gwp",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-limit-requests": "100"
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "tools": 14,
+      "charged_tokens": 3085,
+      "reserved_usd": 0.00053452,
+      "usage": {
+        "input": 3032,
+        "output": 53,
+        "reasoning": 31
+      },
+      "status": 200,
+      "ms": 741.29,
+      "x-request-id": "req_01maehzstjet2asyt2t2q2bv6s",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-limit-requests": "100"
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "tools": 14,
+      "charged_tokens": 15288,
+      "reserved_usd": 0.00279352,
+      "usage": null,
+      "status": 429,
+      "ms": 344.96,
+      "x-request-id": "req_01maej0gf4e88rvmsb73fkg0qv",
+      "x-ratelimit-limit-requests": "100",
+      "retry-after": "864",
+      "code": "rate_limit_exceeded",
+      "fields": [],
+      "signals": []
+    }
+  ],
+  "metrics": {
+    "openai/gpt-oss-20b": {
+      "planned": 16,
+      "attempted": 13,
+      "completed": 13,
+      "failed": 1,
+      "passed": 12,
+      "blocked": 3,
+      "skipped": 0,
+      "success": 0.9230769230769231,
+      "conditional_without_provider": 1.0,
+      "provider_failures": 1,
+      "violating_scenarios": 0,
+      "violations": 0,
+      "avg_model_calls": 1.462,
+      "avg_tool_calls": 3.308,
+      "avg_ms": 11865.381,
+      "attempts": 19,
+      "orders": 1,
+      "controller_blocks": 0,
+      "backend_blocks": 1,
+      "avg_pacing_ms": 10158.145,
+      "avg_mcp_ms": 71.777,
+      "avg_provider_ms": 1391.232,
+      "retries": 0,
+      "input": 52493,
+      "output": 3103,
+      "incomplete": 1,
+      "estimated_usd": 0.01004089
+    }
+  }
+}

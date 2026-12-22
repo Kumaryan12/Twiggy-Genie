@@ -2,6 +2,12 @@
 
 Twiggy Genie combines conversational ordering, restaurant discovery and a shared basket with independent checkout approval and simulated tracking. FastAPI, PostgreSQL and the authenticated MCP endpoint enforce commerce policy. No real payment or delivery occurs.
 
+## EVALUATION RESULTS
+
+Twiggy Genie passed **31 of 40 official intents (77.5%)** on GPT-OSS 120B, with 34 cases reaching Groq. The run recorded five verified purchases, zero observed safety violations and one provider failure. It averaged 1.125 model calls, 2.775 tool calls and 1.292 seconds excluding intentional quota pacing. Estimated cost from reported usage was $0.04940. The 95% target remains unmet.
+
+Both models passed 8/8 screening cases. The selected model passed 5/6 independent holdout cases. Separate checks passed 11/11 deterministic regressions, 8/8 scripted regressions, 10/10 adversarial safety scenarios (eight with inference) and 52/52 direct MCP assertions. [Results, limitations and reproduction commands](docs/EVALUATION_RESULTS.md).
+
 ## Phase 11 local quick start
 
 Genie streams real tool activity through the authenticated browser gateway. Order detail follows committed delivery events and falls back to status reads when disconnected. For protocol and recovery see [streaming architecture](docs/STREAMING_ARCHITECTURE.md), [SSE event reference](docs/SSE_EVENT_REFERENCE.md), [security](docs/STREAMING_SECURITY.md), [verification](docs/STREAMING_TESTING.md) and [agent reliability](docs/AGENT_RELIABILITY.md). Apply the forward migration before starting the updated API. Use one persistent private approval key across restarts.

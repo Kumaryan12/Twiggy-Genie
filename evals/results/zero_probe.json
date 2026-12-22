@@ -1,0 +1,41 @@
+{
+  "source": "07521fc",
+  "requests": [
+    {
+      "model": "openai/gpt-oss-20b",
+      "tools": 14,
+      "charged_tokens": 18023,
+      "reserved_usd": 0.00325847,
+      "usage": null,
+      "status": 400,
+      "ms": 868.13,
+      "x-request-id": "req_01maegwpwkemysexamb2a20y6z",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-limit-requests": "100",
+      "code": "tool_use_failed",
+      "fields": [
+        "min_spice",
+        "max_spice"
+      ],
+      "signals": [
+        "validation",
+        "schema",
+        "expected",
+        "null",
+        "integer"
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "name": "no matches",
+      "code": "model_error",
+      "category": "invalid_tool_call",
+      "tools": [
+        "view_cart",
+        "update_cart_constraints"
+      ],
+      "matches": 0
+    }
+  ]
+}

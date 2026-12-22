@@ -375,7 +375,9 @@ def main():
     save()
     with (folder / "cases.csv").open("w", newline="") as f:
         w = csv.DictWriter(
-            f, fieldnames=sorted(set().union(*(r.keys() for r in data["cases"])))
+            f,
+            fieldnames=sorted(set().union(*(r.keys() for r in data["cases"]))),
+            lineterminator="\n",
         )
         w.writeheader()
         w.writerows(data["cases"])
