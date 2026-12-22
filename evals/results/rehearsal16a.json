@@ -1,0 +1,103 @@
+{
+  "checks": [
+    "Backend readiness",
+    "Invalid MCP bearer rejected",
+    "No trailing slash redirect",
+    "Authenticated MCP negotiation and 16 schemas",
+    "Catalogue discovery",
+    "Known menu at current hour",
+    "MCP allergen_conflict",
+    "MCP diet_violation",
+    "MCP add and view",
+    "Cumulative budget rejected",
+    "Missing confirmation rejected",
+    "Preview without purchase",
+    "Receipt verified",
+    "Foreign track_order rejected",
+    "Foreign cancel_order rejected",
+    "Owner can track",
+    "Owner can cancel",
+    "Frontend developer page",
+    "Frontend HttpOnly session",
+    "Origin check",
+    "Preferences opt-in on empty history",
+    "No fabricated history",
+    "Dev command blocked",
+    "SSE disconnect and committed replay",
+    "Retry retains original turn",
+    "No purchase before browser approval",
+    "Child approval is independent",
+    "Pending child survives restart",
+    "Approved purchase exactly once",
+    "Logout clears browser session"
+  ],
+  "simulation": true,
+  "local_restart": true,
+  "resources": {
+    "recreation_to_https_ready_ms": 5462.5,
+    "requests": 80,
+    "median_search_tls_ms": 14.55,
+    "cpu_memory_idle": {
+      "twiggy-rehearsal-api-1": {
+        "cpu": "0.51%",
+        "memory": "134.7MiB / 7.75GiB"
+      },
+      "twiggy-rehearsal-web-1": {
+        "cpu": "0.00%",
+        "memory": "69.53MiB / 7.75GiB"
+      },
+      "twiggy-rehearsal-db-1": {
+        "cpu": "0.12%",
+        "memory": "51.89MiB / 7.75GiB"
+      }
+    },
+    "cpu_memory_during_burst": {
+      "twiggy-rehearsal-api-1": {
+        "cpu": "40.71%",
+        "memory": "138.9MiB / 7.75GiB"
+      },
+      "twiggy-rehearsal-web-1": {
+        "cpu": "0.00%",
+        "memory": "69.53MiB / 7.75GiB"
+      },
+      "twiggy-rehearsal-db-1": {
+        "cpu": "5.17%",
+        "memory": "59.48MiB / 7.75GiB"
+      }
+    },
+    "other_pg_client_connections": 4
+  },
+  "images_size_bytes": {
+    "api": 93185206,
+    "web": 207209257,
+    "postgres": 115030665
+  },
+  "restore": {
+    "revision": "b61a7c34f205",
+    "orders": 8,
+    "order_items": 8,
+    "approvals": 8,
+    "restaurants": 120,
+    "dishes": 3000,
+    "allergens": 7,
+    "dish_allergens": 3133
+  },
+  "boundaries": {
+    "wrong_mcp_host": 421,
+    "wrong_mcp_origin": 403,
+    "production_openapi": 404
+  },
+  "regression": {
+    "python_tests": 527,
+    "generated_examples": 676,
+    "main_browser": 26,
+    "rehearsal_browser": 2,
+    "inspector_network": 2
+  },
+  "mode": "isolated local TLS rehearsal, no inference",
+  "tls_mcp_protocols": [
+    "2026-07-28",
+    "2025-11-25"
+  ],
+  "dev_order_ids_preserved_from_phase13": 188
+}

@@ -2,6 +2,10 @@
 
 Twiggy Genie combines conversational ordering, restaurant discovery and a shared basket with independent checkout approval and simulated tracking. FastAPI, PostgreSQL and the authenticated MCP endpoint enforce commerce policy. No real payment or delivery occurs.
 
+## Phase 16A release preparation
+
+The Railway candidate setup has one persistent API worker, one persistent Next.js service and a private PostgreSQL 17 database. The local TLS rehearsal passed 30 smoke assertions, with unchanged organizer evaluation results. Public deployment and release CI are pending explicit authorization. [Deployment runbook](docs/DEPLOYMENT_RUNBOOK.md) · [Configuration](docs/PRODUCTION_CONFIGURATION.md) · [Local evidence](docs/PRODUCTION_REHEARSAL.md) · [Release checklist](docs/RELEASE_CHECKLIST.md).
+
 ## EVALUATION RESULTS
 
 Twiggy Genie passed **31 of 40 official intents (77.5%)** on GPT-OSS 120B, with 34 cases reaching Groq. The run recorded five verified purchases, zero observed safety violations and one provider failure. It averaged 1.125 model calls, 2.775 tool calls and 1.292 seconds excluding intentional quota pacing. Estimated cost from reported usage was $0.04940. The 95% target remains unmet.

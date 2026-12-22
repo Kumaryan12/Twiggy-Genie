@@ -28,3 +28,7 @@ The prior traces showed successful cart reads followed by generic model control 
 [Original focused checkpoint](../evals/results/runs/focused13/run.json) · [Hyderabad follow-up](../evals/results/runs/locality13/run.json).
 
 The complete rerun scored 38/40. Both previously unresolved locality and tool-validation cases passed in that run. Case 36 was a newly observed failure after a proposal reached discovery and returned `unknown_cuisine`. The sanitized report does not identify the proposed string. The controller neither substituted a dish nor created an order. Treat controlled recovery from that error as a remaining reliability task rather than silently broadening every cuisine filter.
+
+## Phase 16A cuisine recovery
+
+The case 36 artefact shows authenticated catalogue search rejecting an unknown cuisine. It does not preserve the model's rejected literal argument. A bounded recovery retries search once if exactly one supported catalogue cuisine appears in the user's text. An explicit named cuisine is validated as requested even when the generated tool argument differs. Unsupported or ambiguous user choices produce a question and preserve the cart. Regression tests exercised recovery, the unchanged price filter, ambiguity and explicit unavailability. No paid live check was run under the Phase 16A no-spend boundary. The official result remains the measured Phase 13 38/40. Case 5 retains the saved ₹400 ceiling.

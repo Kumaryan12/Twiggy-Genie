@@ -98,3 +98,7 @@ sequenceDiagram
 ```
 
 These host decisions describe required future behavior. The automated clients exercise only the server sequence.
+
+## Phase 16A release candidate
+
+Use the deployed backend's exact HTTPS `/mcp` URI after authorization. The developer page derives this from the frontend's configured public API origin. The endpoint requires the organizer's bearer and retains its exact Host and Origin checks. Before publishing, use the verified smoke runner on your own URLs with fresh isolated evaluation identities. [Runbook](DEPLOYMENT_RUNBOOK.md) · [Local TLS evidence](PRODUCTION_REHEARSAL.md).
