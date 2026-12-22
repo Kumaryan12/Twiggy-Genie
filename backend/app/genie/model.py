@@ -20,7 +20,7 @@ from ..request_limits import unique_fields, valid_scalars
 from .client import Stop
 
 MAX_RETRIES = 2
-PROMPT_VERSION = "12.2"
+PROMPT_VERSION = "13.0"
 SCHEMA_VERSION = "omit-unset-v1"
 
 

@@ -162,6 +162,9 @@ def authorize(name, args, text, cart, known):
 
 
 GUIDANCE = {
+    "reorder_cart_not_empty": "Your basket already has items. Review or clear them before reordering your last delivered meal.",
+    "no_delivered_order": "No delivered meal is available to reorder yet.",
+    "reorder_city_changed": "Your last delivered order was in another city. Find a meal in your current city.",
     "model_unavailable": "Groq is not configured. You can still use /cart or /preview.",
     "model_auth": "Groq authentication failed. Check server configuration.",
     "model_timeout": "The model timed out. Check the current cart before continuing.",

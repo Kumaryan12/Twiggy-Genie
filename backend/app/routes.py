@@ -2,14 +2,17 @@ from uuid import uuid4
 
 from argon2.exceptions import InvalidHashError, VerificationError
 from fastapi import APIRouter, Depends, HTTPException
+from pydantic import StrictBool
 from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 
 from .models import Profile, Restaurant, User, UserAllergen
+from .preferences import PreferencesView, history
 from .schemas import (
     Credentials,
     Evaluation,
     Identity,
+    Input,
     Patch,
     ProfileView,
     Signup,
@@ -18,6 +21,23 @@ from .schemas import (
 from .security import DB, Current, dummy, event, hasher, issue, limit
 
 router = APIRouter(prefix="/api")
+
+
+class Personalization(Input):
+    enabled: StrictBool
+
+
+@router.get("/preferences")
+def preferences(user: Current, db: DB) -> PreferencesView:
+    return history(db, db.get(Profile, user.id)).public()
+
+
+@router.patch("/preferences")
+def personalize(data: Personalization, user: Current, db: DB) -> Personalization:
+    profile = db.get(Profile, user.id, with_for_update=True)
+    profile.personalization_enabled = data.enabled
+    db.commit()
+    return data
 
 
 def apply_profile(db, profile, data):

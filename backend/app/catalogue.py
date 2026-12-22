@@ -26,6 +26,7 @@ from .models import (
     UserAllergen,
 )
 from .policy import ceiling, compatible, diet_ok, intersection
+from .preferences import history
 from .schemas import Diet, Input, Name, Tags
 
 Sort = Literal["rating", "price", "fastest"]
@@ -93,6 +94,8 @@ class Criteria(Input):
 
 
 class Filters(Criteria):
+    personalized: bool = False
+
     sort: Sort = Field(
         "rating",
         description="Restaurant rating then dish rating, cheapest dish, or shortest dish ETA.",
@@ -134,6 +137,7 @@ class DishView(BaseModel):
 
 
 class Match(BaseModel):
+    recommendation_reason: Literal["ordered_before", "similar_cuisine"] | None = None
     restaurant: RestaurantView
     dish: DishView
 
@@ -148,6 +152,10 @@ class Page(BaseModel):
 
 class Results(Page):
     items: list[Match]
+    venue_resolution: Literal["exact", "missing", "ambiguous", "closed"] | None = None
+    dish_conflict: list[str] = Field(default_factory=list)
+    dish_metadata_unknown: bool = False
+    dish_missing_in_city: bool = False
 
 
 class Menu(Page):
@@ -364,8 +372,53 @@ class Discovery:
                 )
         return self.db.execute(stmt)
 
+    def dish_evidence(self, name, venues, excluded):
+        if not name or not excluded:
+            return [], False, False
+        matches_name = or_(
+            func.lower(Dish.name) == name.lower(),
+            Dish.name.istartswith(name + " (", autoescape=True),
+        )
+        selected = self.db.execute(
+            select(
+                Dish.allergens_known,
+                func.array_agg(DishAllergen.allergen).filter(
+                    DishAllergen.allergen.is_not(None)
+                ),
+            )
+            .outerjoin(DishAllergen, Dish.id == DishAllergen.dish_id)
+            .where(
+                Dish.restaurant_id.in_(venues),
+                matches_name,
+            )
+            .group_by(Dish.id)
+        ).all()
+        if not selected:
+            known_elsewhere = self.db.scalar(
+                select(Dish.id).where(matches_name).limit(1)
+            )
+            return [], False, known_elsewhere is not None
+        conflicts = [
+            excluded.intersection(tags or []) if known else set()
+            for known, tags in selected
+        ]
+        # Only describe a conflict when every matching variant has verified excluded ingredients.
+        if all(conflicts):
+            return sorted(set.union(*conflicts)), False, False
+        unknown = any(not known for known, _ in selected) and all(
+            conflict or not known
+            for conflict, (known, _) in zip(conflicts, selected, strict=True)
+        )
+        return [], unknown, False
+
     def discover(
-        self, f: Filters, *, rid: str | None = None, did: str | None = None
+        self,
+        f: Filters,
+        *,
+        rid: str | None = None,
+        did: str | None = None,
+        venue_name: str | None = None,
+        dish_name: str | None = None,
     ) -> Results | Menu | Match:
         start = perf_counter()
         if did is not None:
@@ -377,6 +430,27 @@ class Discovery:
         target = restaurant(self.db, rid) if rid else None
         city, point, source, f = self.context(f, target)
         venues = self.venues(f, city, target)
+        venue_resolution = None
+        if venue_name:
+            exact = {
+                key: value
+                for key, value in venues.items()
+                if value[0].name.casefold() == venue_name.casefold()
+            }
+            if len(exact) == 1:
+                venues = exact
+                venue_resolution = (
+                    "exact" if next(iter(exact.values()))[0].available else "closed"
+                )
+            else:
+                similar = [
+                    value
+                    for value in venues.values()
+                    if venue_name.casefold() in value[0].name.casefold()
+                ]
+                venue_resolution = "ambiguous" if similar or exact else "missing"
+                venues = {}
+        evidence_venues = set(venues)
         if did and rid not in venues:
             raise DiscoveryError("filter_mismatch")
         if not did:
@@ -449,7 +523,26 @@ class Discovery:
             if not matches:
                 raise DiscoveryError("invalid_dish_id", 404)
             return matches[0]
-        matches.sort(key=lambda m: rank(m, f.sort))
+        learned = (
+            history(self.db, self.profile)
+            if f.personalized
+            and f.sort == "rating"
+            and not f.q
+            and not rid
+            and not venue_name
+            else None
+        )
+        matches.sort(
+            key=lambda m: (
+                not m.dish.eligible,
+                -learned.score(m) if learned else 0,
+                *rank(m, f.sort),
+            )
+        )
+        if learned:
+            for match in matches:
+                if match.dish.eligible:
+                    match.recommendation_reason = learned.reason(match)
         if not rid:
             best = {}
             for m in matches:
@@ -482,4 +575,14 @@ class Discovery:
                 restaurant=describe(target, self.instant),
                 items=[m.dish for m in page],
             )
-        return Results(**meta, items=page)
+        conflict, unknown, missing = self.dish_evidence(
+            dish_name, evidence_venues, excluded
+        )
+        return Results(
+            **meta,
+            items=page,
+            venue_resolution=venue_resolution,
+            dish_conflict=conflict,
+            dish_metadata_unknown=unknown,
+            dish_missing_in_city=missing,
+        )

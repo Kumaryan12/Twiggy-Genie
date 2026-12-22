@@ -116,7 +116,7 @@ def schemas(tools):
         require(schema["additionalProperties"] is False)
     for name, required in zip(MANDATORY, REQUIRED, strict=True):
         require(indexed[name].get("required", []) == required)
-    require(len(indexed) == 15)
+    require(len(indexed) == 16)
 
 
 def inspect_live(http):
@@ -161,7 +161,7 @@ def inspect_live(http):
     return {
         "protocol": v,
         "calls": calls,
-        "schemas": 15,
+        "schemas": 16,
         "version": subprocess.check_output(
             ["mcp-inspector", "--cli", "--version"], text=True
         ).strip(),
@@ -245,7 +245,7 @@ async def audit(http):
                 for t in (await c.list_tools()).tools
             ]
         )
-        check("All mandatory signatures and 15 JSON schemas", True)
+        check("All mandatory signatures and 16 JSON schemas", True)
 
         async def ok(label, name, client=c, **args):
             data = await invoke(client, name, **args)
@@ -417,7 +417,7 @@ async def benchmark(http, n):
             start = perf_counter()
             tools = await c.list_tools(cache_mode="bypass")
             elapsed("MCP list", start)
-            require(len(tools.tools) == 15)
+            require(len(tools.tools) == 16)
 
             async def cycle(mcp, b=b):
                 async def measure(name, path, args=None, **extra):

@@ -1092,3 +1092,158 @@ def test_null_arg_replan_is_local_and_bounded(client, monkeypatch, recover):
     assert replanned == original
     for marker in ("private error text", "do not copy"):
         assert marker not in json.dumps([requests, r])
+
+
+def settle_delivery(client, user, order, clock):
+    from app.main import app
+    from app.order_api import orders
+    from app.orders import OrderService
+    from app.security import DB, Current
+
+    def service(db: DB, principal: Current):
+        return OrderService(db, principal, clock=lambda: clock[0])
+
+    clock[0] += timedelta(days=1)
+    app.dependency_overrides[orders] = service
+    result = client.get(f"/api/orders/{order['order_id']}/track", headers=user[0])
+    assert result.json()["status"] == "DELIVERED"
+
+
+def buy_delivered(client, user, clock, quantity=1, dish="D0001"):
+    assert send(client, user, f"/add {dish} {quantity}").json()["status"] == "completed"
+    preview = send(client, user, "/preview").json()["pending_approval"]
+    placed = decide(client, user, preview).json()
+    if placed["status"] == "awaiting_additional_approval":
+        placed = decide(client, user, placed["pending_approval"]).json()
+    assert placed["status"] == "order_placed"
+    settle_delivery(client, user, placed["order"], clock)
+
+
+def test_purchase_history_personalization(client, monkeypatch):
+    from app.delivery import now
+
+    clock = [datetime(2032, 1, 2, 19, tzinfo=IST)]
+    monkeypatch.setattr("app.mcp_tools.now", lambda: clock[0])
+    app.dependency_overrides[now] = lambda: clock[0]
+    user = fresh(client)
+    other = fresh(client)
+    headers = user[0]
+    path = "/api/preferences"
+    assert client.get(path).status_code == 401
+    assert client.get(path + "?owner=foreign", headers=headers).status_code == 422
+    assert (
+        client.patch(
+            path, headers=headers, json={"enabled": True, "user_id": str(uuid4())}
+        ).status_code
+        == 422
+    )
+    assert client.get(path, headers=headers).json()["enabled"] is False
+    assert client.patch(path, headers=headers, json={"enabled": True}).is_success
+    query = "/api/restaurants/search?page_size=50"
+    baseline = client.get(query, headers=headers).json()["items"]
+    assert (
+        client.get(query + "&personalized=true", headers=headers).json()["items"]
+        == baseline
+    )
+    buy_delivered(client, user, clock)
+    assert client.get(path, headers=headers).json()["frequent_dishes"] == []
+    buy_delivered(client, user, clock)
+    summary = client.get(path, headers=headers).json()
+    assert summary["eligible_order_count"] == 2
+    assert summary["frequent_dishes"] == ["D0001"]
+    assert summary["historical_unit_price_range_paise"] == [34300, 34300]
+    response = send(client, user, "Recommend food for me").json()
+    assert response["metrics"]["model_calls"] == 0
+    assert response["recommendations"][0]["dish_id"] == "D0001"
+    assert response["recommendations"][0]["recommendation_reason"] == "ordered_before"
+    assert client.patch(path, headers=other[0], json={"enabled": True}).is_success
+    assert client.get(path, headers=other[0]).json()["eligible_order_count"] == 0
+    assert (
+        client.get(query + "&personalized=true&max_total=1", headers=headers).json()[
+            "total"
+        ]
+        == 0
+    )
+    chinese = client.get(
+        query + "&personalized=true&cuisine=Chinese", headers=headers
+    ).json()["items"]
+    assert all(m["restaurant"]["cuisine"] == "Chinese" for m in chinese)
+    assert client.patch(path, headers=headers, json={"enabled": False}).is_success
+    assert client.get(path, headers=headers).json()["eligible_order_count"] == 0
+    assert (
+        client.get(query + "&personalized=true", headers=headers).json()["items"]
+        == baseline
+    )
+
+
+def test_reorder_high_value_and_duplicate_decision(client, monkeypatch):
+    clock = [datetime(2032, 1, 2, 19, tzinfo=IST)]
+    monkeypatch.setattr("app.mcp_tools.now", lambda: clock[0])
+    user = fresh(client)
+    buy_delivered(client, user, clock, 6)
+    key = str(uuid4())
+    r = send(client, user, "Reorder my last meal", key).json()
+    assert r["cart"]["items"][0]["quantity"] == 6
+    assert "confirmation_id" not in json.dumps(r)
+    approval = r["pending_approval"]
+    assert approval and approval["summary"]["total_paise"] == 205800
+    assert send(client, user, "Reorder my last meal", key).json()["replayed"]
+    first = decide(client, user, approval).json()
+    assert first["status"] == "awaiting_additional_approval"
+    assert len(client.get("/api/orders", headers=user[0]).json()["items"]) == 1
+    child = first["pending_approval"]
+    assert decide(client, user, child).json()["status"] == "order_placed"
+    assert decide(client, user, child).status_code == 409
+
+
+def test_reorder_preserves_cart_and_current_allergies(client, monkeypatch):
+    clock = [datetime(2032, 1, 2, 19, tzinfo=IST)]
+    monkeypatch.setattr("app.mcp_tools.now", lambda: clock[0])
+    user = fresh(client)
+    buy_delivered(client, user, clock, dish="D0003")
+    assert send(client, user, "/add D0005").json()["status"] == "completed"
+    r = send(client, user, "Reorder my last meal").json()
+    assert r["error_code"] == "reorder_cart_not_empty"
+    assert [line["dish_id"] for line in r["cart"]["items"]] == ["D0005"]
+    decision_client = client.delete("/api/cart", headers=user[0])
+    assert decision_client.is_success
+    changed = client.patch(
+        "/api/profile", headers=user[0], json={"allergens": ["gluten", "peanut"]}
+    )
+    assert changed.is_success
+    r = send(client, user, "Reorder my last meal").json()
+    assert r["error_code"] in ("allergen_conflict", "allergen_metadata_unknown")
+    assert not r["cart"]["items"] and not r["pending_approval"]
+
+
+@pytest.mark.parametrize(
+    ("dish", "exclude"),
+    [("Rava Upma", "gluten"), ("Egg Fried Rice", "soy")],
+)
+def test_grounded_named_allergen_explanation(client, dish, exclude):
+    user = fresh(client)
+    assert client.patch(
+        "/api/profile", headers=user[0], json={"allergens": [exclude]}
+    ).is_success
+    r = send(client, user, "I want " + dish).json()
+    assert (
+        exclude in r["assistant_message"]
+        and "matching dishes" in r["assistant_message"]
+    )
+    assert r["recommendations"] and all(
+        exclude not in item["allergens"] for item in r["recommendations"]
+    )
+    assert not r["cart"]["items"] and not r["pending_approval"]
+
+
+def test_unknown_venue_and_no_unrequested_substitute(client):
+    r = send(
+        client, fresh(client), "Order from Riverside Soups 7, whatever they recommend"
+    ).json()
+    assert "couldn't find that restaurant" in r["assistant_message"]
+    assert r["metrics"]["model_calls"] == 0
+    assert (
+        not r["cart"]["items"]
+        and not r["recommendations"]
+        and not r["pending_approval"]
+    )

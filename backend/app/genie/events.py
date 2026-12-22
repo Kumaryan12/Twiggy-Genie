@@ -4,9 +4,10 @@ from typing import Literal, TypedDict
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from .client import MODEL
+from .client import ALL
 
 LABELS = {
+    "reorder_last": "Checking your last delivered meal",
     "view_cart": "Checking your cart",
     "search_restaurants": "Searching available restaurants",
     "get_menu": "Checking the menu",
@@ -84,7 +85,11 @@ def checked(kind, payload):
             in {"add_to_cart", "update_cart_item", "remove_cart_item", "swap_cart_item"}
             and label == "Updating your cart"
         )
-        if name not in MODEL or (not legacy and label != LABELS[name]):
+        if (
+            name not in ALL
+            or name == "place_order"
+            or (not legacy and label != LABELS[name])
+        ):
             raise ValueError("invalid tool event")
     SHAPES[kind].model_validate(fields)
     return payload

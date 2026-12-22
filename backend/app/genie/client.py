@@ -26,8 +26,16 @@ WRITES = {
     "update_cart_constraints",
 }
 MODEL = READ | WRITES | {"preview_order", "clear_cart", "cancel_order"}
-ALL = MODEL | {"place_order"}
-PRIVATE = {"expected_version", "idempotency_key", "latitude", "longitude"}
+ALL = MODEL | {"place_order", "reorder_last"}
+PRIVATE = {
+    "expected_version",
+    "idempotency_key",
+    "latitude",
+    "longitude",
+    "personalized",
+    "venue_name",
+    "dish_name",
+}
 
 
 class Stop(Exception):

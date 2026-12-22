@@ -80,6 +80,7 @@ def choices(name, data):
             "allergens": d["allergens"],
             "allergens_known": d["allergens_known"],
             "jain_friendly": d["jain_friendly"],
+            "recommendation_reason": p.get("recommendation_reason"),
         }
         for p in pairs
         for d in [p["dish"]]
@@ -142,7 +143,7 @@ class Agent:
             label=event["label"],
             duration_ms=event["duration_ms"],
         )
-        if name in WRITES and "error" not in result:
+        if name in (WRITES | {"reorder_last"}) and "error" not in result:
             await self.emit("cart.updated", version=result["version"])
         event["outcome"] = result["outcome"]
         if "error" in result:
@@ -205,9 +206,110 @@ class Agent:
             await self.mutate("update_cart_constraints", self.patch)
             if self.cart["items"] and not self.cart["valid"]:
                 return {"next_step": "finish"}
+        if await self.history_or_grounded_request():
+            return {"next_step": "finish"}
         if not settings.groq_api_key.get_secret_value():
             raise Stop("model_unavailable")
         return {"next_step": "plan"}
+
+    async def history_or_grounded_request(self):
+        text = self.text.strip().rstrip(".!?")
+        if match(
+            r"^(?:please )?(?:reorder (?:my )?last (?:meal|order)|order the same thing as last time)$",
+            text,
+        ):
+            await self.mutate("reorder_last", {})
+            preview = await self.call(
+                "preview_order", expected_version=self.cart["version"]
+            )
+            self.approval = ("purchase", preview)
+            self.answer = f"I copied your latest delivered meal to the basket. Review the current total of {amount(preview['total_paise'])} before approving."
+            return True
+        if match(r"^(?:show|list) (?:me )?my (?:previous|past|recent) orders$", text):
+            data = await self.call("list_orders", page_size=5)
+            self.answer = (
+                "Previous orders: "
+                + ", ".join(
+                    row["fulfilment"]["reference"]
+                    + " ("
+                    + row["fulfilment"]["status"]
+                    + ")"
+                    for row in data["items"]
+                )
+                if data["items"]
+                else "No previous orders found."
+            )
+            return True
+        if match(
+            r"^(?:what should i eat today|recommend something i might like|find my usual meal|suggest something similar to my last order|what do i normally order|recommend food for me)$",
+            text,
+        ):
+            data = await self.call("search_restaurants", personalized=True, page_size=5)
+            self.show_choices(
+                data,
+                "Here are eligible options in your city.",
+                "No compatible matches within your current limits.",
+            )
+            return True
+        # Named-venue resolution never substitutes another restaurant for an order.
+        if venue := match(
+            r"^(?:please )?(?:order|get food|show food) from (.{1,120}?)(?:,.*)?$", text
+        ):
+            result = await self.call("search_restaurants", venue_name=venue[1].strip())
+            state = result["venue_resolution"]
+            if state == "missing":
+                self.answer = "No compatible matches. I couldn't find that restaurant in the catalogue for your city. Would you like options from other restaurants?"
+            elif state == "ambiguous":
+                self.status = "clarification"
+                self.answer = "Which exact restaurant name should I use?"
+            elif state == "closed":
+                self.answer = "That restaurant is currently closed. Would you like options from open restaurants?"
+            else:
+                self.show_choices(
+                    result,
+                    "Here are compatible dishes at that restaurant. Which would you like?",
+                    "No compatible matches at that restaurant.",
+                )
+            return True
+        if self.cart["effective_allergens"]:
+            named = match(
+                r"^(?:i want|i'd like|order|give me) (.{2,120}?)(?: please)?$", text
+            ) or match(r"^(.{2,120}?) please$", text)
+            if named:
+                result = await self.call(
+                    "search_restaurants", dish_name=named[1], page_size=5
+                )
+                if (
+                    result["dish_conflict"]
+                    or result["dish_metadata_unknown"]
+                    or result["dish_missing_in_city"]
+                ):
+                    excluded = ", ".join(result["dish_conflict"])
+                    explanation = (
+                        f"The matching dishes list allergens you exclude ({excluded})."
+                        if excluded
+                        else "I couldn't find that dish in the catalogue for your city."
+                        if result["dish_missing_in_city"]
+                        else "I can't verify the allergen information for the requested dish."
+                    )
+                    self.show_choices(
+                        result,
+                        explanation
+                        + " Here are compatible alternatives under your current restrictions.",
+                        explanation
+                        + " I found no compatible alternatives under your current restrictions.",
+                    )
+                    return True
+        return False
+
+    def show_choices(self, data, message, empty):
+        self.recommendations = choices("search_restaurants", data)
+        # Ranked purchase signals stay out of persistent model reference context.
+        self.memory["choices"] = [
+            {key: value for key, value in row.items() if key != "recommendation_reason"}
+            for row in self.recommendations
+        ]
+        self.answer = message if self.recommendations else empty
 
     async def plan(self, state):
         if self.metrics["model_calls"] >= settings.genie_max_model_calls:

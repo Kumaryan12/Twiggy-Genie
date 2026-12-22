@@ -83,7 +83,7 @@ def test_protocol(client):
         == 202
     )
     tools = rpc(client, h, "tools/list")["tools"]
-    assert len(tools) == 15 and all(
+    assert len(tools) == 16 and all(
         t["inputSchema"]["additionalProperties"] is False for t in tools
     )
     assert call(client, h, "view_cart")["version"] == 0

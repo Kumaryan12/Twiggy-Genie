@@ -21,7 +21,12 @@ from .checkout import Checkout, Placed
 from .delivery import now
 from .models import User
 from .orders import Cancellation, OrderService, Page
-from .schemas import Input
+from .schemas import Input, Name
+
+
+class SearchQuery(Filters):
+    venue_name: Name | None = None
+    dish_name: Name | None = None
 
 
 class MenuQuery(Filters):
@@ -88,7 +93,7 @@ class Tool:
 TEMP = " Filters are temporary. Persist order allergies and limits with update_cart_constraints before adding."
 TOOLS = {
     "search_restaurants": Tool(
-        Filters,
+        SearchQuery,
         "Find restaurants and qualifying dishes. Whole INR limits, minutes for ETA, ratings and spice 0–5."
         + TEMP,
         "discovery",
@@ -110,6 +115,11 @@ TOOLS = {
     "add_to_cart": Tool(
         Add,
         "Increment dish quantity by 1–20 after persisting order restrictions. Use a retry key. On conflict view_cart.",
+        "mutation",
+    ),
+    "reorder_last": Tool(
+        Mutation,
+        "Copy the latest delivered basket into an empty cart at current prices. No order or approval is created.",
         "mutation",
     ),
     "view_cart": Tool(
@@ -191,6 +201,8 @@ def dispatch(db, user, name, data, key):
             data,
             rid=getattr(data, "restaurant_id", None),
             did=getattr(data, "dish_id", None),
+            venue_name=getattr(data, "venue_name", None),
+            dish_name=getattr(data, "dish_name", None),
         ), False
     if category == "fulfilment":
         return getattr(OrderService(db, user, clock=now), name)(

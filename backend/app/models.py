@@ -53,6 +53,7 @@ class Profile(Timestamps, Base):
     full_name: Mapped[str | None]
     diet: Mapped[str]
     budget_paise: Mapped[int]
+    personalization_enabled: Mapped[bool] = column(server_default=text("false"))
     city: Mapped[str]
     address: Mapped[str | None]
     latitude: Mapped[float | None]

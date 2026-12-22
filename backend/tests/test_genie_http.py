@@ -102,7 +102,7 @@ def test_genie_loopback(network):
             async with Client(
                 audit.URL, auth=audit.Bearer(h["Authorization"]), mode=mode
             ) as c:
-                assert len((await c.list_tools()).tools) == 15
+                assert len((await c.list_tools()).tools) == 16
                 assert len((await audit.invoke(c, "list_orders"))["items"]) == 2
 
     asyncio.run(verify())

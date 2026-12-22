@@ -25,10 +25,12 @@ from .models import (
     CartConstraints,
     CartItem,
     CartRetry,
+    OrderItem,
     Profile,
     User,
     UserAllergen,
 )
+from .preferences import delivered
 
 
 def digest(value):
@@ -113,6 +115,9 @@ class CartService:
         self.uid = user.id
         self.clock = clock
         self.replayed = False
+
+    def reorder_last(self, data: Mutation, key=None):
+        return self._execute("reorder", data, key)
 
     def view_cart(self):
         return self._execute("view", Mutation())
@@ -242,7 +247,23 @@ class CartService:
             raise CartError("cart_version_conflict", current_version=cart.version)
         self._authorized_change(key, cart, c, profile, data, op)
         rows, entries, extra, saved = locked_contents(db, cart)
-        proposed, increased = propose(entries, op, data, item_id)
+        if op == "reorder":
+            if entries:
+                raise CartError("reorder_cart_not_empty")
+            if data.expected_version is None:
+                raise CartError("cart_version_required", 422)
+            order = db.scalar(delivered(self.uid).limit(1))
+            if not order:
+                raise CartError("no_delivered_order", 404)
+            if order.snapshot["summary"]["city"] != profile.city:
+                raise CartError("reorder_city_changed")
+            lines = db.scalars(select(OrderItem).where(OrderItem.order_id == order.id))
+            proposed = {line.dish_id: Entry(uuid4(), line.quantity) for line in lines}
+            if not proposed:
+                raise CartError("no_delivered_order", 404)
+            increased = True
+        else:
+            proposed, increased = propose(entries, op, data, item_id)
         if (
             len(proposed) > MAX_LINES
             or sum(i.quantity for i in proposed.values()) > MAX_UNITS

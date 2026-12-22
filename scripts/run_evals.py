@@ -202,6 +202,7 @@ def main():
             "digest": hashlib.sha256(ARCHIVE.read_bytes()).hexdigest(),
             "clock": REFERENCE.isoformat(),
             "speed": 1,
+            "personalization": "disabled on fresh evaluation profiles",
             "mode": "live-" + a.suite if live else a.suite,
             "provider": "Groq" if live else None,
             "cases": [],
