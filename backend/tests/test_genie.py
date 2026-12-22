@@ -986,3 +986,38 @@ def test_same_read_allowed_after_cart_change(client, monkeypatch):
     reply = send(client, user, "Add D0001 and check the dish again").json()
     assert [e["tool"] for e in reply["tool_trace"]].count("get_dish") == 2
     assert reply["cart"]["items"][0]["quantity"] == 1
+
+
+def test_projection_preserves_validation():
+    from app.mcp_tools import DEFINITIONS
+    from jsonschema import Draft202012Validator
+
+    schemas, tools = bridge.registry(list(DEFINITIONS.values()))
+    projected = model.projection(tools)
+    assert len(projected) == 14
+    search = next(
+        t["function"]["parameters"]
+        for t in projected
+        if t["function"]["name"] == "search_restaurants"
+    )
+    validator = Draft202012Validator(search)
+    assert validator.is_valid({})
+    assert validator.is_valid({"diet": "jain", "jain_friendly": True})
+    for args in [
+        {"min_spice": None},
+        {"max_spice": None},
+        {"exclude_allergens": "egg"},
+        {"confirmation_id": "invalid"},
+        {"q": None},
+    ]:
+        assert not validator.is_valid(args)
+    assert "anyOf" in schemas["search_restaurants"]["properties"]["q"]
+    assert all("default" not in field for field in search["properties"].values())
+
+
+def test_strict_search(client, monkeypatch):
+    u = fresh(client)
+    scripted(monkeypatch, ("search_restaurants", {"q": "Mysore Masala Dosa"}))
+    r = send(client, u, "Find Mysore Masala Dosa under ₹343").json()
+    assert not r["error_code"]
+    assert all(d["price_paise"] < 34300 for d in r["recommendations"])

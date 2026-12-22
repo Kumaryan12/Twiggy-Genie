@@ -371,10 +371,20 @@ class Agent:
                 "something",
             }:
                 args.pop("q")
+            # Search prices are inclusive whole INR. Respect strict language
+            # without changing the saved profile or relaxing any smaller cap.
+            strict = match(
+                r"(?<!spice )(?<!spice level )\b(?:under|below)\s*(?:₹|rs\.?|inr)?\s*(\d+)\b(?!\s*(?:min|hour|km))",
+                self.text,
+            )
+            if strict and name != "get_dish" and int(strict[1]) > 1:
+                args["max_total"] = min(
+                    int(strict[1]) - 1, args.get("max_total") or int(strict[1])
+                )
             data = await self.call(name, **args)
             rows = choices(name, data)
             self.memory["choices"] = rows
-            self.answer = "No compatible matches. Would you like a different cuisine or to review the price and ETA limits?"
+            self.answer = f"No compatible matches within {amount(self.cart['effective_budget_paise'])} and your dietary, allergy and availability limits. Would you like a different cuisine or to review the price and ETA limits?"
             if rows:
                 self.answer = "\n".join(
                     f"{n}. {d['name']} ({d['dish_id']}) at {d['restaurant']} · {amount(d['price_paise'])} · {d['rating']}/5 · about {d['eta_minutes']} min"
