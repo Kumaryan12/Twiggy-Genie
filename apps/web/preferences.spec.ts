@@ -108,6 +108,11 @@ for (const width of [1440, 390]) {
       await expect(enabled).not.toBeChecked();
       await page.reload();
       await expect(enabled).not.toBeChecked();
+      await page.goto("/genie");
+      await expect(page.locator(".turn .food").first()).toBeVisible();
+      await expect(
+        page.getByText("Ordered more than once in your delivered meals"),
+      ).toHaveCount(0);
       await page.goto("/explore");
       await page.getByLabel("Sort").selectOption("for-you");
       await expect(page.locator(".food").first()).toBeVisible();

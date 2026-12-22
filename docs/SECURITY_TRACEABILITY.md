@@ -35,3 +35,7 @@ Remaining status values reserved for later audits are Implemented but not indepe
 [Phase 7 lifecycle checks](ORDER_LIFECYCLE_AUDIT_RESULTS.md) verify REST and PostgreSQL behavior. [Phase 8](MCP_AUDIT_RESULTS.md) adds actual MCP integration. [Phase 9](GENIE_SECURITY.md) adds authenticated Genie decisions. [Early evaluation](GENIE_EARLY_EVALUATION.md) records the missing Groq credential.
 
 [Phase 10 evidence](FRONTEND_TESTING.md) supersedes the missing-key status of the historical Phase 9 audit. No real payment service is connected.
+
+## Phase 13 history
+
+User opt-in, owner-bound delivered receipts, no history caching and filter-before-rank enforce the preference boundary. Reordering validates the same active cart identity and version under lock and uses the existing purchase approval controller. [Safety and limitations](PERSONALIZATION_SECURITY.md).

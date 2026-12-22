@@ -36,3 +36,7 @@ Logout deletes the session cookie. The original JWT remains valid until expiry. 
 ## Phase 11 update
 
 The original order polling description above is superseded by [live tracking](STREAMING_ARCHITECTURE.md). Genie submits turns, reads progress through same-origin fetch with session headers, then reloads authoritative detail. Session storage also remembers the manual review route for a page reload. Browser logout signals other tabs to unmount observers. No credentials or private decisions are broadcast.
+
+## Phase 13 controls
+
+Settings manages purchase personalization through a closed authenticated gateway route. Genie offers explicit recommendation and reorder buttons. Explore has a Recommended for you sort with a regular ranking fallback. Both views use the same escaped food card and grounded reason text. [Inspection evidence](PERSONALIZATION_EVALUATION.md).

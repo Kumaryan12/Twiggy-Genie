@@ -1,0 +1,94 @@
+{
+  "history_timing": [
+    {
+      "eligible_orders": 0,
+      "samples": 15,
+      "queries_excluding_profile_lookup": 1,
+      "mean_ms": 0.891,
+      "median_ms": 0.738,
+      "p95_ms": 2.822
+    },
+    {
+      "eligible_orders": 1,
+      "samples": 15,
+      "queries_excluding_profile_lookup": 1,
+      "mean_ms": 0.876,
+      "median_ms": 0.86,
+      "p95_ms": 1.106
+    },
+    {
+      "eligible_orders": 10,
+      "samples": 15,
+      "queries_excluding_profile_lookup": 1,
+      "mean_ms": 0.821,
+      "median_ms": 0.802,
+      "p95_ms": 0.995
+    },
+    {
+      "eligible_orders": 50,
+      "samples": 15,
+      "queries_excluding_profile_lookup": 1,
+      "mean_ms": 1.031,
+      "median_ms": 0.976,
+      "p95_ms": 1.635
+    },
+    {
+      "eligible_orders": 100,
+      "samples": 15,
+      "queries_excluding_profile_lookup": 1,
+      "mean_ms": 1.245,
+      "median_ms": 1.22,
+      "p95_ms": 1.532
+    }
+  ],
+  "chronological_holdout": [
+    {
+      "held_out_dish": "D0001",
+      "ordinary": {
+        "rank": null,
+        "hit_at_5": false,
+        "items": 5,
+        "eligible": 5
+      },
+      "personalized": {
+        "rank": 1,
+        "hit_at_5": true,
+        "items": 5,
+        "eligible": 5
+      }
+    },
+    {
+      "held_out_dish": "D0005",
+      "ordinary": {
+        "rank": null,
+        "hit_at_5": false,
+        "items": 5,
+        "eligible": 5
+      },
+      "personalized": {
+        "rank": 1,
+        "hit_at_5": true,
+        "items": 5,
+        "eligible": 5
+      }
+    },
+    {
+      "held_out_dish": "D0006",
+      "ordinary": {
+        "rank": null,
+        "hit_at_5": false,
+        "items": 5,
+        "eligible": 5
+      },
+      "personalized": {
+        "rank": 1,
+        "hit_at_5": true,
+        "items": 5,
+        "eligible": 5
+      }
+    }
+  ],
+  "k": 5,
+  "time_utc": "2026-12-22T16:06:48.560298+00:00",
+  "evidence": "synthetic purchases on authenticated MCP with test-clock fulfilment"
+}

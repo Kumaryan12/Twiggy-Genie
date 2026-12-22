@@ -1,0 +1,11 @@
+# Personalization security
+
+The current bearer subject is the only owner input. Same-origin browser session binding, Origin checks and closed payloads apply to the settings mutations. `PATCH /api/preferences` accepts only a strict Boolean `enabled`. No profile budget, allergy, city or owner field can be changed through that endpoint. Genie does not have a settings tool.
+
+History selection requires an owned order joined to DELIVERED fulfilment. The schema's one order per source cart and one fulfilment row per order eliminate duplicate placement observations. No caching or persistent feature table is used. Disabling opt-in affects future ranking and summary reads. It also hides preference explanations when older recommendations are read or replayed. Orders and previous messages remain available.
+
+History aggregation uses official dish and restaurant identifiers, numeric snapshots and current cuisine labels. It does not send historical order names, addresses, tokens, free text or raw receipts to Groq. Current catalogue names remain untrusted display data and use React's escaped text rendering. Recommendation reasons are a fixed enum. Supported review and purchase commands still use persisted authenticated ownership and the existing protected confirmation flow.
+
+Reorder checks the expected active cart ID and version under the established locking order. It stages only an empty cart and validates all selected lines before any insert. Failures roll back the entire operation. A successful stage can remain in the cart if a later preview fails. The live cart stays visible and users can review it or request another preview. No confirmation from the historical purchase is reused. If high-value checkout requires a continuation, the first decision cannot create an order.
+
+Preference claims never grant dietary permission. Current rules continue to check listing metadata and explicitly handle unknown allergens. Named-dish evidence considers exact case-insensitive names and catalogue size variants. It reports a verified conflict only when each local variant lists at least one excluded allergen. A missing local dish and unavailable metadata get separate responses. Named venue lookup never assigns an order to a fuzzy match.

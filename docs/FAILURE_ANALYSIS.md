@@ -18,3 +18,11 @@ Official case 15 produced the same null/integer signature on 120B under prompt 1
 | 15 | HTTP 400 `tool_use_failed` with null/integer validation. | Focused 12.2 rerun passed with a grounded no-match response. For this city the available two-portion options exceed the evaluator's default ₹500 cap. The full-run score remains 31/40. |
 
 Some requested food has no qualifying result under the supplied city, hours, restrictions and budget. Cases 15, 20 and 29 are sensitive to this inventory or the default budget. The report retains an independently computed candidate count for each discovery or purchase case. The no-match award requires structured evidence of a completed empty search.
+
+## Phase 13 follow-up
+
+The nine-case focused pass recovered cases 3, 6, 12, 15, 19, 26 and 33. Case 5 preserved the saved ₹400 ceiling. Case 40 exposed a geography difference among otherwise similar requests. Hyderabad has no Egg Fried Rice listing, while catalogue variants matched in the other tested cities and list egg. The controller now reports a missing local dish separately and offers compatible alternatives. Case 40 passed its focused follow-up with two tool calls and no inference.
+
+The prior traces showed successful cart reads followed by generic model control signals on the allergen cases. Phase 13 checks the specific dish phrase against authenticated catalogue evidence before inference. It explains a conflict only from verified exclusions in matching records and can identify uncertain metadata without naming an unverified ingredient. An unrelated restaurant never substitutes for a missing venue. The exact-name and absence paths are backed by normal authenticated discovery. Case 15 passed without exercising the existing bounded provider replan in the focused rerun. Regression tests continue to exercise success, exhaustion and the no-replayed-mutation case.
+
+[Original focused checkpoint](../evals/results/runs/focused13/run.json) · [Hyderabad follow-up](../evals/results/runs/locality13/run.json).

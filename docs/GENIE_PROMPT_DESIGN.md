@@ -40,3 +40,7 @@ See [initial results](GENIE_EARLY_EVALUATION.md) and [Phase 10 live results](FRO
 ## Phase 12 provider projection
 
 Prompt 12.2 and omit-unset-v1 remove optional null representations and default metadata for Groq. The original MCP schema still validates dispatch. A rejected null/integer proposal can be replanned once with a fixed hint and the original context. [Failure analysis](FAILURE_ANALYSIS.md).
+
+## Phase 13 grounded intent routes
+
+The trusted controller resolves explicit reorder, familiar-food, named venue and narrowly matched allergen evidence requests through authenticated MCP. Private routing fields are excluded from Groq's schema. Generic or mixed evidence continues through the ordinary clarification path. Prior purchase descriptions and recommendation reasons are excluded from new model reference context. [Preference architecture](PREFERENCE_ARCHITECTURE.md).

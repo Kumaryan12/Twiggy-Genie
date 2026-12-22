@@ -24,3 +24,5 @@
 - TWIGGY_STREAM uses synthetic accounts and orders. TWIGGY_FAST expects acceleration. scripts.run_stream_audit --restart interrupts the loopback API and replaces audit results. Do not overlap it with model evaluation. Preserve both early evaluation baselines.
 
 - Run Phase 12 suites through the disposable twiggy_test lab. Preserve source intent metadata and versioned results. Keep live runs bounded and opt-in. Report provider failures in the attempted denominator and keep protocol, scripted and live measurements distinct.
+
+- Preference signals must come from the authenticated owner's delivered receipts. Keep opt-in independent of saved restrictions, rank only eligible dishes, and keep historical price and quantity separate from current validation. Reorder requires an empty version-bound cart and fresh approval. Run the browser history fixtures only on loopback and restore the simulation speed.

@@ -86,3 +86,7 @@ The [browser architecture](docs/FRONTEND_ARCHITECTURE.md) uses a same-origin ses
 ## Phase 12 competition evaluation
 
 The local runner provisions a seeded disposable PostgreSQL schema, drives the actual Genie API and MCP, and checks independent assertions. [Evaluation architecture](docs/EVALUATION_ARCHITECTURE.md).
+
+## Phase 13 purchase preferences
+
+Authenticated discovery applies its existing eligibility constraints before optional history ranking. Genie stages a reorder via MCP and uses the existing protected preview and decision endpoints. [Architecture](docs/PREFERENCE_ARCHITECTURE.md).

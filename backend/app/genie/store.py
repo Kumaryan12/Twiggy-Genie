@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from .. import db
 from ..db import settings
-from ..models import Approval, Conversation, Turn, User
+from ..models import Approval, Conversation, Profile, Turn, User
 from .events import checked
 from .policy import guidance
 
@@ -69,6 +69,15 @@ def active(s, c):
     )
 
 
+def visible_cards(cards, enabled):
+    if enabled:
+        return cards
+    return [
+        {key: value for key, value in card.items() if key != "recommendation_reason"}
+        for card in cards
+    ]
+
+
 def read(uid, cid=None):
     with Session(db.engine) as s:
         if cid is None:
@@ -92,6 +101,7 @@ def read(uid, cid=None):
                 .limit(20)
             )
         )
+        personalized = s.get(Profile, uid).personalization_enabled
         a = active(s, c)
         pending = (
             public(a) if a and (a.status != "pending" or a.expires > now()) else None
@@ -105,7 +115,9 @@ def read(uid, cid=None):
                     "sequence": t.sequence,
                     "turn_id": str(t.id),
                     "execution": state(c, t),
-                    "recommendations": (t.response or {}).get("recommendations", []),
+                    "recommendations": visible_cards(
+                        (t.response or {}).get("recommendations", []), personalized
+                    ),
                     "tool_trace": (t.response or {}).get("tool_trace", []),
                     "error_code": (t.response or {}).get("error_code"),
                     "status": (t.response or {}).get("status"),
@@ -190,7 +202,15 @@ def start(uid, cid, body, resolve=False, full=False):
                     else "interrupted_check_state",
                 )
             return {
-                "reply": prior.response | {"replayed": True, "pending_approval": None}
+                "reply": prior.response
+                | {
+                    "replayed": True,
+                    "pending_approval": None,
+                    "recommendations": visible_cards(
+                        prior.response.get("recommendations", []),
+                        s.get(Profile, uid).personalization_enabled,
+                    ),
+                }
             }
         if full:
             raise HTTPException(503, "turn_capacity")
