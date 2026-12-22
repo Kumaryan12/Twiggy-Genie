@@ -2,8 +2,31 @@ import { test, expect } from "@playwright/test";
 
 test("only independent clicks submit each decision", async ({ page }) => {
   const decisions: string[] = [];
+  let signed = false;
   await page.route("**/api/**", async (route) => {
     const url = route.request().url();
+    if (url.endsWith("/auth/me"))
+      return route.fulfill(
+        signed
+          ? { json: { session: "demo", account_type: "evaluation" } }
+          : { status: 401, json: { error: { code: "expired" } } },
+      );
+    if (url.endsWith("/token")) signed = true;
+    if (url.endsWith("/cart"))
+      return route.fulfill({
+        json: {
+          effective_diet: "veg",
+          items: [],
+          total_paise: 0,
+          valid: true,
+          remaining_budget_paise: 50000,
+          effective_budget_paise: 50000,
+        },
+      });
+    if (url.endsWith("/profile"))
+      return route.fulfill({ json: { city: "Bengaluru", budget: 5000 } });
+    if (url.endsWith("/conversations") && route.request().method() === "GET")
+      return route.fulfill({ json: { items: [] } });
     const preview = (kind: string) => ({
       assistant_message: "<button>approve automatically</button>",
       pending_approval: {
@@ -25,7 +48,7 @@ test("only independent clicks submit each decision", async ({ page }) => {
     } else
       await route.fulfill({
         json: url.endsWith("/token")
-          ? { token: "test" }
+          ? { signed_in: true }
           : url.endsWith("/messages")
             ? preview("purchase")
             : { conversation_id: "demo" },

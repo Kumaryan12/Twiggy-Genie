@@ -10,16 +10,23 @@ export default function Status() {
     fetch(api.replace(/\/$/, "") + "/api/v1/health", {
       signal: AbortSignal.any([controller.signal, AbortSignal.timeout(5000)]),
       cache: "no-store",
-    }).then(async response => {
-      if (!response.ok || (await response.json()).status !== "ok") throw Error();
-      setStatus("API online");
-    }).catch(() => {
-      if (!controller.signal.aborted) setStatus("API unavailable");
-    });
+    })
+      .then(async (response) => {
+        if (!response.ok || (await response.json()).status !== "ok")
+          throw Error();
+        setStatus("API online");
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setStatus("API unavailable");
+      });
     return () => controller.abort();
   }, []);
-  return <span role="status" className="flex items-center gap-2 text-sm">
-    <span className={`size-2 rounded-full ${status === "API online" ? "bg-green-700" : "bg-amber-600"}`} />
-    {status}
-  </span>;
+  return (
+    <span role="status" className="flex items-center gap-2 text-sm">
+      <span
+        className={`size-2 rounded-full ${status === "API online" ? "bg-green-700" : "bg-amber-600"}`}
+      />
+      {status}
+    </span>
+  );
 }
