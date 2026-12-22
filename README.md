@@ -1,6 +1,29 @@
 # Twiggy Genie
 
-Twiggy Genie exposes shared food ordering tools to authenticated MCP clients. Phase 8 includes a responsive Next.js preview, FastAPI authentication and profiles, PostgreSQL catalogue ingestion, authenticated restaurant and menu discovery, persistent carts, simulated placement, delivery tracking and cancellation. No real payment or delivery service is involved. The status indicator checks the API once on page load.
+Twiggy Genie exposes shared food ordering tools to authenticated MCP clients. Phase 9 adds an authenticated LangGraph controller and a minimal approval page to a responsive Next.js preview, FastAPI authentication and profiles, PostgreSQL catalogue ingestion, authenticated restaurant and menu discovery, persistent carts, simulated placement, delivery tracking and cancellation. No real payment or delivery service is involved. The status indicator checks the API once on page load.
+
+## Genie — Phase 9 local quick start
+
+The [Genie page](http://localhost:3000/genie) supports evaluation login, messages, server previews and separate decisions. A live Groq key was unavailable during verification. [Early results](docs/GENIE_EARLY_EVALUATION.md) separate controller, provider-mock and real MCP evidence.
+
+Complete [local setup](#local-setup) and [database setup](#database-and-api) first. For an existing seeded Phase 8 installation run from the repository root.
+
+```sh
+backend/.venv/bin/python -m pip install -r backend/requirements-dev.txt
+docker compose --profile test up -d --wait db test-db
+(cd backend && .venv/bin/alembic upgrade head && .venv/bin/alembic check)
+ORDER_SIMULATION_SPEED=1 docker compose up -d --build api
+(cd apps/web && npm run dev)
+```
+
+Open `http://localhost:3000/genie` and select **Start evaluation**. The page creates a Bengaluru vegetarian evaluation account with peanut excluded and a ₹5,000 ceiling. The browser keeps the bearer only in memory. Reload starts a new evaluation session.
+
+- For natural language set `GROQ_API_KEY` privately in the ignored root .env and recreate the API. The provisional model is `openai/gpt-oss-20b`. Use synthetic evaluation information. Groq receives a bounded selection of conversation and commerce data.
+- Without a key, try `/cart`, `/add D0001 1` and `/preview` while R001 is open (10:00–23:00 IST). Review the actual summary, then click Approve or Reject. For a high-value trial start a fresh session and use `/add D0001 6` followed by `/preview`. ₹2,058 requires two independent approvals. No chat text approves a purchase.
+- Explicit limits can still be exercised when restaurants are closed. Try “Keep the budget under ₹300” followed by “Actually ₹400 is fine”. Check the proposed change before approving it. The no-key response identifies the unavailable model and any completed policy step.
+- Fresh setups generate an independent `GENIE_APPROVAL_KEY`. Existing installations without a persistent key fail closed on pending purchases after restart. See [approval key management](docs/GENIE_APPROVAL_PROTOCOL.md).
+
+[Phase 10 API contracts](docs/GENIE_API.md) · [Graph and persistence](docs/GENIE_ARCHITECTURE.md) · [Prompt design](docs/GENIE_PROMPT_DESIGN.md) · [Security](docs/GENIE_SECURITY.md) · [Technical walkthrough](docs/GENIE_WALKTHROUGH.md)
 
 ## MCP SERVER — EVALUATOR QUICK START
 
@@ -37,13 +60,13 @@ PYTHONPATH=backend backend/.venv/bin/python -m scripts.run_mcp_audit --smoke --i
 4. `place_order({"confirmation_id":"<from preview>","idempotency_key":"place-1"})`. Only a PLACED receipt identifies an order. On uncertainty retain the exact retry key.
 5. `track_order({"order_id":"<order UUID>"})` returns current status. For a cancellation trial, repeat steps 2–4 with new keys and immediately call `cancel_order({"order_id":"<second UUID>"})`. Only PLACED and ACCEPTED are cancellable. The worker and reads reconcile elapsed deadlines.
 
-**Above ₹2,000** provision a separate identity with budget 5000. Use quantity 6 of D0001 (₹2,058). After the first approved submission, `additional_confirmation_required` means no order exists. Display the summary again, await a second independent decision and submit the returned child through `place_order` with a new key before the original expiry. The backend verifies the sequence. A trusted human approval controller remains future work.
+**Above ₹2,000** provision a separate identity with budget 5000. Use quantity 6 of D0001 (₹2,058). After the first approved submission, `additional_confirmation_required` means no order exists. Display the summary again, await a second independent decision and submit the returned child through `place_order` with a new key before the original expiry. The backend verifies the sequence. Genie enforces its own separate approval workflow. Other MCP hosts must mediate user decisions independently.
 
 **Supporting tools** are `get_dish`, `update_cart_item`, `remove_cart_item`, `swap_cart_item`, `clear_cart`, `update_cart_constraints` and `list_orders`. The [tool reference](docs/MCP_TOOL_REFERENCE.md) covers bounds, retry effects and errors.
 
-Use 5× for interactive evaluation, or 1× for longer decisions. At the 60× demo default, ten minutes of prep allows just 2.5 seconds to cancel. Existing schedules remain fixed. This is a simulation without real payments, allergy guarantees or a chat agent. Public GitHub visibility, public HTTPS and remote CI verification are outstanding.
+Use 5× for interactive evaluation, or 1× for longer decisions. At the 60× demo default, ten minutes of prep allows just 2.5 seconds to cancel. Existing schedules remain fixed. This is a simulation without real payments, allergy guarantees or production hosting. Public GitHub visibility, public HTTPS and remote CI verification are outstanding.
 
-[Client setup and future Genie integration](docs/MCP_CLIENT_SETUP.md) · [Architecture](docs/MCP_ARCHITECTURE.md) · [Security](docs/MCP_SECURITY.md) · [Live evidence](docs/MCP_AUDIT_RESULTS.md) · [Technical walkthrough](docs/MCP_WALKTHROUGH.md)
+[External MCP client setup](docs/MCP_CLIENT_SETUP.md) · [Architecture](docs/MCP_ARCHITECTURE.md) · [Security](docs/MCP_SECURITY.md) · [Live evidence](docs/MCP_AUDIT_RESULTS.md) · [Technical walkthrough](docs/MCP_WALKTHROUGH.md)
 
 ## Local setup
 
@@ -130,7 +153,7 @@ unset token
 
 ## Limitations and submission
 
-Health checks liveness only. The frontend preview cannot take orders. The REST API supports simulated checkout. The MCP service runs locally. The LLM and hosted deployment remain pending. The injection scan is heuristic. Empty allergen lists give no guarantee of safety. See [architecture](ARCHITECTURE.md) for future work. The competition requires a **public GitHub repository before submission**. A separate authorized visibility change is pending.
+Health checks liveness only. The landing page remains a preview. The separate /genie route supports simulated ordering. The REST API supports simulated checkout. The MCP service runs locally. Live Groq verification and hosted deployment remain pending. The injection scan is heuristic. Empty allergen lists give no guarantee of safety. See [architecture](ARCHITECTURE.md) for future work. The competition requires a **public GitHub repository before submission**. A separate authorized visibility change is pending.
 
 ## Phase 3 catalogue discovery
 

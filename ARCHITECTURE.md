@@ -23,7 +23,7 @@ The FastAPI commerce API and official Python MCP SDK server at `/mcp` over Strea
 | track_order | Read an owned order |
 | cancel_order | Validate ownership and allowed state transition |
 
-Genie will stream progress via SSE and use a configurable model provider, initially Groq. A model may propose tool calls. Untrusted catalog text could redirect an address or claim prior approval, and model output can vary. Keep catalog text separate from instructions. Only deterministic code may authorize state transitions.
+Genie has a configurable Groq provider. Production progress streaming is deferred. A model may propose tool calls. Untrusted catalog text could redirect an address or claim prior approval, and model output can vary. Keep catalog text separate from instructions. Only deterministic code may authorize state transitions.
 
 ## Authentication and competition contract
 
@@ -66,4 +66,11 @@ The authenticated REST adapter delegates to Checkout using the same session and 
 
 ## Phase 7 fulfilment
 
-The 17 application tables now include a separate fulfilment and append-only event stream for each immutable order. Checkout initializes both in its own placement transaction. The original PLACED receipt stays stable. The lifespan worker and owner-scoped REST reads reconcile against the same persisted UTC deadlines. The worker claims bounded batches with SKIP LOCKED. Customer operations acquire the owned fulfilment lock and check the current clock before cancellation. PostgreSQL verifies each step and records the event. See the [state and lock diagrams](docs/ORDER_LIFECYCLE.md) and [worker design](docs/DELIVERY_SIMULATOR.md). The MCP adapter calls OrderService directly. No streaming service or agent is implemented.
+The 17 application tables now include a separate fulfilment and append-only event stream for each immutable order. Checkout initializes both in its own placement transaction. The original PLACED receipt stays stable. The lifespan worker and owner-scoped REST reads reconcile against the same persisted UTC deadlines. The worker claims bounded batches with SKIP LOCKED. Customer operations acquire the owned fulfilment lock and check the current clock before cancellation. PostgreSQL verifies each step and records the event. See the [state and lock diagrams](docs/ORDER_LIFECYCLE.md) and [worker design](docs/DELIVERY_SIMULATOR.md). The MCP adapter calls OrderService directly. No production delivery stream is implemented.
+
+
+## Phase 9 conversational agent
+
+The Next.js /genie page calls the authenticated Genie API. Application-owned PostgreSQL turns and approval resources bring the total to 20 application tables at f08c4a19de31. LangGraph chooses between planning and permitted MCP execution. Groq receives a reduced view of the tool schemas. All commerce calls go through the official Streamable HTTP client. Only the decision handler can dispatch placement from Genie. It encrypts continuation material separately from model-visible data and requires an additional user action above ₹2,000.
+
+See [architecture](docs/GENIE_ARCHITECTURE.md), [API](docs/GENIE_API.md), [decision states](docs/GENIE_APPROVAL_PROTOCOL.md) and [verification limitations](docs/GENIE_EARLY_EVALUATION.md).
