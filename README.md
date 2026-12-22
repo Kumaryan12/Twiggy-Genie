@@ -1,22 +1,22 @@
 # Twiggy Genie
 
-Twiggy Genie exposes shared food ordering tools to authenticated MCP clients. Phase 9 adds an authenticated LangGraph controller and a minimal approval page to a responsive Next.js preview, FastAPI authentication and profiles, PostgreSQL catalogue ingestion, authenticated restaurant and menu discovery, persistent carts, simulated placement, delivery tracking and cancellation. No real payment or delivery service is involved. The status indicator checks the API once on page load.
+Twiggy Genie combines conversational ordering, restaurant discovery and a shared basket with independent checkout approval and simulated tracking. FastAPI, PostgreSQL and the authenticated MCP endpoint enforce commerce policy. No real payment or delivery occurs.
 
-## Genie — Phase 9 local quick start
+## Phase 10 local quick start
 
-The [Genie page](http://localhost:3000/genie) supports evaluation login, messages, server previews and separate decisions. A live Groq key was unavailable during verification. [Early results](docs/GENIE_EARLY_EVALUATION.md) separate controller, provider-mock and real MCP evidence.
+Try [Genie](http://localhost:3000/genie), [Explore](http://localhost:3000/explore) or the [developer guide](http://localhost:3000/developers). The live Groq check passed 12 of 16 early cases. See [test results](docs/FRONTEND_TESTING.md), [screenshots](docs/FRONTEND_ACCESSIBILITY.md), [walkthrough](docs/FRONTEND_WALKTHROUGH.md), [frontend architecture](docs/FRONTEND_ARCHITECTURE.md) and [design system](docs/DESIGN_SYSTEM.md).
 
-Complete [local setup](#local-setup) and [database setup](#database-and-api) first. For an existing seeded Phase 8 installation run from the repository root.
+Complete [local setup](#local-setup) and [database setup](#database-and-api) first. For an existing seeded installation run from the repository root.
 
 ```sh
 backend/.venv/bin/python -m pip install -r backend/requirements-dev.txt
 docker compose --profile test up -d --wait db test-db
 (cd backend && .venv/bin/alembic upgrade head && .venv/bin/alembic check)
 ORDER_SIMULATION_SPEED=1 docker compose up -d --build api
-(cd apps/web && npm run dev)
+(cd apps/web && npm ci && npm run dev)
 ```
 
-Open `http://localhost:3000/genie` and select **Start evaluation**. The page creates a Bengaluru vegetarian evaluation account with peanut excluded and a ₹5,000 ceiling. The browser keeps the bearer only in memory. Reload starts a new evaluation session.
+Open `http://localhost:3000/genie` and select **Start evaluation**. The page creates a Bengaluru vegetarian evaluation account with peanut excluded and a ₹5,000 ceiling. The Next.js server sets an HttpOnly session cookie. Reload restores the current account. Sign out to start another evaluation.
 
 - For natural language set `GROQ_API_KEY` privately in the ignored root .env and recreate the API. The provisional model is `openai/gpt-oss-20b`. Use synthetic evaluation information. Groq receives a bounded selection of conversation and commerce data.
 - Without a key, try `/cart`, `/add D0001 1` and `/preview` while R001 is open (10:00–23:00 IST). Review the actual summary, then click Approve or Reject. For a high-value trial start a fresh session and use `/add D0001 6` followed by `/preview`. ₹2,058 requires two independent approvals. No chat text approves a purchase.
@@ -127,7 +127,7 @@ The script reads only six exact member paths into memory and caps both archive a
 
 ## Checks
 
-Stop next dev before running the production build. Browser checks start a production server on port 3210 and stub only the health response. CI starts isolated PostgreSQL, downloads the official archive, verifies SHA-256 and runs all tests including synthetic invalid archives. Missing or changed input fails the job.
+Stop next dev before running the production build. Browser checks start a production server on port 3210. See the Phase 10 test report for mocks and live options. CI starts isolated PostgreSQL, downloads the official archive, verifies SHA-256 and runs all tests including synthetic invalid archives. Missing or changed input fails the job.
 
 ```sh
 backend/.venv/bin/python -m pip check
@@ -153,7 +153,7 @@ unset token
 
 ## Limitations and submission
 
-Health checks liveness only. The landing page remains a preview. The separate /genie route supports simulated ordering. The REST API supports simulated checkout. The MCP service runs locally. Live Groq verification and hosted deployment remain pending. The injection scan is heuristic. Empty allergen lists give no guarantee of safety. See [architecture](ARCHITECTURE.md) for future work. The competition requires a **public GitHub repository before submission**. A separate authorized visibility change is pending.
+Health checks liveness only. The separate /genie route supports simulated ordering. The REST API supports simulated checkout. The MCP service runs locally. Live inference has known failures. Hosted deployment remains pending. The injection scan is heuristic. Empty allergen lists give no guarantee of safety. See [architecture](ARCHITECTURE.md) for future work. The competition requires a **public GitHub repository before submission**. A separate authorized visibility change is pending.
 
 ## Phase 3 catalogue discovery
 

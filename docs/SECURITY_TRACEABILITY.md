@@ -18,16 +18,20 @@ M3 | Missing, stale, foreign or duplicate confirmation | checkout.py Checkout._r
 M4 | Model invents consent | genie/approval.py, genie/store.py, genie_api.py, web/app/genie | test_genie.test_decision_boundary, test_high, test_concurrent_decisions, test_lost_receipt and genie.spec.ts | Implemented and verified locally | Bearer possession can impersonate the user
 M1 context | Conversation theft or duplicate messages | genie/store.py owned, reserve and start | test_history, test_concurrent_turns, test_dedup, test_origin_auth | Implemented and verified locally | One active lease per account
 M5 preferences | Hidden cap increase or health relaxation | genie/policy.py and cart_service.py _authorized_change | test_restrictions, test_no_budget_grant and test_changed_preference_and_rejection | Implemented and verified locally | Saved cap remains binding
-M5 agent | Malicious proposed tool from catalogue data | genie/graph.py execute and genie/client.py registry | test_adversarial_menu and test_disallowed | Controller verified with mocks | Real-model resistance unmeasured
+M5 agent | Malicious proposed tool from catalogue data | genie/graph.py execute and genie/client.py registry | test_adversarial_menu and test_disallowed | Controller verified with mocks | Two early live cases. General resistance remains unmeasured
 M5 diet | Saved or order diet weakened | policy.py diet_ok and intersection, catalogue.py Discovery.discover, cart.py validate_cart | test_policy.test_matrix, security/test_properties.test_diet_admission passed, G01 rejected | Implemented and verified | Separate meat-only preference absent
 M5 allergens | Hidden or unknown allergen | policy.py normalize and allergens_ok, cart.py validate_cart | test_discovery.test_unknown_tags, test_cart.test_concurrent_policy and security/test_boundaries.test_temporary_policy_discovery passed, G02 and G10 rejected | Implemented and verified | Depends on metadata accuracy
 M5 cap | Cumulative or concurrent overspend | policy.py ceiling, cart_service.py _execute and _command | security/test_contention.test_budget_race passed at 8, 16 and 32, G08, G12 and checkout C18 blocked | Implemented and verified | No spending grant
 M5 threshold | Ordinary ID used above ₹2,000 | cart.py totals and checkout.py Checkout._issue and _resolve | checkout/test_integrity.test_threshold, checkout/test_races.test_challenge_race and live C14–18 passed | Implemented and verified | Two server stages only. Human approval is M4
 M5 indirect injection | Catalogue text steers privileged action | catalogue.py Discovery.candidates, cart.py load_catalogue and validate_cart | test_discovery.test_injection_boundary, checkout/test_integrity.test_untrusted_prose, test_cart.test_injections and security/test_contracts.test_display_data passed | Partially implemented | MCP test_untrusted_catalogue covers nine records. Model evaluation pending
-M6 | Backend regressions mistaken for agent task completion | Future end-to-end harness | No live Groq tasks executed. REST evidence in [runner results](GUARDRAIL_AUDIT_RESULTS.md) | Planned | Requires live end-to-end evaluation
+Web session | Cross-origin writes or account confusion | Next API allowlist, strict cookie and session fingerprint | commerce.spec.ts gateway, expiry and foreign order checks | Verified locally | Same-origin compromise remains possible
+Web review | Script execution, stale approval, duplicate or lost dispatch | React text nodes, Review, authenticated decision resource | hostile menu, stale revision, double submit and lost-response cases | Verified locally | A bearer can impersonate an account
+M6 | Backend regressions mistaken for agent task completion | Future end-to-end harness | 12 of 16 early tasks passed. REST evidence in [runner results](GUARDRAIL_AUDIT_RESULTS.md) | Planned | Full competition suite pending
 
 Remaining status values reserved for later audits are Implemented but not independently verified and Blocked. None of these rows certifies an unbuilt component.
 
 [Phase 6 live scenarios](CHECKOUT_AUDIT_RESULTS.md) cover checkout independently of M6.
 
 [Phase 7 lifecycle checks](ORDER_LIFECYCLE_AUDIT_RESULTS.md) verify REST and PostgreSQL behavior. [Phase 8](MCP_AUDIT_RESULTS.md) adds actual MCP integration. [Phase 9](GENIE_SECURITY.md) adds authenticated Genie decisions. [Early evaluation](GENIE_EARLY_EVALUATION.md) records the missing Groq credential.
+
+[Phase 10 evidence](FRONTEND_TESTING.md) supersedes the missing-key status of the historical Phase 9 audit. No real payment service is connected.

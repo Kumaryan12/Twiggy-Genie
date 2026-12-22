@@ -1,6 +1,6 @@
 # Phase 9 early evaluation
 
-**Live inference blocked.** The Docker API had no GROQ_API_KEY. [Recorded results](../evals/results/genie_early_eval.json) cover the local service without inference. Zero Groq trials means no denominator for task success, constraint violations or model and tool calls per task. Natural-language accuracy, direct and indirect LLM attack outcomes, inference latency, token usage and spend are unknown. A zero violation rate cannot be inferred. M6 and the competition suite remain open.
+**Historical Phase 9 run.** Phase 10 subsequently [verified live Groq](FRONTEND_TESTING.md). The Docker API had no GROQ_API_KEY. [Recorded results](../evals/results/genie_early_eval.json) cover the local service without inference. Zero Groq trials means no denominator for task success, constraint violations or model and tool calls per task. Natural-language accuracy, direct and indirect LLM attack outcomes, inference latency, token usage and spend are unknown. A zero violation rate cannot be inferred. M6 and the competition suite remain open.
 
 ## Candidate models
 

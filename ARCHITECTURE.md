@@ -2,7 +2,7 @@
 
 ## Phase 2
 
-The Next.js preview probes FastAPI health. The API uses typed Pydantic inputs, an explicit field allowlist and request-scoped SQLAlchemy sessions. PostgreSQL is authoritative for identity, active status, profiles, restrictions and catalogue data. The API and database run in Compose. The test service has separate storage. A host-side seed validates the pinned v1 archive against the reproducible audit, writes in one transaction and checks readback. Catalogue text remains untrusted.
+The public Next.js landing page probes FastAPI health. The API uses typed Pydantic inputs, an explicit field allowlist and request-scoped SQLAlchemy sessions. PostgreSQL is authoritative for identity, active status, profiles, restrictions and catalogue data. The API and database run in Compose. The test service has separate storage. A host-side seed validates the pinned v1 archive against the reproducible audit, writes in one transaction and checks readback. Catalogue text remains untrusted.
 
 [Database design](docs/DATABASE.md) and [authentication](docs/AUTHENTICATION.md) describe the implemented boundaries. The pure policy module treats diet and allergen constraints independently. Missing allergen metadata blocks restricted users. REST and MCP use the same bearer verifier.
 
@@ -74,3 +74,7 @@ The 17 application tables now include a separate fulfilment and append-only even
 The Next.js /genie page calls the authenticated Genie API. Application-owned PostgreSQL turns and approval resources bring the total to 20 application tables at f08c4a19de31. LangGraph chooses between planning and permitted MCP execution. Groq receives a reduced view of the tool schemas. All commerce calls go through the official Streamable HTTP client. Only the decision handler can dispatch placement from Genie. It encrypts continuation material separately from model-visible data and requires an additional user action above ₹2,000.
 
 See [architecture](docs/GENIE_ARCHITECTURE.md), [API](docs/GENIE_API.md), [decision states](docs/GENIE_APPROVAL_PROTOCOL.md) and [verification limitations](docs/GENIE_EARLY_EVALUATION.md).
+
+## Phase 10 frontend
+
+The [browser architecture](docs/FRONTEND_ARCHITECTURE.md) uses a same-origin session gateway, protected App Router views and React state. Manual basket operations use authenticated REST. Manual and conversational previews share the Genie controller and MCP. Purchase decisions remain outside the model. A narrow history projection adds display cards and trace events. Polling reads current fulfilment separately from original receipts. See [live evidence](docs/FRONTEND_TESTING.md).

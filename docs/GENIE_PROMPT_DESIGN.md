@@ -35,4 +35,4 @@ The model can request WHICH_ITEM, WHICH_ORDER, WHICH_FOOD, WHICH_LIMIT or DONE. 
 
 On version conflict refresh the cart, then ask for a new instruction. A restaurant conflict never discards the active basket. Budget and dietary failures suggest alternatives. Missing or expired confirmation requires new review. Repeated mutation proposals and loop ceilings stop further work. A partial turn reports completed steps. If transport delivery is uncertain, refresh before another mutation.
 
-Model-specific quality, selection accuracy, cost and safety remain unmeasured. See [early evaluation](GENIE_EARLY_EVALUATION.md).
+See [initial results](GENIE_EARLY_EVALUATION.md) and [Phase 10 live results](FRONTEND_TESTING.md).

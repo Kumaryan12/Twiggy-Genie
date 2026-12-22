@@ -29,7 +29,7 @@ Groq can propose one of [14 actions](GENIE_PROMPT_DESIGN.md) or request clarific
 
 ## 5. What survives a restart?
 
-PostgreSQL holds conversation context, ordered turn pairs and approval state. The next request rebuilds bounded history and checks the live cart. An interrupted turn is never silently re-run. A stable approval key is required to decrypt a pending purchase after restart. A browser reload loses the demo account bearer, so resuming also requires the original authenticated session.
+PostgreSQL holds conversation context, ordered turn pairs and approval state. The next request rebuilds bounded history and checks the live cart. An interrupted turn is never silently re-run. A stable approval key is required to decrypt a pending purchase after restart. The Phase 10 session cookie now survives reload.
 
 ## 6. How are references resolved?
 
@@ -67,7 +67,7 @@ Refresh conversation detail and inspect current orders and cart. A decision mark
 
 The fulfilment backfill test assumed its own migration was head. It now targets d74e1f9027b1 explicitly. A closed venue affected version-drift testing before opening time, so the disposable REST and MCP tests share a fixed clock. A rollback fixture erased turn setup and caused conflicts and service errors. Initializing the cart first and limiting the savepoint to the commerce fixture restored isolation.
 
-A combined ETA and budget case correctly failed ETA first. The tests now distinguish that result from a separate budget failure. A malformed cancellation proposal hit argument validation before intent checks, so the intent test supplies a valid UUID. “Make it less spicy” triggered quantity clarification until the quantity pattern was narrowed. The rerun passed. Docker Desktop was restarted without resetting the volume. Live Groq evaluation remains blocked as detailed in [early results](GENIE_EARLY_EVALUATION.md).
+A combined ETA and budget case correctly failed ETA first. The tests now distinguish that result from a separate budget failure. A malformed cancellation proposal hit argument validation before intent checks, so the intent test supplies a valid UUID. “Make it less spicy” triggered quantity clarification until the quantity pattern was narrowed. The rerun passed. Docker Desktop was restarted without resetting the volume. Phase 10 subsequently [ran live evaluation](FRONTEND_TESTING.md).
 
 ## 15. How do I verify the system locally?
 
