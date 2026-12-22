@@ -73,7 +73,9 @@ def visible_cards(cards, enabled):
     if enabled:
         return cards
     return [
-        {key: value for key, value in card.items() if key != "recommendation_reason"}
+        card | {"recommendation_reason": None}
+        if card.get("recommendation_reason")
+        else card
         for card in cards
     ]
 

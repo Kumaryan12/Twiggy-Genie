@@ -66,10 +66,10 @@ export default function Guide() {
           search_restaurants · get_menu · add_to_cart · view_cart ·
           preview_order · place_order · track_order · cancel_order
         </p>
-        <h3>Seven supporting tools</h3>
+        <h3>Eight supporting tools</h3>
         <p>
           get_dish · update_cart_item · remove_cart_item · swap_cart_item ·
-          clear_cart · update_cart_constraints · list_orders
+          clear_cart · update_cart_constraints · list_orders · reorder_last
         </p>
         <h2>3. Require separate decisions</h2>
         <p>

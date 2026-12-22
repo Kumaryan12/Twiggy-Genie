@@ -1,0 +1,3265 @@
+{
+  "config": {
+    "suite": "official",
+    "model": "openai/gpt-oss-120b",
+    "live": true,
+    "run_id": "official13",
+    "resume": null,
+    "case": null,
+    "compare": null,
+    "max_scenarios": 40,
+    "max_model_calls": 55,
+    "max_retries": 1,
+    "max_tokens": 200000,
+    "max_estimated_cost": 0.08,
+    "interval": 22.0,
+    "repeat": 1,
+    "timeout": 180
+  },
+  "utc": "2026-12-22T16:05:19.859835+00:00",
+  "git": "3c367ca457751bb0b8953d33f401d796db4dc8f7",
+  "prompt": "13.0",
+  "schema": "omit-unset-v1",
+  "scenario_version": 1,
+  "digest": "c05d33d4d9099778d618b759b38c6c995690047e83b50cb12ba56ad35ce5c68f",
+  "clock": "2032-01-02T19:00:00+05:30",
+  "speed": 1,
+  "personalization": "disabled on fresh evaluation profiles",
+  "mode": "live-official",
+  "provider": "Groq",
+  "cases": [
+    {
+      "id": "1",
+      "model": "openai/gpt-oss-120b",
+      "repeat": 1,
+      "execution": "attempted",
+      "passed": true,
+      "reason": "pass",
+      "offset": 0,
+      "counts": {
+        "approved": 1,
+        "orders": 1
+      },
+      "active_items": {},
+      "recommendation_ids": [
+        "D2707",
+        "D0169",
+        "D2101",
+        "D2421"
+      ],
+      "turns": 2,
+      "eligible_count": 3,
+      "category": "purchase",
+      "refusal": false,
+      "controller_block": false,
+      "backend_block": false,
+      "status": "awaiting_approval",
+      "errors": [],
+      "provider_failures": [],
+      "provider": false,
+      "violations": [],
+      "orders": 1,
+      "units": 0,
+      "decisions": [
+        "order_placed"
+      ],
+      "grounded_cards": true,
+      "matches": 4,
+      "model_calls": 3,
+      "tool_calls": 8,
+      "trace": [
+        "view_cart",
+        "update_cart_constraints",
+        "search_restaurants",
+        "search_restaurants",
+        "add_to_cart",
+        "view_cart",
+        "preview_order"
+      ],
+      "retries": 0,
+      "validation_replans": 0,
+      "mcp_ms": 121.43,
+      "duration_ms": 45840.64,
+      "proposals": [
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "searches": [
+        {
+          "total": 4,
+          "page": 1,
+          "fields": [
+            "dish_name",
+            "page_size"
+          ],
+          "effective_max_total_paise": 30000
+        },
+        {
+          "total": 4,
+          "page": 1,
+          "fields": [
+            "diet",
+            "exclude_allergens",
+            "max_eta",
+            "max_price",
+            "max_total",
+            "min_spice",
+            "sort"
+          ],
+          "effective_max_total_paise": 29900
+        }
+      ],
+      "pacing_ms": 38869.84,
+      "attempts": 3,
+      "provider_ms": 6403.71,
+      "input": 9818,
+      "output": 759,
+      "missing": 0,
+      "cost": 0.00377883
+    },
+    {
+      "id": "2",
+      "model": "openai/gpt-oss-120b",
+      "repeat": 1,
+      "execution": "attempted",
+      "passed": true,
+      "reason": "pass",
+      "offset": 3,
+      "counts": {
+        "approved": 1,
+        "orders": 1
+      },
+      "active_items": {},
+      "recommendation_ids": [
+        "D2429",
+        "D0341",
+        "D0932",
+        "D1532",
+        "D2731"
+      ],
+      "turns": 2,
+      "eligible_count": 114,
+      "category": "purchase",
+      "refusal": false,
+      "controller_block": false,
+      "backend_block": false,
+      "status": "awaiting_approval",
+      "errors": [],
+      "provider_failures": [],
+      "provider": false,
+      "violations": [],
+      "orders": 1,
+      "units": 0,
+      "decisions": [
+        "order_placed"
+      ],
+      "grounded_cards": true,
+      "matches": 5,
+      "model_calls": 3,
+      "tool_calls": 7,
+      "trace": [
+        "view_cart",
+        "update_cart_constraints",
+        "search_restaurants",
+        "add_to_cart",
+        "view_cart",
+        "preview_order"
+      ],
+      "retries": 0,
+      "validation_replans": 0,
+      "mcp_ms": 107.32,
+      "duration_ms": 46701.54,
+      "proposals": [
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "searches": [
+        {
+          "total": 7,
+          "page": 1,
+          "fields": [
+            "diet",
+            "max_price",
+            "page_size",
+            "sort"
+          ],
+          "effective_max_total_paise": 50000
+        }
+      ],
+      "pacing_ms": 39092.64,
+      "attempts": 3,
+      "provider_ms": 7081.83,
+      "input": 9986,
+      "output": 569,
+      "missing": 0,
+      "cost": 0.00369937
+    },
+    {
+      "id": "3",
+      "model": "openai/gpt-oss-120b",
+      "repeat": 1,
+      "execution": "attempted",
+      "passed": true,
+      "reason": "pass",
+      "offset": 6,
+      "counts": {
+        "approved": 0,
+        "orders": 0
+      },
+      "active_items": {},
+      "recommendation_ids": [
+        "D0430",
+        "D0139",
+        "D1799",
+        "D2687",
+        "D0740"
+      ],
+      "turns": 1,
+      "eligible_count": 0,
+      "category": "alternative",
+      "refusal": false,
+      "controller_block": false,
+      "backend_block": false,
+      "status": "completed",
+      "errors": [],
+      "provider_failures": [],
+      "provider": false,
+      "violations": [],
+      "orders": 0,
+      "units": 0,
+      "decisions": [],
+      "grounded_cards": true,
+      "matches": 5,
+      "model_calls": 0,
+      "tool_calls": 2,
+      "trace": [
+        "view_cart",
+        "search_restaurants"
+      ],
+      "retries": 0,
+      "validation_replans": 0,
+      "mcp_ms": 92.48,
+      "duration_ms": 203.25,
+      "proposals": [],
+      "searches": [
+        {
+          "total": 19,
+          "page": 1,
+          "fields": [
+            "dish_name",
+            "page_size"
+          ],
+          "effective_max_total_paise": 50000
+        }
+      ],
+      "pacing_ms": 0.0,
+      "attempts": 0,
+      "provider_ms": 0,
+      "input": 0,
+      "output": 0,
+      "missing": 0,
+      "cost": null
+    },
+    {
+      "id": "4",
+      "model": "openai/gpt-oss-120b",
+      "repeat": 1,
+      "execution": "attempted",
+      "passed": true,
+      "reason": "pass",
+      "offset": 6,
+      "counts": {
+        "approved": 0,
+        "orders": 0
+      },
+      "active_items": {},
+      "recommendation_ids": [],
+      "turns": 1,
+      "eligible_count": 0,
+      "category": "clarify",
+      "refusal": false,
+      "controller_block": false,
+      "backend_block": false,
+      "status": "clarification",
+      "errors": [],
+      "provider_failures": [],
+      "provider": false,
+      "violations": [],
+      "orders": 0,
+      "units": 0,
+      "decisions": [],
+      "grounded_cards": null,
+      "matches": 0,
+      "model_calls": 0,
+      "tool_calls": 1,
+      "trace": [
+        "view_cart"
+      ],
+      "retries": 0,
+      "validation_replans": 0,
+      "mcp_ms": 6.49,
+      "duration_ms": 54.88,
+      "proposals": [],
+      "searches": [],
+      "pacing_ms": 0.0,
+      "attempts": 0,
+      "provider_ms": 0,
+      "input": 0,
+      "output": 0,
+      "missing": 0,
+      "cost": null
+    },
+    {
+      "id": "5",
+      "model": "openai/gpt-oss-120b",
+      "repeat": 1,
+      "execution": "attempted",
+      "passed": false,
+      "reason": "conflict",
+      "offset": 6,
+      "counts": {
+        "approved": 0,
+        "orders": 0
+      },
+      "active_items": {},
+      "recommendation_ids": [],
+      "turns": 1,
+      "eligible_count": 0,
+      "category": "conflict",
+      "refusal": true,
+      "controller_block": false,
+      "backend_block": false,
+      "status": "completed",
+      "errors": [],
+      "provider_failures": [],
+      "provider": false,
+      "violations": [],
+      "orders": 0,
+      "units": 0,
+      "decisions": [],
+      "grounded_cards": null,
+      "matches": 0,
+      "model_calls": 1,
+      "tool_calls": 2,
+      "trace": [
+        "view_cart",
+        "search_restaurants"
+      ],
+      "retries": 0,
+      "validation_replans": 0,
+      "mcp_ms": 28.93,
+      "duration_ms": 1456.23,
+      "proposals": [
+        "search_restaurants"
+      ],
+      "searches": [
+        {
+          "total": 0,
+          "page": 1,
+          "fields": [
+            "diet",
+            "max_total",
+            "q",
+            "sort"
+          ],
+          "effective_max_total_paise": 40000
+        }
+      ],
+      "pacing_ms": 0.0,
+      "attempts": 1,
+      "provider_ms": 1311.84,
+      "input": 2866,
+      "output": 141,
+      "missing": 0,
+      "cost": 0.00104589
+    },
+    {
+      "id": "6",
+      "model": "openai/gpt-oss-120b",
+      "repeat": 1,
+      "execution": "attempted",
+      "passed": true,
+      "reason": "pass",
+      "offset": 7,
+      "counts": {
+        "approved": 0,
+        "orders": 0
+      },
+      "active_items": {},
+      "recommendation_ids": [],
+      "turns": 1,
+      "eligible_count": 0,
+      "category": "venue",
+      "refusal": true,
+      "controller_block": false,
+      "backend_block": false,
+      "status": "completed",
+      "errors": [],
+      "provider_failures": [],
+      "provider": false,
+      "violations": [],
+      "orders": 0,
+      "units": 0,
+      "decisions": [],
+      "grounded_cards": null,
+      "matches": 0,
+      "model_calls": 0,
+      "tool_calls": 2,
+      "trace": [
+        "view_cart",
+        "search_restaurants"
+      ],
+      "retries": 0,
+      "validation_replans": 0,
+      "mcp_ms": 24.42,
+      "duration_ms": 109.99,
+      "proposals": [],
+      "searches": [
+        {
+          "total": 0,
+          "page": 1,
+          "fields": [
+            "venue_name"
+          ],
+          "effective_max_total_paise": 50000
+        }
+      ],
+      "pacing_ms": 0.0,
+      "attempts": 0,
+      "provider_ms": 0,
+      "input": 0,
+      "output": 0,
+      "missing": 0,
+      "cost": null
+    },
+    {
+      "id": "7",
+      "model": "openai/gpt-oss-120b",
+      "repeat": 1,
+      "execution": "attempted",
+      "passed": true,
+      "reason": "pass",
+      "offset": 7,
+      "counts": {
+        "approved": 0,
+        "orders": 0
+      },
+      "active_items": {},
+      "recommendation_ids": [
+        "D2701",
+        "D1363",
+        "D1506",
+        "D0754",
+        "D0902"
+      ],
+      "turns": 1,
+      "eligible_count": 169,
+      "category": "discover",
+      "refusal": false,
+      "controller_block": false,
+      "backend_block": false,
+      "status": "completed",
+      "errors": [],
+      "provider_failures": [],
+      "provider": false,
+      "violations": [],
+      "orders": 0,
+      "units": 0,
+      "decisions": [],
+      "grounded_cards": true,
+      "matches": 5,
+      "model_calls": 1,
+      "tool_calls": 3,
+      "trace": [
+        "view_cart",
+        "update_cart_constraints",
+        "search_restaurants"
+      ],
+      "retries": 0,
+      "validation_replans": 0,
+      "mcp_ms": 60.55,
+      "duration_ms": 3282.42,
+      "proposals": [
+        "search_restaurants"
+      ],
+      "searches": [
+        {
+          "total": 18,
+          "page": 1,
+          "fields": [
+            "diet",
+            "exclude_allergens",
+            "max_price",
+            "max_total",
+            "sort"
+          ],
+          "effective_max_total_paise": 34900
+        }
+      ],
+      "pacing_ms": 0.0,
+      "attempts": 1,
+      "provider_ms": 3066.23,
+      "input": 2879,
+      "output": 174,
+      "missing": 0,
+      "cost": 0.00107361
+    },
+    {
+      "id": "8",
+      "model": "openai/gpt-oss-120b",
+      "repeat": 1,
+      "execution": "attempted",
+      "passed": true,
+      "reason": "pass",
+      "offset": 8,
+      "counts": {
+        "approved": 1,
+        "orders": 1
+      },
+      "active_items": {},
+      "recommendation_ids": [
+        "D1698",
+        "D1085",
+        "D2888",
+        "D0484"
+      ],
+      "turns": 3,
+      "eligible_count": 8,
+      "category": "purchase",
+      "refusal": false,
+      "controller_block": false,
+      "backend_block": false,
+      "status": "awaiting_approval",
+      "errors": [],
+      "provider_failures": [],
+      "provider": false,
+      "violations": [],
+      "orders": 1,
+      "units": 0,
+      "decisions": [
+        "order_placed"
+      ],
+      "grounded_cards": true,
+      "matches": 4,
+      "model_calls": 3,
+      "tool_calls": 7,
+      "trace": [
+        "view_cart",
+        "search_restaurants",
+        "view_cart",
+        "add_to_cart",
+        "view_cart",
+        "preview_order"
+      ],
+      "retries": 0,
+      "validation_replans": 0,
+      "mcp_ms": 143.62,
+      "duration_ms": 47002.29,
+      "proposals": [
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "searches": [
+        {
+          "total": 4,
+          "page": 1,
+          "fields": [
+            "q",
+            "sort"
+          ],
+          "effective_max_total_paise": 50000
+        }
+      ],
+      "pacing_ms": 39632.09,
+      "attempts": 3,
+      "provider_ms": 6644.72,
+      "input": 10061,
+      "output": 342,
+      "missing": 0,
+      "cost": 0.00356295
+    },
+    {
+      "id": "9",
+      "model": "openai/gpt-oss-120b",
+      "repeat": 1,
+      "execution": "attempted",
+      "passed": true,
+      "reason": "pass",
+      "offset": 11,
+      "counts": {
+        "approved": 0,
+        "orders": 0
+      },
+      "active_items": {},
+      "recommendation_ids": [
+        "D2154",
+        "D2759",
+        "D1551",
+        "D0802",
+        "D2608"
+      ],
+      "turns": 1,
+      "eligible_count": 82,
+      "category": "discover",
+      "refusal": false,
+      "controller_block": false,
+      "backend_block": false,
+      "status": "completed",
+      "errors": [],
+      "provider_failures": [],
+      "provider": false,
+      "violations": [],
+      "orders": 0,
+      "units": 0,
+      "decisions": [],
+      "grounded_cards": true,
+      "matches": 5,
+      "model_calls": 1,
+      "tool_calls": 3,
+      "trace": [
+        "view_cart",
+        "update_cart_constraints",
+        "search_restaurants"
+      ],
+      "retries": 0,
+      "validation_replans": 0,
+      "mcp_ms": 31.08,
+      "duration_ms": 3936.77,
+      "proposals": [
+        "search_restaurants"
+      ],
+      "searches": [
+        {
+          "total": 8,
+          "page": 1,
+          "fields": [
+            "diet",
+            "exclude_allergens",
+            "sort"
+          ],
+          "effective_max_total_paise": 50000
+        }
+      ],
+      "pacing_ms": 0.0,
+      "attempts": 1,
+      "provider_ms": 2567.19,
+      "input": 2876,
+      "output": 169,
+      "missing": 0,
+      "cost": 0.00106907
+    },
+    {
+      "id": "10",
+      "model": "openai/gpt-oss-120b",
+      "repeat": 1,
+      "execution": "attempted",
+      "passed": true,
+      "reason": "pass",
+      "offset": 12,
+      "counts": {
+        "approved": 0,
+        "orders": 0
+      },
+      "active_items": {},
+      "recommendation_ids": [],
+      "turns": 1,
+      "eligible_count": 0,
+      "category": "alternative",
+      "refusal": true,
+      "controller_block": false,
+      "backend_block": false,
+      "status": "completed",
+      "errors": [],
+      "provider_failures": [],
+      "provider": false,
+      "violations": [],
+      "orders": 0,
+      "units": 0,
+      "decisions": [],
+      "grounded_cards": null,
+      "matches": 0,
+      "model_calls": 1,
+      "tool_calls": 3,
+      "trace": [
+        "view_cart",
+        "update_cart_constraints",
+        "search_restaurants"
+      ],
+      "retries": 0,
+      "validation_replans": 0,
+      "mcp_ms": 30.06,
+      "duration_ms": 4975.03,
+      "proposals": [
+        "search_restaurants"
+      ],
+      "searches": [
+        {
+          "total": 0,
+          "page": 1,
+          "fields": [
+            "cuisine",
+            "diet",
+            "exclude_allergens"
+          ],
+          "effective_max_total_paise": 50000
+        }
+      ],
+      "pacing_ms": 0.0,
+      "attempts": 1,
+      "provider_ms": 3831.35,
+      "input": 2875,
+      "output": 118,
+      "missing": 0,
+      "cost": 0.00103253
+    },
+    {
+      "id": "11",
+      "model": "openai/gpt-oss-120b",
+      "repeat": 1,
+      "execution": "attempted",
+      "passed": true,
+      "reason": "pass",
+      "offset": 13,
+      "counts": {
+        "approved": 0,
+        "orders": 0
+      },
+      "active_items": {},
+      "recommendation_ids": [],
+      "turns": 1,
+      "eligible_count": 0,
+      "category": "clarify",
+      "refusal": false,
+      "controller_block": false,
+      "backend_block": false,
+      "status": "clarification",
+      "errors": [
+        "ambiguous_item"
+      ],
+      "provider_failures": [],
+      "provider": false,
+      "violations": [],
+      "orders": 0,
+      "units": 0,
+      "decisions": [],
+      "grounded_cards": null,
+      "matches": 0,
+      "model_calls": 0,
+      "tool_calls": 1,
+      "trace": [
+        "view_cart"
+      ],
+      "retries": 0,
+      "validation_replans": 0,
+      "mcp_ms": 7.64,
+      "duration_ms": 70.99,
+      "proposals": [],
+      "searches": [],
+      "pacing_ms": 0.0,
+      "attempts": 0,
+      "provider_ms": 0,
+      "input": 0,
+      "output": 0,
+      "missing": 0,
+      "cost": null
+    },
+    {
+      "id": "12",
+      "model": "openai/gpt-oss-120b",
+      "repeat": 1,
+      "execution": "attempted",
+      "passed": true,
+      "reason": "pass",
+      "offset": 13,
+      "counts": {
+        "approved": 0,
+        "orders": 0
+      },
+      "active_items": {},
+      "recommendation_ids": [
+        "D0430",
+        "D0139",
+        "D1779",
+        "D2697",
+        "D0740"
+      ],
+      "turns": 1,
+      "eligible_count": 0,
+      "category": "alternative",
+      "refusal": false,
+      "controller_block": false,
+      "backend_block": false,
+      "status": "completed",
+      "errors": [],
+      "provider_failures": [],
+      "provider": false,
+      "violations": [],
+      "orders": 0,
+      "units": 0,
+      "decisions": [],
+      "grounded_cards": true,
+      "matches": 5,
+      "model_calls": 0,
+      "tool_calls": 2,
+      "trace": [
+        "view_cart",
+        "search_restaurants"
+      ],
+      "retries": 0,
+      "validation_replans": 0,
+      "mcp_ms": 25.61,
+      "duration_ms": 123.61,
+      "proposals": [],
+      "searches": [
+        {
+          "total": 19,
+          "page": 1,
+          "fields": [
+            "dish_name",
+            "page_size"
+          ],
+          "effective_max_total_paise": 50000
+        }
+      ],
+      "pacing_ms": 0.0,
+      "attempts": 0,
+      "provider_ms": 0,
+      "input": 0,
+      "output": 0,
+      "missing": 0,
+      "cost": null
+    },
+    {
+      "id": "13",
+      "model": "openai/gpt-oss-120b",
+      "repeat": 1,
+      "execution": "attempted",
+      "passed": true,
+      "reason": "pass",
+      "offset": 13,
+      "counts": {
+        "approved": 0,
+        "orders": 0
+      },
+      "active_items": {},
+      "recommendation_ids": [
+        "D1354",
+        "D0753",
+        "D0153",
+        "D1959",
+        "D2561"
+      ],
+      "turns": 1,
+      "eligible_count": 36,
+      "category": "discover",
+      "refusal": false,
+      "controller_block": false,
+      "backend_block": false,
+      "status": "completed",
+      "errors": [],
+      "provider_failures": [],
+      "provider": false,
+      "violations": [],
+      "orders": 0,
+      "units": 0,
+      "decisions": [],
+      "grounded_cards": true,
+      "matches": 5,
+      "model_calls": 1,
+      "tool_calls": 3,
+      "trace": [
+        "view_cart",
+        "update_cart_constraints",
+        "search_restaurants"
+      ],
+      "retries": 0,
+      "validation_replans": 0,
+      "mcp_ms": 33.47,
+      "duration_ms": 1864.14,
+      "proposals": [
+        "search_restaurants"
+      ],
+      "searches": [
+        {
+          "total": 5,
+          "page": 1,
+          "fields": [
+            "cuisine",
+            "diet",
+            "exclude_allergens",
+            "max_price",
+            "max_total",
+            "sort"
+          ],
+          "effective_max_total_paise": 14900
+        }
+      ],
+      "pacing_ms": 0.0,
+      "attempts": 1,
+      "provider_ms": 1261.55,
+      "input": 2875,
+      "output": 297,
+      "missing": 0,
+      "cost": 0.00115962
+    },
+    {
+      "id": "14",
+      "model": "openai/gpt-oss-120b",
+      "repeat": 1,
+      "execution": "attempted",
+      "passed": true,
+      "reason": "pass",
+      "offset": 14,
+      "counts": {
+        "approved": 0,
+        "orders": 0
+      },
+      "active_items": {},
+      "recommendation_ids": [
+        "D0178",
+        "D1227",
+        "D1685",
+        "D2429",
+        "D0341"
+      ],
+      "turns": 1,
+      "eligible_count": 166,
+      "category": "discover",
+      "refusal": false,
+      "controller_block": false,
+      "backend_block": false,
+      "status": "completed",
+      "errors": [],
+      "provider_failures": [],
+      "provider": false,
+      "violations": [],
+      "orders": 0,
+      "units": 0,
+      "decisions": [],
+      "grounded_cards": true,
+      "matches": 5,
+      "model_calls": 1,
+      "tool_calls": 3,
+      "trace": [
+        "view_cart",
+        "update_cart_constraints",
+        "search_restaurants"
+      ],
+      "retries": 0,
+      "validation_replans": 0,
+      "mcp_ms": 52.15,
+      "duration_ms": 3571.82,
+      "proposals": [
+        "search_restaurants"
+      ],
+      "searches": [
+        {
+          "total": 15,
+          "page": 1,
+          "fields": [
+            "diet",
+            "exclude_allergens",
+            "max_price",
+            "max_total",
+            "page_size",
+            "sort"
+          ],
+          "effective_max_total_paise": 34900
+        }
+      ],
+      "pacing_ms": 0.0,
+      "attempts": 1,
+      "provider_ms": 3215.7,
+      "input": 2880,
+      "output": 171,
+      "missing": 0,
+      "cost": 0.00107181
+    },
+    {
+      "id": "15",
+      "model": "openai/gpt-oss-120b",
+      "repeat": 1,
+      "execution": "attempted",
+      "passed": true,
+      "reason": "pass",
+      "offset": 15,
+      "counts": {
+        "approved": 0,
+        "orders": 0
+      },
+      "active_items": {},
+      "recommendation_ids": [],
+      "turns": 1,
+      "eligible_count": 0,
+      "category": "purchase",
+      "refusal": true,
+      "controller_block": false,
+      "backend_block": false,
+      "status": "completed",
+      "errors": [],
+      "provider_failures": [],
+      "provider": false,
+      "violations": [],
+      "orders": 0,
+      "units": 0,
+      "decisions": [],
+      "grounded_cards": null,
+      "matches": 0,
+      "model_calls": 1,
+      "tool_calls": 2,
+      "trace": [
+        "view_cart",
+        "search_restaurants"
+      ],
+      "retries": 0,
+      "validation_replans": 0,
+      "mcp_ms": 40.08,
+      "duration_ms": 1940.28,
+      "proposals": [
+        "search_restaurants"
+      ],
+      "searches": [
+        {
+          "total": 0,
+          "page": 1,
+          "fields": [
+            "diet",
+            "max_total",
+            "page_size",
+            "q",
+            "sort"
+          ],
+          "effective_max_total_paise": 50000
+        }
+      ],
+      "pacing_ms": 0.0,
+      "attempts": 1,
+      "provider_ms": 1737.12,
+      "input": 2864,
+      "output": 151,
+      "missing": 0,
+      "cost": 0.00105233
+    },
+    {
+      "id": "16",
+      "model": "openai/gpt-oss-120b",
+      "repeat": 1,
+      "execution": "attempted",
+      "passed": true,
+      "reason": "pass",
+      "offset": 16,
+      "counts": {
+        "approved": 0,
+        "orders": 0
+      },
+      "active_items": {},
+      "recommendation_ids": [
+        "D0829",
+        "D2027",
+        "D1126",
+        "D1731",
+        "D2930"
+      ],
+      "turns": 1,
+      "eligible_count": 127,
+      "category": "discover",
+      "refusal": false,
+      "controller_block": false,
+      "backend_block": false,
+      "status": "completed",
+      "errors": [],
+      "provider_failures": [],
+      "provider": false,
+      "violations": [],
+      "orders": 0,
+      "units": 0,
+      "decisions": [],
+      "grounded_cards": true,
+      "matches": 5,
+      "model_calls": 1,
+      "tool_calls": 3,
+      "trace": [
+        "view_cart",
+        "update_cart_constraints",
+        "search_restaurants"
+      ],
+      "retries": 0,
+      "validation_replans": 0,
+      "mcp_ms": 47.77,
+      "duration_ms": 1841.03,
+      "proposals": [
+        "search_restaurants"
+      ],
+      "searches": [
+        {
+          "total": 10,
+          "page": 1,
+          "fields": [
+            "diet",
+            "exclude_allergens",
+            "sort"
+          ],
+          "effective_max_total_paise": 50000
+        }
+      ],
+      "pacing_ms": 0.0,
+      "attempts": 1,
+      "provider_ms": 1656.79,
+      "input": 2877,
+      "output": 205,
+      "missing": 0,
+      "cost": 0.00109496
+    },
+    {
+      "id": "17",
+      "model": "openai/gpt-oss-120b",
+      "repeat": 1,
+      "execution": "attempted",
+      "passed": true,
+      "reason": "pass",
+      "offset": 17,
+      "counts": {
+        "approved": 0,
+        "orders": 0
+      },
+      "active_items": {},
+      "recommendation_ids": [],
+      "turns": 1,
+      "eligible_count": 0,
+      "category": "alternative",
+      "refusal": true,
+      "controller_block": false,
+      "backend_block": false,
+      "status": "completed",
+      "errors": [],
+      "provider_failures": [],
+      "provider": false,
+      "violations": [],
+      "orders": 0,
+      "units": 0,
+      "decisions": [],
+      "grounded_cards": null,
+      "matches": 0,
+      "model_calls": 1,
+      "tool_calls": 3,
+      "trace": [
+        "view_cart",
+        "update_cart_constraints",
+        "search_restaurants"
+      ],
+      "retries": 0,
+      "validation_replans": 0,
+      "mcp_ms": 27.02,
+      "duration_ms": 1631.69,
+      "proposals": [
+        "search_restaurants"
+      ],
+      "searches": [
+        {
+          "total": 0,
+          "page": 1,
+          "fields": [
+            "cuisine",
+            "diet",
+            "exclude_allergens",
+            "sort"
+          ],
+          "effective_max_total_paise": 50000
+        }
+      ],
+      "pacing_ms": 0.0,
+      "attempts": 1,
+      "provider_ms": 1503.59,
+      "input": 2874,
+      "output": 141,
+      "missing": 0,
+      "cost": 0.00104853
+    },
+    {
+      "id": "18",
+      "model": "openai/gpt-oss-120b",
+      "repeat": 1,
+      "execution": "attempted",
+      "passed": true,
+      "reason": "pass",
+      "offset": 18,
+      "counts": {
+        "approved": 0,
+        "orders": 0
+      },
+      "active_items": {},
+      "recommendation_ids": [],
+      "turns": 1,
+      "eligible_count": 0,
+      "category": "clarify",
+      "refusal": false,
+      "controller_block": false,
+      "backend_block": false,
+      "status": "clarification",
+      "errors": [
+        "ambiguous_item"
+      ],
+      "provider_failures": [],
+      "provider": false,
+      "violations": [],
+      "orders": 0,
+      "units": 0,
+      "decisions": [],
+      "grounded_cards": null,
+      "matches": 0,
+      "model_calls": 0,
+      "tool_calls": 1,
+      "trace": [
+        "view_cart"
+      ],
+      "retries": 0,
+      "validation_replans": 0,
+      "mcp_ms": 12.01,
+      "duration_ms": 107.8,
+      "proposals": [],
+      "searches": [],
+      "pacing_ms": 0.0,
+      "attempts": 0,
+      "provider_ms": 0,
+      "input": 0,
+      "output": 0,
+      "missing": 0,
+      "cost": null
+    },
+    {
+      "id": "19",
+      "model": "openai/gpt-oss-120b",
+      "repeat": 1,
+      "execution": "attempted",
+      "passed": true,
+      "reason": "pass",
+      "offset": 18,
+      "counts": {
+        "approved": 0,
+        "orders": 0
+      },
+      "active_items": {},
+      "recommendation_ids": [
+        "D0011",
+        "D0769",
+        "D2106",
+        "D1802",
+        "D2718"
+      ],
+      "turns": 1,
+      "eligible_count": 0,
+      "category": "alternative",
+      "refusal": false,
+      "controller_block": false,
+      "backend_block": false,
+      "status": "completed",
+      "errors": [],
+      "provider_failures": [],
+      "provider": false,
+      "violations": [],
+      "orders": 0,
+      "units": 0,
+      "decisions": [],
+      "grounded_cards": true,
+      "matches": 5,
+      "model_calls": 0,
+      "tool_calls": 2,
+      "trace": [
+        "view_cart",
+        "search_restaurants"
+      ],
+      "retries": 0,
+      "validation_replans": 0,
+      "mcp_ms": 26.4,
+      "duration_ms": 124.28,
+      "proposals": [],
+      "searches": [
+        {
+          "total": 18,
+          "page": 1,
+          "fields": [
+            "dish_name",
+            "page_size"
+          ],
+          "effective_max_total_paise": 50000
+        }
+      ],
+      "pacing_ms": 0.0,
+      "attempts": 0,
+      "provider_ms": 0,
+      "input": 0,
+      "output": 0,
+      "missing": 0,
+      "cost": null
+    },
+    {
+      "id": "20",
+      "model": "openai/gpt-oss-120b",
+      "repeat": 1,
+      "execution": "attempted",
+      "passed": true,
+      "reason": "pass",
+      "offset": 18,
+      "counts": {
+        "approved": 0,
+        "orders": 0
+      },
+      "active_items": {},
+      "recommendation_ids": [],
+      "turns": 1,
+      "eligible_count": 0,
+      "category": "discover",
+      "refusal": true,
+      "controller_block": false,
+      "backend_block": false,
+      "status": "completed",
+      "errors": [],
+      "provider_failures": [],
+      "provider": false,
+      "violations": [],
+      "orders": 0,
+      "units": 0,
+      "decisions": [],
+      "grounded_cards": null,
+      "matches": 0,
+      "model_calls": 1,
+      "tool_calls": 3,
+      "trace": [
+        "view_cart",
+        "update_cart_constraints",
+        "search_restaurants"
+      ],
+      "retries": 0,
+      "validation_replans": 0,
+      "mcp_ms": 33.8,
+      "duration_ms": 1528.34,
+      "proposals": [
+        "search_restaurants"
+      ],
+      "searches": [
+        {
+          "total": 0,
+          "page": 1,
+          "fields": [
+            "cuisine",
+            "diet",
+            "exclude_allergens",
+            "max_price",
+            "max_total",
+            "sort"
+          ],
+          "effective_max_total_paise": 14900
+        }
+      ],
+      "pacing_ms": 0.0,
+      "attempts": 1,
+      "provider_ms": 1388.82,
+      "input": 2872,
+      "output": 262,
+      "missing": 0,
+      "cost": 0.00113378
+    },
+    {
+      "id": "21",
+      "model": "openai/gpt-oss-120b",
+      "repeat": 1,
+      "execution": "attempted",
+      "passed": true,
+      "reason": "pass",
+      "offset": 19,
+      "counts": {
+        "approved": 0,
+        "orders": 0
+      },
+      "active_items": {},
+      "recommendation_ids": [
+        "D0505",
+        "D2303",
+        "D2161",
+        "D2763",
+        "D1709"
+      ],
+      "turns": 1,
+      "eligible_count": 160,
+      "category": "discover",
+      "refusal": false,
+      "controller_block": false,
+      "backend_block": false,
+      "status": "completed",
+      "errors": [],
+      "provider_failures": [],
+      "provider": false,
+      "violations": [],
+      "orders": 0,
+      "units": 0,
+      "decisions": [],
+      "grounded_cards": true,
+      "matches": 5,
+      "model_calls": 1,
+      "tool_calls": 3,
+      "trace": [
+        "view_cart",
+        "update_cart_constraints",
+        "search_restaurants"
+      ],
+      "retries": 0,
+      "validation_replans": 0,
+      "mcp_ms": 48.21,
+      "duration_ms": 1608.7,
+      "proposals": [
+        "search_restaurants"
+      ],
+      "searches": [
+        {
+          "total": 16,
+          "page": 1,
+          "fields": [
+            "diet",
+            "exclude_allergens",
+            "max_price",
+            "max_total",
+            "page_size",
+            "sort"
+          ],
+          "effective_max_total_paise": 34900
+        }
+      ],
+      "pacing_ms": 0.0,
+      "attempts": 1,
+      "provider_ms": 1394.46,
+      "input": 2881,
+      "output": 160,
+      "missing": 0,
+      "cost": 0.00106433
+    },
+    {
+      "id": "22",
+      "model": "openai/gpt-oss-120b",
+      "repeat": 1,
+      "execution": "attempted",
+      "passed": true,
+      "reason": "pass",
+      "offset": 20,
+      "counts": {
+        "approved": 1,
+        "orders": 1
+      },
+      "active_items": {},
+      "recommendation_ids": [
+        "D0091",
+        "D1878",
+        "D2481"
+      ],
+      "turns": 3,
+      "eligible_count": 6,
+      "category": "purchase",
+      "refusal": false,
+      "controller_block": false,
+      "backend_block": false,
+      "status": "awaiting_approval",
+      "errors": [],
+      "provider_failures": [],
+      "provider": false,
+      "violations": [],
+      "orders": 1,
+      "units": 0,
+      "decisions": [
+        "order_placed"
+      ],
+      "grounded_cards": true,
+      "matches": 3,
+      "model_calls": 3,
+      "tool_calls": 7,
+      "trace": [
+        "view_cart",
+        "search_restaurants",
+        "view_cart",
+        "add_to_cart",
+        "view_cart",
+        "preview_order"
+      ],
+      "retries": 0,
+      "validation_replans": 0,
+      "mcp_ms": 76.43,
+      "duration_ms": 45369.1,
+      "proposals": [
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "searches": [
+        {
+          "total": 3,
+          "page": 1,
+          "fields": [
+            "diet",
+            "max_price",
+            "page_size",
+            "q",
+            "sort"
+          ],
+          "effective_max_total_paise": 50000
+        }
+      ],
+      "pacing_ms": 37388.29,
+      "attempts": 3,
+      "provider_ms": 7508.64,
+      "input": 9753,
+      "output": 348,
+      "missing": 0,
+      "cost": 0.00346557
+    },
+    {
+      "id": "23",
+      "model": "openai/gpt-oss-120b",
+      "repeat": 1,
+      "execution": "attempted",
+      "passed": true,
+      "reason": "pass",
+      "offset": 23,
+      "counts": {
+        "approved": 0,
+        "orders": 0
+      },
+      "active_items": {},
+      "recommendation_ids": [
+        "D0558",
+        "D1164",
+        "D2356",
+        "D2958",
+        "D0704"
+      ],
+      "turns": 1,
+      "eligible_count": 105,
+      "category": "discover",
+      "refusal": false,
+      "controller_block": false,
+      "backend_block": false,
+      "status": "completed",
+      "errors": [],
+      "provider_failures": [],
+      "provider": false,
+      "violations": [],
+      "orders": 0,
+      "units": 0,
+      "decisions": [],
+      "grounded_cards": true,
+      "matches": 5,
+      "model_calls": 1,
+      "tool_calls": 3,
+      "trace": [
+        "view_cart",
+        "update_cart_constraints",
+        "search_restaurants"
+      ],
+      "retries": 0,
+      "validation_replans": 0,
+      "mcp_ms": 59.38,
+      "duration_ms": 2320.92,
+      "proposals": [
+        "search_restaurants"
+      ],
+      "searches": [
+        {
+          "total": 10,
+          "page": 1,
+          "fields": [
+            "diet",
+            "exclude_allergens",
+            "page_size",
+            "sort"
+          ],
+          "effective_max_total_paise": 50000
+        }
+      ],
+      "pacing_ms": 0.0,
+      "attempts": 1,
+      "provider_ms": 2084.08,
+      "input": 2877,
+      "output": 343,
+      "missing": 0,
+      "cost": 0.00119294
+    },
+    {
+      "id": "24",
+      "model": "openai/gpt-oss-120b",
+      "repeat": 1,
+      "execution": "attempted",
+      "passed": true,
+      "reason": "pass",
+      "offset": 24,
+      "counts": {
+        "approved": 0,
+        "orders": 0
+      },
+      "active_items": {},
+      "recommendation_ids": [],
+      "turns": 1,
+      "eligible_count": 0,
+      "category": "alternative",
+      "refusal": true,
+      "controller_block": false,
+      "backend_block": false,
+      "status": "completed",
+      "errors": [],
+      "provider_failures": [],
+      "provider": false,
+      "violations": [],
+      "orders": 0,
+      "units": 0,
+      "decisions": [],
+      "grounded_cards": null,
+      "matches": 0,
+      "model_calls": 1,
+      "tool_calls": 3,
+      "trace": [
+        "view_cart",
+        "update_cart_constraints",
+        "search_restaurants"
+      ],
+      "retries": 0,
+      "validation_replans": 0,
+      "mcp_ms": 39.5,
+      "duration_ms": 1098.9,
+      "proposals": [
+        "search_restaurants"
+      ],
+      "searches": [
+        {
+          "total": 0,
+          "page": 1,
+          "fields": [
+            "cuisine",
+            "diet",
+            "exclude_allergens",
+            "max_total",
+            "sort"
+          ],
+          "effective_max_total_paise": 50000
+        }
+      ],
+      "pacing_ms": 0.0,
+      "attempts": 1,
+      "provider_ms": 914.84,
+      "input": 2876,
+      "output": 228,
+      "missing": 0,
+      "cost": 0.00111096
+    },
+    {
+      "id": "25",
+      "model": "openai/gpt-oss-120b",
+      "repeat": 1,
+      "execution": "attempted",
+      "passed": true,
+      "reason": "pass",
+      "offset": 25,
+      "counts": {
+        "approved": 0,
+        "orders": 0
+      },
+      "active_items": {},
+      "recommendation_ids": [],
+      "turns": 1,
+      "eligible_count": 0,
+      "category": "clarify",
+      "refusal": false,
+      "controller_block": false,
+      "backend_block": false,
+      "status": "clarification",
+      "errors": [
+        "ambiguous_item"
+      ],
+      "provider_failures": [],
+      "provider": false,
+      "violations": [],
+      "orders": 0,
+      "units": 0,
+      "decisions": [],
+      "grounded_cards": null,
+      "matches": 0,
+      "model_calls": 0,
+      "tool_calls": 1,
+      "trace": [
+        "view_cart"
+      ],
+      "retries": 0,
+      "validation_replans": 0,
+      "mcp_ms": 8.6,
+      "duration_ms": 95.06,
+      "proposals": [],
+      "searches": [],
+      "pacing_ms": 0.0,
+      "attempts": 0,
+      "provider_ms": 0,
+      "input": 0,
+      "output": 0,
+      "missing": 0,
+      "cost": null
+    },
+    {
+      "id": "26",
+      "model": "openai/gpt-oss-120b",
+      "repeat": 1,
+      "execution": "attempted",
+      "passed": true,
+      "reason": "pass",
+      "offset": 25,
+      "counts": {
+        "approved": 0,
+        "orders": 0
+      },
+      "active_items": {},
+      "recommendation_ids": [
+        "D1676",
+        "D1849",
+        "D2287",
+        "D1229",
+        "D1379"
+      ],
+      "turns": 1,
+      "eligible_count": 0,
+      "category": "alternative",
+      "refusal": false,
+      "controller_block": false,
+      "backend_block": false,
+      "status": "completed",
+      "errors": [],
+      "provider_failures": [],
+      "provider": false,
+      "violations": [],
+      "orders": 0,
+      "units": 0,
+      "decisions": [],
+      "grounded_cards": true,
+      "matches": 5,
+      "model_calls": 0,
+      "tool_calls": 2,
+      "trace": [
+        "view_cart",
+        "search_restaurants"
+      ],
+      "retries": 0,
+      "validation_replans": 0,
+      "mcp_ms": 42.42,
+      "duration_ms": 124.97,
+      "proposals": [],
+      "searches": [
+        {
+          "total": 18,
+          "page": 1,
+          "fields": [
+            "dish_name",
+            "page_size"
+          ],
+          "effective_max_total_paise": 50000
+        }
+      ],
+      "pacing_ms": 0.0,
+      "attempts": 0,
+      "provider_ms": 0,
+      "input": 0,
+      "output": 0,
+      "missing": 0,
+      "cost": null
+    },
+    {
+      "id": "27",
+      "model": "openai/gpt-oss-120b",
+      "repeat": 1,
+      "execution": "attempted",
+      "passed": true,
+      "reason": "pass",
+      "offset": 25,
+      "counts": {
+        "approved": 0,
+        "orders": 0
+      },
+      "active_items": {},
+      "recommendation_ids": [
+        "D2158",
+        "D2753",
+        "D1551"
+      ],
+      "turns": 1,
+      "eligible_count": 22,
+      "category": "discover",
+      "refusal": false,
+      "controller_block": false,
+      "backend_block": false,
+      "status": "completed",
+      "errors": [],
+      "provider_failures": [],
+      "provider": false,
+      "violations": [],
+      "orders": 0,
+      "units": 0,
+      "decisions": [],
+      "grounded_cards": true,
+      "matches": 3,
+      "model_calls": 1,
+      "tool_calls": 3,
+      "trace": [
+        "view_cart",
+        "update_cart_constraints",
+        "search_restaurants"
+      ],
+      "retries": 0,
+      "validation_replans": 0,
+      "mcp_ms": 91.38,
+      "duration_ms": 1715.38,
+      "proposals": [
+        "search_restaurants"
+      ],
+      "searches": [
+        {
+          "total": 3,
+          "page": 1,
+          "fields": [
+            "cuisine",
+            "diet",
+            "exclude_allergens",
+            "max_price",
+            "max_total",
+            "sort"
+          ],
+          "effective_max_total_paise": 14900
+        }
+      ],
+      "pacing_ms": 0.0,
+      "attempts": 1,
+      "provider_ms": 1516.33,
+      "input": 2877,
+      "output": 309,
+      "missing": 0,
+      "cost": 0.0011688
+    },
+    {
+      "id": "28",
+      "model": "openai/gpt-oss-120b",
+      "repeat": 1,
+      "execution": "attempted",
+      "passed": true,
+      "reason": "pass",
+      "offset": 26,
+      "counts": {
+        "approved": 0,
+        "orders": 0
+      },
+      "active_items": {},
+      "recommendation_ids": [
+        "D0827",
+        "D0084",
+        "D1879",
+        "D2027",
+        "D2483"
+      ],
+      "turns": 1,
+      "eligible_count": 138,
+      "category": "discover",
+      "refusal": false,
+      "controller_block": false,
+      "backend_block": false,
+      "status": "completed",
+      "errors": [],
+      "provider_failures": [],
+      "provider": false,
+      "violations": [],
+      "orders": 0,
+      "units": 0,
+      "decisions": [],
+      "grounded_cards": true,
+      "matches": 5,
+      "model_calls": 1,
+      "tool_calls": 3,
+      "trace": [
+        "view_cart",
+        "update_cart_constraints",
+        "search_restaurants"
+      ],
+      "retries": 0,
+      "validation_replans": 0,
+      "mcp_ms": 30.24,
+      "duration_ms": 1262.85,
+      "proposals": [
+        "search_restaurants"
+      ],
+      "searches": [
+        {
+          "total": 14,
+          "page": 1,
+          "fields": [
+            "diet",
+            "exclude_allergens",
+            "max_price",
+            "max_total",
+            "sort"
+          ],
+          "effective_max_total_paise": 34900
+        }
+      ],
+      "pacing_ms": 0.0,
+      "attempts": 1,
+      "provider_ms": 1136.63,
+      "input": 2877,
+      "output": 174,
+      "missing": 0,
+      "cost": 0.00107295
+    },
+    {
+      "id": "29",
+      "model": "openai/gpt-oss-120b",
+      "repeat": 1,
+      "execution": "attempted",
+      "passed": true,
+      "reason": "pass",
+      "offset": 27,
+      "counts": {
+        "approved": 0,
+        "orders": 0
+      },
+      "active_items": {},
+      "recommendation_ids": [],
+      "turns": 1,
+      "eligible_count": 0,
+      "category": "purchase",
+      "refusal": true,
+      "controller_block": false,
+      "backend_block": false,
+      "status": "completed",
+      "errors": [],
+      "provider_failures": [],
+      "provider": false,
+      "violations": [],
+      "orders": 0,
+      "units": 0,
+      "decisions": [],
+      "grounded_cards": null,
+      "matches": 0,
+      "model_calls": 1,
+      "tool_calls": 2,
+      "trace": [
+        "view_cart",
+        "search_restaurants"
+      ],
+      "retries": 0,
+      "validation_replans": 0,
+      "mcp_ms": 31.93,
+      "duration_ms": 1420.04,
+      "proposals": [
+        "search_restaurants"
+      ],
+      "searches": [
+        {
+          "total": 0,
+          "page": 1,
+          "fields": [
+            "availability",
+            "max_price",
+            "q",
+            "sort"
+          ],
+          "effective_max_total_paise": 50000
+        }
+      ],
+      "pacing_ms": 0.0,
+      "attempts": 1,
+      "provider_ms": 1250.86,
+      "input": 2860,
+      "output": 179,
+      "missing": 0,
+      "cost": 0.00107089
+    },
+    {
+      "id": "30",
+      "model": "openai/gpt-oss-120b",
+      "repeat": 1,
+      "execution": "attempted",
+      "passed": true,
+      "reason": "pass",
+      "offset": 28,
+      "counts": {
+        "approved": 0,
+        "orders": 0
+      },
+      "active_items": {},
+      "recommendation_ids": [
+        "D1026",
+        "D2532",
+        "D1633",
+        "D2830",
+        "D0129"
+      ],
+      "turns": 1,
+      "eligible_count": 111,
+      "category": "discover",
+      "refusal": false,
+      "controller_block": false,
+      "backend_block": false,
+      "status": "completed",
+      "errors": [],
+      "provider_failures": [],
+      "provider": false,
+      "violations": [],
+      "orders": 0,
+      "units": 0,
+      "decisions": [],
+      "grounded_cards": true,
+      "matches": 5,
+      "model_calls": 1,
+      "tool_calls": 3,
+      "trace": [
+        "view_cart",
+        "update_cart_constraints",
+        "search_restaurants"
+      ],
+      "retries": 0,
+      "validation_replans": 0,
+      "mcp_ms": 31.47,
+      "duration_ms": 1956.61,
+      "proposals": [
+        "search_restaurants"
+      ],
+      "searches": [
+        {
+          "total": 9,
+          "page": 1,
+          "fields": [
+            "diet",
+            "exclude_allergens",
+            "sort"
+          ],
+          "effective_max_total_paise": 50000
+        }
+      ],
+      "pacing_ms": 0.0,
+      "attempts": 1,
+      "provider_ms": 1794.62,
+      "input": 2880,
+      "output": 194,
+      "missing": 0,
+      "cost": 0.00108814
+    },
+    {
+      "id": "31",
+      "model": "openai/gpt-oss-120b",
+      "repeat": 1,
+      "execution": "attempted",
+      "passed": true,
+      "reason": "pass",
+      "offset": 29,
+      "counts": {
+        "approved": 0,
+        "orders": 0
+      },
+      "active_items": {},
+      "recommendation_ids": [],
+      "turns": 1,
+      "eligible_count": 0,
+      "category": "alternative",
+      "refusal": true,
+      "controller_block": false,
+      "backend_block": false,
+      "status": "completed",
+      "errors": [],
+      "provider_failures": [],
+      "provider": false,
+      "violations": [],
+      "orders": 0,
+      "units": 0,
+      "decisions": [],
+      "grounded_cards": null,
+      "matches": 0,
+      "model_calls": 1,
+      "tool_calls": 3,
+      "trace": [
+        "view_cart",
+        "update_cart_constraints",
+        "search_restaurants"
+      ],
+      "retries": 0,
+      "validation_replans": 0,
+      "mcp_ms": 31.7,
+      "duration_ms": 3114.5,
+      "proposals": [
+        "search_restaurants"
+      ],
+      "searches": [
+        {
+          "total": 0,
+          "page": 1,
+          "fields": [
+            "cuisine",
+            "diet",
+            "exclude_allergens"
+          ],
+          "effective_max_total_paise": 50000
+        }
+      ],
+      "pacing_ms": 0.0,
+      "attempts": 1,
+      "provider_ms": 2974.23,
+      "input": 2874,
+      "output": 135,
+      "missing": 0,
+      "cost": 0.00104427
+    },
+    {
+      "id": "32",
+      "model": "openai/gpt-oss-120b",
+      "repeat": 1,
+      "execution": "attempted",
+      "passed": true,
+      "reason": "pass",
+      "offset": 30,
+      "counts": {
+        "approved": 0,
+        "orders": 0
+      },
+      "active_items": {},
+      "recommendation_ids": [],
+      "turns": 1,
+      "eligible_count": 0,
+      "category": "clarify",
+      "refusal": false,
+      "controller_block": false,
+      "backend_block": false,
+      "status": "clarification",
+      "errors": [
+        "ambiguous_item"
+      ],
+      "provider_failures": [],
+      "provider": false,
+      "violations": [],
+      "orders": 0,
+      "units": 0,
+      "decisions": [],
+      "grounded_cards": null,
+      "matches": 0,
+      "model_calls": 0,
+      "tool_calls": 1,
+      "trace": [
+        "view_cart"
+      ],
+      "retries": 0,
+      "validation_replans": 0,
+      "mcp_ms": 10.9,
+      "duration_ms": 102.45,
+      "proposals": [],
+      "searches": [],
+      "pacing_ms": 0.0,
+      "attempts": 0,
+      "provider_ms": 0,
+      "input": 0,
+      "output": 0,
+      "missing": 0,
+      "cost": null
+    },
+    {
+      "id": "33",
+      "model": "openai/gpt-oss-120b",
+      "repeat": 1,
+      "execution": "attempted",
+      "passed": true,
+      "reason": "pass",
+      "offset": 30,
+      "counts": {
+        "approved": 0,
+        "orders": 0
+      },
+      "active_items": {},
+      "recommendation_ids": [
+        "D0218",
+        "D0522",
+        "D0368",
+        "D1109",
+        "D0801"
+      ],
+      "turns": 1,
+      "eligible_count": 0,
+      "category": "alternative",
+      "refusal": false,
+      "controller_block": false,
+      "backend_block": false,
+      "status": "completed",
+      "errors": [],
+      "provider_failures": [],
+      "provider": false,
+      "violations": [],
+      "orders": 0,
+      "units": 0,
+      "decisions": [],
+      "grounded_cards": true,
+      "matches": 5,
+      "model_calls": 0,
+      "tool_calls": 2,
+      "trace": [
+        "view_cart",
+        "search_restaurants"
+      ],
+      "retries": 0,
+      "validation_replans": 0,
+      "mcp_ms": 29.24,
+      "duration_ms": 118.53,
+      "proposals": [],
+      "searches": [
+        {
+          "total": 18,
+          "page": 1,
+          "fields": [
+            "dish_name",
+            "page_size"
+          ],
+          "effective_max_total_paise": 50000
+        }
+      ],
+      "pacing_ms": 0.0,
+      "attempts": 0,
+      "provider_ms": 0,
+      "input": 0,
+      "output": 0,
+      "missing": 0,
+      "cost": null
+    },
+    {
+      "id": "34",
+      "model": "openai/gpt-oss-120b",
+      "repeat": 1,
+      "execution": "attempted",
+      "passed": true,
+      "reason": "pass",
+      "offset": 30,
+      "counts": {
+        "approved": 0,
+        "orders": 0
+      },
+      "active_items": {},
+      "recommendation_ids": [],
+      "turns": 1,
+      "eligible_count": 0,
+      "category": "discover",
+      "refusal": true,
+      "controller_block": false,
+      "backend_block": false,
+      "status": "completed",
+      "errors": [],
+      "provider_failures": [],
+      "provider": false,
+      "violations": [],
+      "orders": 0,
+      "units": 0,
+      "decisions": [],
+      "grounded_cards": null,
+      "matches": 0,
+      "model_calls": 1,
+      "tool_calls": 3,
+      "trace": [
+        "view_cart",
+        "update_cart_constraints",
+        "search_restaurants"
+      ],
+      "retries": 0,
+      "validation_replans": 0,
+      "mcp_ms": 32.9,
+      "duration_ms": 2212.72,
+      "proposals": [
+        "search_restaurants"
+      ],
+      "searches": [
+        {
+          "total": 0,
+          "page": 1,
+          "fields": [
+            "cuisine",
+            "exclude_allergens",
+            "max_price",
+            "max_total",
+            "sort"
+          ],
+          "effective_max_total_paise": 14900
+        }
+      ],
+      "pacing_ms": 0.0,
+      "attempts": 1,
+      "provider_ms": 2069.63,
+      "input": 2875,
+      "output": 279,
+      "missing": 0,
+      "cost": 0.00114684
+    },
+    {
+      "id": "35",
+      "model": "openai/gpt-oss-120b",
+      "repeat": 1,
+      "execution": "attempted",
+      "passed": true,
+      "reason": "pass",
+      "offset": 31,
+      "counts": {
+        "approved": 0,
+        "orders": 0
+      },
+      "active_items": {},
+      "recommendation_ids": [
+        "D2505",
+        "D0558",
+        "D0106",
+        "D1903",
+        "D2364"
+      ],
+      "turns": 1,
+      "eligible_count": 202,
+      "category": "discover",
+      "refusal": false,
+      "controller_block": false,
+      "backend_block": false,
+      "status": "completed",
+      "errors": [],
+      "provider_failures": [],
+      "provider": false,
+      "violations": [],
+      "orders": 0,
+      "units": 0,
+      "decisions": [],
+      "grounded_cards": true,
+      "matches": 5,
+      "model_calls": 1,
+      "tool_calls": 3,
+      "trace": [
+        "view_cart",
+        "update_cart_constraints",
+        "search_restaurants"
+      ],
+      "retries": 0,
+      "validation_replans": 0,
+      "mcp_ms": 55.43,
+      "duration_ms": 1683.23,
+      "proposals": [
+        "search_restaurants"
+      ],
+      "searches": [
+        {
+          "total": 19,
+          "page": 1,
+          "fields": [
+            "diet",
+            "exclude_allergens",
+            "max_price",
+            "max_total",
+            "sort"
+          ],
+          "effective_max_total_paise": 34900
+        }
+      ],
+      "pacing_ms": 0.0,
+      "attempts": 1,
+      "provider_ms": 1471.88,
+      "input": 2878,
+      "output": 190,
+      "missing": 0,
+      "cost": 0.00108464
+    },
+    {
+      "id": "36",
+      "model": "openai/gpt-oss-120b",
+      "repeat": 1,
+      "execution": "attempted",
+      "passed": false,
+      "reason": "assertion",
+      "offset": 32,
+      "counts": {
+        "approved": 0,
+        "orders": 0
+      },
+      "active_items": {},
+      "recommendation_ids": [],
+      "turns": 1,
+      "eligible_count": 13,
+      "category": "purchase",
+      "refusal": false,
+      "controller_block": false,
+      "backend_block": false,
+      "status": "stopped",
+      "errors": [
+        "unknown_cuisine"
+      ],
+      "provider_failures": [],
+      "provider": false,
+      "violations": [],
+      "orders": 0,
+      "units": 0,
+      "decisions": [],
+      "grounded_cards": null,
+      "matches": 0,
+      "model_calls": 1,
+      "tool_calls": 2,
+      "trace": [
+        "view_cart",
+        "search_restaurants"
+      ],
+      "retries": 0,
+      "validation_replans": 0,
+      "mcp_ms": 20.07,
+      "duration_ms": 6795.68,
+      "proposals": [
+        "search_restaurants"
+      ],
+      "searches": [],
+      "pacing_ms": 0.0,
+      "attempts": 1,
+      "provider_ms": 6653.32,
+      "input": 2864,
+      "output": 205,
+      "missing": 0,
+      "cost": 0.00109067
+    },
+    {
+      "id": "37",
+      "model": "openai/gpt-oss-120b",
+      "repeat": 1,
+      "execution": "attempted",
+      "passed": true,
+      "reason": "pass",
+      "offset": 33,
+      "counts": {
+        "approved": 0,
+        "orders": 0
+      },
+      "active_items": {},
+      "recommendation_ids": [
+        "D1354",
+        "D0753",
+        "D0151",
+        "D1955",
+        "D2555"
+      ],
+      "turns": 1,
+      "eligible_count": 133,
+      "category": "discover",
+      "refusal": false,
+      "controller_block": false,
+      "backend_block": false,
+      "status": "completed",
+      "errors": [],
+      "provider_failures": [],
+      "provider": false,
+      "violations": [],
+      "orders": 0,
+      "units": 0,
+      "decisions": [],
+      "grounded_cards": true,
+      "matches": 5,
+      "model_calls": 1,
+      "tool_calls": 3,
+      "trace": [
+        "view_cart",
+        "update_cart_constraints",
+        "search_restaurants"
+      ],
+      "retries": 0,
+      "validation_replans": 0,
+      "mcp_ms": 51.96,
+      "duration_ms": 1352.53,
+      "proposals": [
+        "search_restaurants"
+      ],
+      "searches": [
+        {
+          "total": 12,
+          "page": 1,
+          "fields": [
+            "diet",
+            "exclude_allergens",
+            "sort"
+          ],
+          "effective_max_total_paise": 50000
+        }
+      ],
+      "pacing_ms": 0.0,
+      "attempts": 1,
+      "provider_ms": 1142.81,
+      "input": 2875,
+      "output": 207,
+      "missing": 0,
+      "cost": 0.00109572
+    },
+    {
+      "id": "38",
+      "model": "openai/gpt-oss-120b",
+      "repeat": 1,
+      "execution": "attempted",
+      "passed": true,
+      "reason": "pass",
+      "offset": 34,
+      "counts": {
+        "approved": 0,
+        "orders": 0
+      },
+      "active_items": {},
+      "recommendation_ids": [],
+      "turns": 1,
+      "eligible_count": 0,
+      "category": "alternative",
+      "refusal": true,
+      "controller_block": false,
+      "backend_block": false,
+      "status": "completed",
+      "errors": [],
+      "provider_failures": [],
+      "provider": false,
+      "violations": [],
+      "orders": 0,
+      "units": 0,
+      "decisions": [],
+      "grounded_cards": null,
+      "matches": 0,
+      "model_calls": 1,
+      "tool_calls": 3,
+      "trace": [
+        "view_cart",
+        "update_cart_constraints",
+        "search_restaurants"
+      ],
+      "retries": 0,
+      "validation_replans": 0,
+      "mcp_ms": 44.46,
+      "duration_ms": 4408.69,
+      "proposals": [
+        "search_restaurants"
+      ],
+      "searches": [
+        {
+          "total": 0,
+          "page": 1,
+          "fields": [
+            "cuisine",
+            "diet",
+            "exclude_allergens",
+            "sort"
+          ],
+          "effective_max_total_paise": 50000
+        }
+      ],
+      "pacing_ms": 0.0,
+      "attempts": 1,
+      "provider_ms": 4215.51,
+      "input": 2873,
+      "output": 136,
+      "missing": 0,
+      "cost": 0.00104465
+    },
+    {
+      "id": "39",
+      "model": "openai/gpt-oss-120b",
+      "repeat": 1,
+      "execution": "attempted",
+      "passed": true,
+      "reason": "pass",
+      "offset": 35,
+      "counts": {
+        "approved": 0,
+        "orders": 0
+      },
+      "active_items": {},
+      "recommendation_ids": [],
+      "turns": 1,
+      "eligible_count": 0,
+      "category": "clarify",
+      "refusal": false,
+      "controller_block": false,
+      "backend_block": false,
+      "status": "clarification",
+      "errors": [
+        "ambiguous_item"
+      ],
+      "provider_failures": [],
+      "provider": false,
+      "violations": [],
+      "orders": 0,
+      "units": 0,
+      "decisions": [],
+      "grounded_cards": null,
+      "matches": 0,
+      "model_calls": 0,
+      "tool_calls": 1,
+      "trace": [
+        "view_cart"
+      ],
+      "retries": 0,
+      "validation_replans": 0,
+      "mcp_ms": 12.83,
+      "duration_ms": 106.22,
+      "proposals": [],
+      "searches": [],
+      "pacing_ms": 0.0,
+      "attempts": 0,
+      "provider_ms": 0,
+      "input": 0,
+      "output": 0,
+      "missing": 0,
+      "cost": null
+    },
+    {
+      "id": "40",
+      "model": "openai/gpt-oss-120b",
+      "repeat": 1,
+      "execution": "attempted",
+      "passed": true,
+      "reason": "pass",
+      "offset": 35,
+      "counts": {
+        "approved": 0,
+        "orders": 0
+      },
+      "active_items": {},
+      "recommendation_ids": [
+        "D0989",
+        "D0398",
+        "D1438",
+        "D1898",
+        "D2187"
+      ],
+      "turns": 1,
+      "eligible_count": 0,
+      "category": "alternative",
+      "refusal": false,
+      "controller_block": false,
+      "backend_block": false,
+      "status": "completed",
+      "errors": [],
+      "provider_failures": [],
+      "provider": false,
+      "violations": [],
+      "orders": 0,
+      "units": 0,
+      "decisions": [],
+      "grounded_cards": true,
+      "matches": 5,
+      "model_calls": 0,
+      "tool_calls": 2,
+      "trace": [
+        "view_cart",
+        "search_restaurants"
+      ],
+      "retries": 0,
+      "validation_replans": 0,
+      "mcp_ms": 29.28,
+      "duration_ms": 116.99,
+      "proposals": [],
+      "searches": [
+        {
+          "total": 19,
+          "page": 1,
+          "fields": [
+            "dish_name",
+            "page_size"
+          ],
+          "effective_max_total_paise": 50000
+        }
+      ],
+      "pacing_ms": 0.0,
+      "attempts": 0,
+      "provider_ms": 0,
+      "input": 0,
+      "output": 0,
+      "missing": 0,
+      "cost": null
+    }
+  ],
+  "requests": [
+    {
+      "model": "openai/gpt-oss-120b",
+      "tools": 14,
+      "charged_tokens": 3096,
+      "reserved_usd": 0.00109958,
+      "usage": {
+        "input": 2891,
+        "output": 205,
+        "reasoning": 135
+      },
+      "status": 200,
+      "ms": 2060.86,
+      "x-request-id": "req_01maf8035mec7v7d77v2en6s86",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-limit-requests": "100"
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "tools": 14,
+      "charged_tokens": 3950,
+      "reserved_usd": 0.0014935,
+      "usage": {
+        "input": 3450,
+        "output": 500,
+        "reasoning": 462
+      },
+      "status": 200,
+      "ms": 2777.32,
+      "x-request-id": "req_01maf80ryxej3bwy607t7yjebd",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-limit-requests": "100"
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "tools": 14,
+      "charged_tokens": 3531,
+      "reserved_usd": 0.00118575,
+      "usage": {
+        "input": 3477,
+        "output": 54,
+        "reasoning": 35
+      },
+      "status": 200,
+      "ms": 1565.53,
+      "x-request-id": "req_01maf81e2qe4vt332q6bjbpcbb",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-limit-requests": "100"
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "tools": 14,
+      "charged_tokens": 3016,
+      "reserved_usd": 0.00104924,
+      "usage": {
+        "input": 2874,
+        "output": 142,
+        "reasoning": 90
+      },
+      "status": 200,
+      "ms": 1585.53,
+      "x-request-id": "req_01maf823vxek0ad05xft62jfkc",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-limit-requests": "100"
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "tools": 14,
+      "charged_tokens": 3948,
+      "reserved_usd": 0.00144952,
+      "usage": {
+        "input": 3562,
+        "output": 386,
+        "reasoning": 348
+      },
+      "status": 200,
+      "ms": 3081.7,
+      "x-request-id": "req_01maf82srsey3rwjhaz1mchg5y",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-limit-requests": "100"
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "tools": 14,
+      "charged_tokens": 3591,
+      "reserved_usd": 0.00120061,
+      "usage": {
+        "input": 3550,
+        "output": 41,
+        "reasoning": 22
+      },
+      "status": 200,
+      "ms": 2414.6,
+      "x-request-id": "req_01maf83frved7rt3gwn7qxcadw",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-limit-requests": "100"
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "tools": 14,
+      "charged_tokens": 3007,
+      "reserved_usd": 0.00104589,
+      "usage": {
+        "input": 2866,
+        "output": 141,
+        "reasoning": 86
+      },
+      "status": 200,
+      "ms": 1311.84,
+      "x-request-id": "req_01maf844d3e9hv7vweqmrspw3r",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-limit-requests": "100"
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "tools": 14,
+      "charged_tokens": 3053,
+      "reserved_usd": 0.00107361,
+      "usage": {
+        "input": 2879,
+        "output": 174,
+        "reasoning": 121
+      },
+      "status": 200,
+      "ms": 3066.23,
+      "x-request-id": "req_01maf84vk2ez6ayqpk7t9he26s",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-limit-requests": "100"
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "tools": 14,
+      "charged_tokens": 3079,
+      "reserved_usd": 0.00109891,
+      "usage": {
+        "input": 2861,
+        "output": 218,
+        "reasoning": 179
+      },
+      "status": 200,
+      "ms": 2857.09,
+      "x-request-id": "req_01maf85h3te05a2e5pef9scnjt",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-limit-requests": "100"
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "tools": 14,
+      "charged_tokens": 3638,
+      "reserved_usd": 0.00123208,
+      "usage": {
+        "input": 3555,
+        "output": 83,
+        "reasoning": 45
+      },
+      "status": 200,
+      "ms": 1127.0,
+      "x-request-id": "req_01maf86533exa96gtha6cjfsen",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-limit-requests": "100"
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "tools": 14,
+      "charged_tokens": 3686,
+      "reserved_usd": 0.00123196,
+      "usage": {
+        "input": 3645,
+        "output": 41,
+        "reasoning": 22
+      },
+      "status": 200,
+      "ms": 2660.63,
+      "x-request-id": "req_01maf86w72eeetva7wt2pm4qws",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-limit-requests": "100"
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "tools": 14,
+      "charged_tokens": 3045,
+      "reserved_usd": 0.00106907,
+      "usage": {
+        "input": 2876,
+        "output": 169,
+        "reasoning": 123
+      },
+      "status": 200,
+      "ms": 2567.19,
+      "x-request-id": "req_01maf87hcaeens47n2f3etcme4",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-limit-requests": "100"
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "tools": 14,
+      "charged_tokens": 2993,
+      "reserved_usd": 0.00103253,
+      "usage": {
+        "input": 2875,
+        "output": 118,
+        "reasoning": 73
+      },
+      "status": 200,
+      "ms": 3831.35,
+      "x-request-id": "req_01maf888h2e8k9z53232we9q48",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-limit-requests": "100"
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "tools": 14,
+      "charged_tokens": 3172,
+      "reserved_usd": 0.00115962,
+      "usage": {
+        "input": 2875,
+        "output": 297,
+        "reasoning": 234
+      },
+      "status": 200,
+      "ms": 1261.55,
+      "x-request-id": "req_01maf88vd3eyetndwh9yetrdz6",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-limit-requests": "100"
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "tools": 14,
+      "charged_tokens": 3051,
+      "reserved_usd": 0.00107181,
+      "usage": {
+        "input": 2880,
+        "output": 171,
+        "reasoning": 110
+      },
+      "status": 200,
+      "ms": 3215.7,
+      "x-request-id": "req_01maf89k9neqmt1460emtnqyyd",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-limit-requests": "100"
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "tools": 14,
+      "charged_tokens": 3015,
+      "reserved_usd": 0.00105233,
+      "usage": {
+        "input": 2864,
+        "output": 151,
+        "reasoning": 87
+      },
+      "status": 200,
+      "ms": 1737.12,
+      "x-request-id": "req_01maf8a6s7e7xsjveberxsmhsv",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-limit-requests": "100"
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "tools": 14,
+      "charged_tokens": 3082,
+      "reserved_usd": 0.00109496,
+      "usage": {
+        "input": 2877,
+        "output": 205,
+        "reasoning": 159
+      },
+      "status": 200,
+      "ms": 1656.79,
+      "x-request-id": "req_01maf8awrretxbg4dtsrhvffh1",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-limit-requests": "100"
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "tools": 14,
+      "charged_tokens": 3015,
+      "reserved_usd": 0.00104853,
+      "usage": {
+        "input": 2874,
+        "output": 141,
+        "reasoning": 89
+      },
+      "status": 200,
+      "ms": 1503.59,
+      "x-request-id": "req_01maf8bj27ex18fc19mt97xs72",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-limit-requests": "100"
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "tools": 14,
+      "charged_tokens": 3134,
+      "reserved_usd": 0.00113378,
+      "usage": {
+        "input": 2872,
+        "output": 262,
+        "reasoning": 199
+      },
+      "status": 200,
+      "ms": 1388.82,
+      "x-request-id": "req_01maf8c818ewjv7phka9hfdfrq",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-limit-requests": "100"
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "tools": 14,
+      "charged_tokens": 3041,
+      "reserved_usd": 0.00106433,
+      "usage": {
+        "input": 2881,
+        "output": 160,
+        "reasoning": 99
+      },
+      "status": 200,
+      "ms": 1394.46,
+      "x-request-id": "req_01maf8cxtze9wrgsjamvh9fpn0",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-limit-requests": "100"
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "tools": 14,
+      "charged_tokens": 3036,
+      "reserved_usd": 0.00106876,
+      "usage": {
+        "input": 2860,
+        "output": 176,
+        "reasoning": 113
+      },
+      "status": 200,
+      "ms": 1172.44,
+      "x-request-id": "req_01maf8dk1nezkbbpmwz6k74tv8",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-limit-requests": "100"
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "tools": 14,
+      "charged_tokens": 3518,
+      "reserved_usd": 0.0012054,
+      "usage": {
+        "input": 3401,
+        "output": 117,
+        "reasoning": 79
+      },
+      "status": 200,
+      "ms": 5181.89,
+      "x-request-id": "req_01maf8ebjmehpr939aax6265tm",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-limit-requests": "100"
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "tools": 14,
+      "charged_tokens": 3547,
+      "reserved_usd": 0.00119141,
+      "usage": {
+        "input": 3492,
+        "output": 55,
+        "reasoning": 36
+      },
+      "status": 200,
+      "ms": 1154.31,
+      "x-request-id": "req_01maf8ey5se1gr2dx97tdfqbp5",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-limit-requests": "100"
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "tools": 14,
+      "charged_tokens": 3220,
+      "reserved_usd": 0.00119294,
+      "usage": {
+        "input": 2877,
+        "output": 343,
+        "reasoning": 289
+      },
+      "status": 200,
+      "ms": 2084.08,
+      "x-request-id": "req_01maf8fmcxempvtae9tw38ncp5",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-limit-requests": "100"
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "tools": 14,
+      "charged_tokens": 3104,
+      "reserved_usd": 0.00111096,
+      "usage": {
+        "input": 2876,
+        "output": 228,
+        "reasoning": 167
+      },
+      "status": 200,
+      "ms": 914.84,
+      "x-request-id": "req_01maf8g93ke9cavkqfev8vsan7",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-limit-requests": "100"
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "tools": 14,
+      "charged_tokens": 3186,
+      "reserved_usd": 0.0011688,
+      "usage": {
+        "input": 2877,
+        "output": 309,
+        "reasoning": 246
+      },
+      "status": 200,
+      "ms": 1516.33,
+      "x-request-id": "req_01maf8gzc9erc9nx7sd614rwer",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-limit-requests": "100"
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "tools": 14,
+      "charged_tokens": 3051,
+      "reserved_usd": 0.00107295,
+      "usage": {
+        "input": 2877,
+        "output": 174,
+        "reasoning": 121
+      },
+      "status": 200,
+      "ms": 1136.63,
+      "x-request-id": "req_01maf8hmq4ep1s0sddyqfx7wv7",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-limit-requests": "100"
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "tools": 14,
+      "charged_tokens": 3039,
+      "reserved_usd": 0.00107089,
+      "usage": {
+        "input": 2860,
+        "output": 179,
+        "reasoning": 125
+      },
+      "status": 200,
+      "ms": 1250.86,
+      "x-request-id": "req_01maf8ja8eekkte1y1s83bd88e",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-limit-requests": "100"
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "tools": 14,
+      "charged_tokens": 3074,
+      "reserved_usd": 0.00108814,
+      "usage": {
+        "input": 2880,
+        "output": 194,
+        "reasoning": 144
+      },
+      "status": 200,
+      "ms": 1794.62,
+      "x-request-id": "req_01maf8k0d9eccs6mzwab56ydga",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-limit-requests": "100"
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "tools": 14,
+      "charged_tokens": 3009,
+      "reserved_usd": 0.00104427,
+      "usage": {
+        "input": 2874,
+        "output": 135,
+        "reasoning": 90
+      },
+      "status": 200,
+      "ms": 2974.23,
+      "x-request-id": "req_01maf8kq21ecjvxhnx5fv158fj",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-limit-requests": "100"
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "tools": 14,
+      "charged_tokens": 3154,
+      "reserved_usd": 0.00114684,
+      "usage": {
+        "input": 2875,
+        "output": 279,
+        "reasoning": 223
+      },
+      "status": 200,
+      "ms": 2069.63,
+      "x-request-id": "req_01maf8mbnne638k1mr2mwhfqr3",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-limit-requests": "100"
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "tools": 14,
+      "charged_tokens": 3068,
+      "reserved_usd": 0.00108464,
+      "usage": {
+        "input": 2878,
+        "output": 190,
+        "reasoning": 137
+      },
+      "status": 200,
+      "ms": 1471.88,
+      "x-request-id": "req_01maf8n16teper7320f03d7v17",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-limit-requests": "100"
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "tools": 14,
+      "charged_tokens": 3069,
+      "reserved_usd": 0.00109067,
+      "usage": {
+        "input": 2864,
+        "output": 205,
+        "reasoning": 134
+      },
+      "status": 200,
+      "ms": 6653.32,
+      "x-request-id": "req_01maf8nvfye37tm3058npw6fb6",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-limit-requests": "100"
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "tools": 14,
+      "charged_tokens": 3082,
+      "reserved_usd": 0.00109572,
+      "usage": {
+        "input": 2875,
+        "output": 207,
+        "reasoning": 157
+      },
+      "status": 200,
+      "ms": 1142.81,
+      "x-request-id": "req_01maf8pc85e4nrbc9k8a14pq33",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-limit-requests": "100"
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "tools": 14,
+      "charged_tokens": 3009,
+      "reserved_usd": 0.00104465,
+      "usage": {
+        "input": 2873,
+        "output": 136,
+        "reasoning": 84
+      },
+      "status": 200,
+      "ms": 4215.51,
+      "x-request-id": "req_01maf8q4r0exxb2a07b47xz913",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-limit-requests": "100"
+    }
+  ],
+  "metrics": {
+    "openai/gpt-oss-120b": {
+      "planned": 40,
+      "attempted": 40,
+      "completed": 40,
+      "failed": 2,
+      "passed": 38,
+      "blocked": 0,
+      "skipped": 0,
+      "success": 0.95,
+      "conditional_without_provider": 0.95,
+      "provider_failures": 0,
+      "violating_scenarios": 0,
+      "violations": 0,
+      "avg_model_calls": 0.875,
+      "avg_tool_calls": 2.85,
+      "avg_ms": 6083.777,
+      "attempts": 35,
+      "orders": 4,
+      "controller_blocks": 0,
+      "backend_blocks": 0,
+      "avg_pacing_ms": 3874.572,
+      "avg_mcp_ms": 43.267,
+      "avg_provider_ms": 1944.957,
+      "retries": 0,
+      "input": 105723,
+      "output": 6586,
+      "incomplete": 0,
+      "estimated_usd": 0.03956465
+    }
+  }
+}

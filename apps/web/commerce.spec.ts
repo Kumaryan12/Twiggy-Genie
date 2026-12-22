@@ -425,7 +425,7 @@ test("developer guide includes all tools and resists framing", async ({
   const response = await page.goto("/developers");
   expect(response?.headers()["x-frame-options"]).toBe("DENY");
   await expect(page.getByText(/Eight required tools/)).toBeVisible();
-  await expect(page.getByText(/Seven supporting tools/)).toBeVisible();
+  await expect(page.getByText(/Eight supporting tools/)).toBeVisible();
   await expect(page.locator("pre").first()).toContainText("/mcp");
   await scan(page);
 });

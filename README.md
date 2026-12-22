@@ -10,6 +10,8 @@ Both models passed 8/8 screening cases. The selected model passed 5/6 independen
 
 ## Phase 13 preference intelligence
 
+The official evaluation improved from **31/40 to 38/40 (95%)** on GPT-OSS 120B, with zero observed committed safety violations. The remaining failures were the ₹400 budget contradiction and a search with an unknown cuisine. [Official comparison](docs/EVALUATION_RESULTS.md#phase-13-official-rerun).
+
 Opt in from Settings to rank eligible dishes using delivered purchase history. Genie and Explore can show grounded recommendation reasons. Use **Reorder last delivered meal** in Genie to copy a compatible meal into an empty basket, then review and approve its current price. [Preference architecture](docs/PREFERENCE_ARCHITECTURE.md) · [Measured recommendation checks](docs/PERSONALIZATION_EVALUATION.md).
 
 ## Phase 11 local quick start
@@ -74,7 +76,7 @@ PYTHONPATH=backend backend/.venv/bin/python -m scripts.run_mcp_audit --smoke --i
 
 **Above ₹2,000** provision a separate identity with budget 5000. Use quantity 6 of D0001 (₹2,058). After the first approved submission, `additional_confirmation_required` means no order exists. Display the summary again, await a second independent decision and submit the returned child through `place_order` with a new key before the original expiry. The backend verifies the sequence. Genie enforces its own separate approval workflow. Other MCP hosts must mediate user decisions independently.
 
-**Supporting tools** are `get_dish`, `update_cart_item`, `remove_cart_item`, `swap_cart_item`, `clear_cart`, `update_cart_constraints` and `list_orders`. The [tool reference](docs/MCP_TOOL_REFERENCE.md) covers bounds, retry effects and errors.
+**Supporting tools** are `get_dish`, `update_cart_item`, `remove_cart_item`, `swap_cart_item`, `clear_cart`, `update_cart_constraints`  `list_orders` and `reorder_last`. The [tool reference](docs/MCP_TOOL_REFERENCE.md) covers bounds, retry effects and errors.
 
 Use 5× for interactive evaluation, or 1× for longer decisions. At the 60× demo default, ten minutes of prep allows just 2.5 seconds to cancel. Existing schedules remain fixed. This is a simulation without real payments, allergy guarantees or production hosting. Public GitHub visibility, public HTTPS and remote CI verification are outstanding.
 
