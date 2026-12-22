@@ -57,6 +57,11 @@ class RequestLimits:
             )
             if (
                 not is_filter
+                and not (
+                    request.method == "GET"
+                    and path.endswith("/events")
+                    and set(params) == {"after"}
+                )
                 and not (path == "/api/orders" and request.method == "GET")
                 and not (path.startswith("/api/cart") and request.method == "DELETE")
             ):

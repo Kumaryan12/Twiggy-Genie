@@ -11,8 +11,9 @@ from anyio import to_thread
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import Field, field_validator
 
+from . import streams
 from .db import settings
-from .genie import approval, client, store
+from .genie import approval, client, model, store
 from .genie.graph import Agent
 from .genie.model import SECRET
 from .genie.policy import guidance
@@ -89,6 +90,60 @@ async def message(request: Request, uid: Owner, cid: UUID, body: Message):
     work = await to_thread.run_sync(store.start, uid, cid, body)
     if "reply" in work:
         return work["reply"]
+    return await execute(request.headers["authorization"], uid, cid, body, work)
+
+
+tasks = set()
+claiming = 0
+
+
+async def shutdown():
+    current = list(tasks)
+    for task in current:
+        task.cancel()
+    await asyncio.gather(*current, return_exceptions=True)
+
+
+def done(task):
+    tasks.discard(task)
+    if not task.cancelled() and task.exception():
+        logger.error("Background turn interrupted")
+
+
+@router.post("/{cid}/turns", status_code=202)
+async def create_turn(request: Request, uid: Owner, cid: UUID, body: Message):
+    global claiming
+    full = len(tasks) + claiming >= 8
+    claiming += 1
+    try:
+        work = await to_thread.run_sync(store.start, uid, cid, body, True, full)
+    finally:
+        claiming -= 1
+    if "existing" in work:
+        return {"turn_id": work["existing"], "state": work["state"]}
+    task = asyncio.create_task(
+        execute(request.headers["authorization"], uid, cid, body, work)
+    )
+    tasks.add(task)
+    task.add_done_callback(done)
+    return {"turn_id": work["turn"], "state": "running"}
+
+
+@router.get("/{cid}/turns/{tid}")
+def status(uid: Owner, cid: UUID, tid: UUID):
+    state, events = streams.read(uid, cid, tid)
+    return {"turn_id": tid, "state": state, "sequence": len(events)}
+
+
+@router.get("/{cid}/turns/{tid}/events")
+async def events(request: Request, uid: Owner, cid: UUID, tid: UUID):
+    return await streams.subscribe(request, uid, cid, tid)
+
+
+async def execute(auth, uid, cid, body, work):
+    async def publish(kind, data):
+        await to_thread.run_sync(store.append, uid, cid, work, kind, data)
+
     start = monotonic()
     agent = None
     code = None
@@ -96,7 +151,7 @@ async def message(request: Request, uid: Owner, cid: UUID, body: Message):
     try:
         async with (
             asyncio.timeout(settings.genie_max_turn_seconds),
-            client.connect(request.headers["authorization"]) as commerce,
+            client.connect(auth) as commerce,
         ):
             agent = Agent(
                 commerce,
@@ -106,6 +161,8 @@ async def message(request: Request, uid: Owner, cid: UUID, body: Message):
                 work["memory"],
                 metrics,
             )
+            agent.publish = publish
+            model.progress.set(publish)
             try:
                 await agent.run()
             except client.Stop as exc:

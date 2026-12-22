@@ -91,7 +91,12 @@ async def lifespan(app):
         expose_headers=["X-Request-ID", "WWW-Authenticate", "MCP-Protocol-Version"],
     )
     async with simulator(app), server.session_manager.run():
-        yield
+        from .genie_api import shutdown
+
+        try:
+            yield
+        finally:
+            await shutdown()
 
 
 class ProtocolBoundary:

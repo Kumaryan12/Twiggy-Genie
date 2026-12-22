@@ -4,10 +4,12 @@ from uuid import UUID
 from fastapi import APIRouter, Body, Depends, Query, Request, Response
 from pydantic import Field
 
+from . import streams
 from .cart import CartError
 from .cart_api import Key
 from .cart_schemas import Mutation
 from .checkout import Checkout, Placed, Preview
+from .genie_api import Owner
 from .orders import Cancellation, Details, History, OrderService, Page, Tracking
 from .schemas import Input
 from .security import DB, Current
@@ -66,6 +68,11 @@ def history(params: Annotated[Page, Query()], service: Orders) -> History:
 @router.get("/{order_id}")
 def details(order_id: UUID, service: Orders) -> Details:
     return service.get_order(order_id)
+
+
+@router.get("/{order_id}/events")
+async def events(request: Request, order_id: UUID, user: Owner):
+    return await streams.subscribe(request, user, None, order_id)
 
 
 @router.get("/{order_id}/track")

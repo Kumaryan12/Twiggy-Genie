@@ -384,8 +384,13 @@ class Turn(Timestamps, Base):
     sequence: Mapped[int]
     client_message_id: Mapped[str]
     message: Mapped[str]
+    events: Mapped[list] = column(JSONB, server_default="[]")
     response: Mapped[dict | None] = column(JSONB)
     __table_args__ = (
+        Check(
+            "jsonb_typeof(events)='array' AND jsonb_array_length(events)<=128 AND octet_length(events::text)<=65536",
+            name="bounded_events",
+        ),
         UniqueConstraint("conversation_id", "sequence"),
         UniqueConstraint("conversation_id", "client_message_id"),
         Check("length(message) BETWEEN 1 AND 2000 AND sequence>0"),

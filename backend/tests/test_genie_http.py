@@ -112,3 +112,67 @@ def test_genie_loopback(network):
         print(
             "Inspector", info["version"], info["protocol"], len(info["calls"]), "calls"
         )
+
+
+def test_live_fanout_and_resume(network, monkeypatch):
+    import asyncio
+    import json
+    from concurrent.futures import ThreadPoolExecutor
+
+    from app.genie.client import Commerce
+
+    h = {"Authorization": audit.provision(network, budget=5000)}
+    base = "/api/genie/conversations"
+    path = (
+        base
+        + "/"
+        + network.post(base, headers=h, json={}).json()["conversation_id"]
+        + "/turns"
+    )
+    original = Commerce.call
+    gate = threading.Event()
+
+    async def delayed(self, name, args):
+        if name == "add_to_cart":
+            await asyncio.to_thread(gate.wait, 5)
+        return await original(self, name, args)
+
+    monkeypatch.setattr(Commerce, "call", delayed)
+    body = {"message": "/add D0001 1", "client_message_id": "one"}
+
+    def create():
+        return network.post(path, headers=h, json=body).json()["turn_id"]
+
+    with ThreadPoolExecutor(3) as pool:
+        ids = list(pool.map(lambda _: create(), range(3)))
+        assert len(set(ids)) == 1
+        turn = path + "/" + ids[0]
+        url = turn + "/events"
+
+        def observe():
+            with network.stream("GET", url, headers=h) as r:
+                assert r.headers["content-type"].startswith("text/event-stream")
+                for line in r.iter_lines():
+                    if line.startswith("data: "):
+                        e = json.loads(line[6:])
+                        if e.get("payload", {}).get("tool") == "add_to_cart":
+                            assert e["type"] == "tool.started"
+                            return e["id"]
+
+        try:
+            cursors = list(pool.map(lambda _: observe(), range(3)))
+            assert len(set(cursors)) == 1 and cursors[0]
+            assert network.get(turn, headers=h).json()["state"] == "running"
+        finally:
+            gate.set()
+        replay = network.get(url, headers=h | {"Last-Event-ID": cursors[0]})
+        assert "tool.started" not in replay.text and "cart.updated" in replay.text
+        assert "turn.completed" in replay.text and "event: end" in replay.text
+        seq = [
+            int(line.split(":")[-1])
+            for line in network.get(url, headers=h).text.splitlines()
+            if line.startswith("id: ")
+        ]
+        assert seq == list(range(1, len(seq) + 1))
+        assert create() == ids[0]
+        assert network.get("/api/cart", headers=h).json()["items"][0]["quantity"] == 1

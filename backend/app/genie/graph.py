@@ -2,6 +2,7 @@
 
 import json
 import re
+from time import monotonic
 from typing import TypedDict
 
 from langgraph.graph import END, START, StateGraph
@@ -10,21 +11,8 @@ from langsmith import tracing_context
 from ..db import settings
 from . import model
 from .client import MODEL, PRIVATE, WRITES, Stop
+from .events import LABELS
 from .policy import authorize, match, relaxation, restrictions
-
-LABELS = {
-    "view_cart": "Checking your cart",
-    "search_restaurants": "Searching available restaurants",
-    "get_menu": "Checking the menu",
-    "get_dish": "Checking a dish",
-    "update_cart_constraints": "Applying your restrictions",
-    "preview_order": "Reviewing the order",
-    "track_order": "Tracking your order",
-    "list_orders": "Finding recent orders",
-    "place_order": "Submitting your decision",
-    "cancel_order": "Requesting cancellation",
-    "clear_cart": "Clearing your cart",
-}
 
 
 class State(TypedDict):
@@ -100,6 +88,12 @@ def choices(name, data):
 
 
 class Agent:
+    async def emit(self, kind, **data):
+        if self.publish:
+            await self.publish(kind, data)
+
+    publish = None
+
     def __init__(self, commerce, text, turn, history, memory, metrics):
         self.commerce = commerce
         self.text = text
@@ -108,6 +102,7 @@ class Agent:
         self.memory = memory.copy()
         self.metrics = metrics
         self.seen = set()
+        self.reads = set()
         self.cart = None
         self.answer = ""
         self.approval = None
@@ -124,11 +119,31 @@ class Agent:
             raise Stop("tool_limit")
         event = {
             "tool": name,
-            "label": LABELS.get(name, "Updating your cart"),
+            "label": LABELS[name],
             "outcome": "unknown",
         }
         trace.append(event)
-        result = await self.commerce.call(name, args)
+        await self.emit("tool.started", tool=name, label=event["label"])
+        start = monotonic()
+        try:
+            result = await self.commerce.call(name, args)
+        except Exception:
+            await self.emit(
+                "tool.failed",
+                tool=name,
+                label=event["label"],
+                duration_ms=round((monotonic() - start) * 1000, 2),
+            )
+            raise
+        event["duration_ms"] = round((monotonic() - start) * 1000, 2)
+        await self.emit(
+            "tool.failed" if "error" in result else "tool.completed",
+            tool=name,
+            label=event["label"],
+            duration_ms=event["duration_ms"],
+        )
+        if name in WRITES and "error" not in result:
+            await self.emit("cart.updated", version=result["version"])
         event["outcome"] = result["outcome"]
         if "error" in result:
             code = result["error"]["code"]
@@ -211,9 +226,16 @@ class Agent:
             and context["history"]
         ):
             context["history"] = context["history"][1:]
-        self.proposal = await model.propose(
-            context, self.commerce.definitions, self.metrics
-        )
+        await self.emit("model.started")
+        start = monotonic()
+        try:
+            self.proposal = await model.propose(
+                context, self.commerce.definitions, self.metrics
+            )
+        finally:
+            elapsed = round((monotonic() - start) * 1000, 2)
+            self.metrics["provider_ms"] = self.metrics.get("provider_ms", 0) + elapsed
+            await self.emit("model.finished", duration_ms=elapsed)
         name, _ = self.proposal
         if name in model.QUESTIONS or name == "DONE":
             if name != "DONE" or not self.answer:
@@ -240,7 +262,19 @@ class Agent:
             raise Stop("invalid_arguments")
         self.commerce.validate(name, args)
         signature = (name, json.dumps(args, sort_keys=True))
-        if signature in self.seen:
+        if name in {
+            "search_restaurants",
+            "get_menu",
+            "get_dish",
+            "view_cart",
+            "list_orders",
+            "track_order",
+        }:
+            read = (signature, self.cart["version"])
+            if read in self.reads:
+                raise Stop("ambiguous_item")
+            self.reads.add(read)
+        elif signature in self.seen:
             raise Stop("repeated_call")
         self.seen.add(signature)
         known = (
@@ -327,6 +361,16 @@ class Agent:
                     )
                 ):
                     raise Stop("unknown_restriction")
+            if name == "search_restaurants" and str(args.get("q", "")).lower() in {
+                "breakfast",
+                "lunch",
+                "dinner",
+                "food",
+                "meal",
+                "snack",
+                "something",
+            }:
+                args.pop("q")
             data = await self.call(name, **args)
             rows = choices(name, data)
             self.memory["choices"] = rows

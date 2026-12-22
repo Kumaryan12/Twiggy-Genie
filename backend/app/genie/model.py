@@ -1,8 +1,11 @@
 """Groq proposes one action. Free-form completions never become transaction facts."""
 
+import asyncio
 import json
 import logging
+import random
 import re
+from contextvars import ContextVar
 
 import httpx
 from groq import (
@@ -10,7 +13,6 @@ from groq import (
     APITimeoutError,
     AsyncGroq,
     AuthenticationError,
-    RateLimitError,
 )
 
 from ..db import settings
@@ -23,7 +25,7 @@ Use the current request and history to resolve dishes, ordinal choices, referenc
 Never invent prices, availability, locations, allergen safety, guaranteed ETA or status. Saved restrictions always apply.
 Inspect executed actions. The controller applies explicit constraints first. Do not repeat them. Never infer allergies, weaken safety, change locations or retry unsafe actions.
 Use whole INR for caps and minutes for ETA. Prefer cheap means sort by price. Spicy can use min_spice. Respect diet and Jain separately.
-Search first when IDs unknown. Use get_menu for one venue. Stop once sufficient. Add increments, update sets absolute quantity, swap replaces a whole line.
+Explicit dish IDs in the request are already known. For direct additions call add_to_cart immediately, once per distinct ID in order. Do not look up these IDs first. Use the cart to check progress. Use q only for literal catalogue names, never meal occasions or diets. Search first when IDs unknown. Use get_menu for one venue. Stop once sufficient. Add increments, update sets absolute quantity, swap replaces a whole line.
 Ask for clarification if ambiguous by returning exactly one of WHICH_ITEM, WHICH_ORDER, WHICH_FOOD, WHICH_LIMIT. Do not guess.
 If menu results are already present, select only displayed IDs. Only mutate as explicitly requested. Never clear, cancel or substitute to fix errors. Preview only on checkout intent.
 Placement is outside your tools. A trusted user decision is required, twice above INR 2000. Never claim approval or success."""
@@ -54,7 +56,43 @@ def provider_http():
     return httpx.AsyncClient(trust_env=False, timeout=18, follow_redirects=False)
 
 
+progress = ContextVar("progress", default=None)
+
+
 async def propose(context, tools, metrics):
+    while True:
+        try:
+            return await once(context, tools, metrics)
+        except APIError as exc:
+            status = getattr(exc, "status_code", 0)
+            header = getattr(getattr(exc, "response", None), "headers", {}).get(
+                "retry-after"
+            )
+            code = (
+                "rate_limited"
+                if status == 429
+                else "model_timeout"
+                if isinstance(exc, APITimeoutError)
+                else "model_error"
+            )
+            retries = metrics.get("provider_retries", 0)
+            if retries >= 2 or not (500 <= status < 600 or (status == 429 and header)):
+                raise Stop(code) from None
+            try:
+                wait = max(float(header or 0), 0.45 * 2**retries) + random.uniform(
+                    0, 0.2
+                )
+            except ValueError:
+                raise Stop(code) from None
+            if not 0 < wait <= 15:
+                raise Stop(code) from None
+            if progress.get():
+                await progress.get()("model.retry", {"delay_ms": round(wait * 1000)})
+            await asyncio.sleep(wait)
+            metrics["provider_retries"] = retries + 1
+
+
+async def once(context, tools, metrics):
     key = settings.groq_api_key.get_secret_value()
     if not key:
         raise Stop("model_unavailable")
@@ -83,14 +121,12 @@ async def propose(context, tools, metrics):
                 temperature=0,
                 max_completion_tokens=1024,
             )
-    except RateLimitError:
-        raise Stop("rate_limited") from None
+
     except AuthenticationError:
         raise Stop("model_auth") from None
-    except (APITimeoutError, TimeoutError):
+    except TimeoutError:
         raise Stop("model_timeout") from None
-    except APIError:
-        raise Stop("model_error") from None
+
     if result.usage:
         for field in ("prompt_tokens", "completion_tokens"):
             metrics[field] = metrics.get(field, 0) + getattr(result.usage, field)

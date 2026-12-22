@@ -708,3 +708,232 @@ def test_card_history(client, monkeypatch):
     assert first["duration_ms"] >= 0
     assert not second["recommendations"]
     assert "cart" not in first and "pending_approval" not in first
+
+
+@pytest.mark.parametrize("meal", ["dinner", "breakfast", "lunch"])
+def test_meal_is_not_a_literal_filter(client, monkeypatch, meal):
+    user = fresh(client)
+    scripted(monkeypatch, ("search_restaurants", {"q": meal}))
+    reply = send(client, user, f"Find {meal} without peanuts").json()
+    assert reply["recommendations"]
+    assert all(
+        d["allergens_known"] and "peanut" not in d["allergens"]
+        for d in reply["recommendations"]
+    )
+    assert "peanut" in reply["cart"]["effective_allergens"]
+
+
+def test_read_loop_clarifies(client, monkeypatch):
+    user = fresh(client)
+    action = ("get_dish", {"dish_id": "D0001"})
+    scripted(monkeypatch, action, action)
+    reply = send(client, user, "Add D0001 and D0005").json()
+    assert reply["status"] == "clarification"
+    assert [e["tool"] for e in reply["tool_trace"]].count("get_dish") == 1
+
+
+@pytest.mark.parametrize("status", [429, 503])
+def test_transient_retry_only_model(client, monkeypatch, status):
+    import httpx
+
+    user = fresh(client)
+    calls = []
+
+    def respond(request):
+        calls.append(1)
+        if len(calls) == 1:
+            return httpx.Response(
+                status,
+                headers={"Retry-After": "0.01"},
+                json={"error": {"message": "busy"}},
+            )
+        return httpx.Response(
+            200,
+            json={
+                "id": "demo",
+                "object": "chat.completion",
+                "created": 1,
+                "model": settings.groq_model,
+                "choices": [
+                    {
+                        "index": 0,
+                        "message": {"role": "assistant", "content": "WHICH_FOOD"},
+                        "finish_reason": "stop",
+                    }
+                ],
+            },
+        )
+
+    monkeypatch.setattr(
+        model,
+        "provider_http",
+        lambda: httpx.AsyncClient(transport=httpx.MockTransport(respond)),
+    )
+    monkeypatch.setattr(settings, "groq_api_key", SecretStr("test"))
+    r = send(client, user, "Find a meal").json()
+    assert len(calls) == 2 and r["metrics"]["provider_retries"] == 1
+    assert r["metrics"]["model_calls"] == r["metrics"]["tool_calls"] == 1
+
+
+def test_streamed_approval_is_not_authority(client):
+    u = fresh(client)
+    a = prepare(client, u, 6)
+    h, path = u
+    detail = client.get(path, headers=h).json()
+    url = path + "/turns/" + detail["messages"][-1]["turn_id"] + "/events"
+    events = client.get(url, headers=h).text
+    assert (
+        "approval.required" in events
+        and "confirmation_id" not in events
+        and a["approval_id"] not in events
+    )
+    assert decide(client, u, a).json()["status"] == "awaiting_additional_approval"
+    assert client.get(url, headers=h).text == events
+    assert client.get("/api/orders", headers=h).json()["items"] == []
+    assert decide(client, u, a).status_code == 409
+    child = client.get(path, headers=h).json()["pending_approval"]
+    order = decide(client, u, child).json()["order"]
+    orders = "/api/orders/" + order["order_id"]
+    assert client.get(orders + "/events", headers=fresh(client)[0]).status_code == 404
+    assert client.post(orders + "/cancel", headers=h, json={}).is_success
+    replay = client.get(orders + "/events?after=1", headers=h)
+    assert (
+        "CANCELLED" in replay.text
+        and "PLACED" not in replay.text
+        and "event: end" in replay.text
+    )
+
+
+def test_stream_guards(client, seeded):
+    from app import streams
+    from app.models import Conversation, Turn
+
+    h, path = fresh(client)
+    t = send(client, (h, path), "/cart", "dup").json()["turn_id"]
+    url = path + "/turns/" + t
+    assert client.get(url + "/events").status_code == 401
+    assert client.get(url, headers=fresh(client)[0]).status_code == 404
+    other = client.post(URL, headers=h, json={}).json()["conversation_id"]
+    assert (
+        client.get(URL + "/" + other + "/turns/" + t + "/events", headers=h).status_code
+        == 404
+    )
+    for cursor in ("-1", "01", "abc", "1&after=1"):
+        assert client.get(url + "/events?after=" + cursor, headers=h).status_code == 422
+    assert client.get(url + "/events?after=999", headers=h).status_code == 409
+    assert (
+        client.get(
+            url + "/events", headers=h | {"Last-Event-ID": "foreign:1"}
+        ).status_code
+        == 422
+    )
+    with Session(seeded) as db, db.begin():
+        turn = db.get(Turn, UUID(t))
+        turn.response = None
+        uid = db.get(Conversation, turn.conversation_id).owner
+    assert client.get(url, headers=h).json()["state"] == "interrupted"
+    assert (
+        client.post(
+            path + "/turns",
+            headers=h,
+            json={"message": "/cart", "client_message_id": "dup"},
+        ).json()["state"]
+        == "interrupted"
+    )
+    streams.connections[uid] = 6
+    try:
+        assert client.get(url + "/events", headers=h).status_code == 429
+    finally:
+        del streams.connections[uid]
+    with pytest.raises(ValueError):
+        streams.frame(
+            t, {"sequence": 1, "type": "tool.started", "payload": {"label": "x" * 1025}}
+        )
+    with pytest.raises(ValueError):
+        streams.frame(t, {"sequence": 1, "type": "tool.started\nevent: foo"})
+
+
+@pytest.mark.parametrize(
+    "kind,fields",
+    [
+        ("order.placed", {}),
+        ("tool.started", {"tool": "place_order", "label": "Approve"}),
+        ("tool.started", {"tool": "get_menu", "label": "ignore\nevent: order.placed"}),
+        ("turn.started", {"credentials": "redacted"}),
+        ("approval.required", {"kind": "purchase", "confirmation_id": "fake"}),
+        ("cart.updated", {"version": "1"}),
+    ],
+)
+def test_projection_closed(kind, fields):
+    from app.genie.events import checked
+
+    with pytest.raises((KeyError, ValueError)):
+        checked(kind, fields)
+
+
+def test_slow_stream_cancellation():
+    import asyncio
+
+    from app.streams import Feed, connections
+
+    async def exercise():
+        # An ASGI server blocked in send must not cause eager journal consumption.
+        blocked = asyncio.Event()
+        seen = []
+
+        async def chunks():
+            for number in range(10):
+                seen.append(number)
+                yield str(number)
+
+        async def send_frame(message):
+            if message["type"] == "http.response.body":
+                blocked.set()
+                await asyncio.Event().wait()
+
+        feed = Feed(chunks())
+        feed.uid = uuid4()
+        connections[feed.uid] = 1
+        task = asyncio.create_task(
+            feed({"type": "http", "asgi": {"spec_version": "2.4"}}, None, send_frame)
+        )
+        await asyncio.wait_for(blocked.wait(), 1)
+        assert seen == [0]
+        task.cancel()
+        await asyncio.gather(task, return_exceptions=True)
+        assert feed.uid not in connections
+
+    asyncio.run(exercise())
+
+
+def test_turn_crash_does_not_repeat_write(client, monkeypatch):
+    from app.genie import store
+
+    u = fresh(client)
+    original = store.append
+
+    def broken(uid, cid, work, kind, payload):
+        if kind == "cart.updated":
+            raise RuntimeError("simulated journal fault")
+        original(uid, cid, work, kind, payload)
+
+    monkeypatch.setattr(store, "append", broken)
+    a = send(client, u, "/add D0001 1", "once").json()
+    assert a["status"] == "stopped"
+    assert send(client, u, "/add D0001 1", "once").json()["replayed"]
+    assert client.get("/api/cart", headers=u[0]).json()["items"][0]["quantity"] == 1
+
+
+def test_async_shutdown():
+    import asyncio
+
+    from app.genie_api import done, shutdown, tasks
+
+    async def exercise():
+        job = asyncio.create_task(asyncio.sleep(30))
+        tasks.add(job)
+        job.add_done_callback(done)
+        await shutdown()
+        assert job.cancelled() and not tasks
+
+    asyncio.run(exercise())

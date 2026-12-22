@@ -166,7 +166,7 @@ async def log_request(request: Request, call_next):
     if response.status_code in (401, 403):
         event["decision"] = "authorization_failure"
     if request.url.path.startswith("/api/"):
-        response.headers["Cache-Control"] = "no-store"
+        response.headers.setdefault("Cache-Control", "no-store")
     event.update(
         route=getattr(request.scope.get("route"), "path", "unknown"),
         status=response.status_code,

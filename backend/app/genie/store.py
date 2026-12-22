@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from .. import db
 from ..db import settings
 from ..models import Approval, Conversation, Turn, User
+from .events import checked
 from .policy import guidance
 
 # A local single-process install can opt out of recovering approvals after restart.
@@ -102,6 +103,8 @@ def read(uid, cid=None):
                     "client_message_id": t.client_message_id,
                     "assistant_message": (t.response or {}).get("assistant_message"),
                     "sequence": t.sequence,
+                    "turn_id": str(t.id),
+                    "execution": state(c, t),
                     "recommendations": (t.response or {}).get("recommendations", []),
                     "tool_trace": (t.response or {}).get("tool_trace", []),
                     "error_code": (t.response or {}).get("error_code"),
@@ -136,7 +139,37 @@ def release(c, lease):
     c.lease = c.until = None
 
 
-def start(uid, cid, body):
+def record(t, kind, payload):
+    t.events = [
+        *t.events,
+        {
+            "type": kind,
+            "sequence": len(t.events) + 1,
+            "timestamp": now().isoformat(),
+            "payload": checked(kind, payload),
+        },
+    ]
+
+
+def append(uid, cid, work, kind, payload):
+    with Session(db.engine) as s, s.begin():
+        c = owned(s, uid, cid, True)
+        if c.lease != work["lease"] or c.until <= now():
+            raise HTTPException(409, "stale_turn")
+        record(s.get(Turn, work["turn"]), kind, payload)
+
+
+def state(c, t):
+    if t.response is not None:
+        return "failed" if t.response["status"] == "stopped" else t.response["status"]
+    return (
+        "running"
+        if c.version == t.sequence and c.until and c.until > now()
+        else "interrupted"
+    )
+
+
+def start(uid, cid, body, resolve=False, full=False):
     with Session(db.engine) as s, s.begin():
         c = owned(s, uid, cid, True)
         prior = s.scalar(
@@ -147,6 +180,8 @@ def start(uid, cid, body):
         if prior:
             if prior.message != body.message:
                 raise HTTPException(409, "message_conflict")
+            if resolve:
+                return {"existing": prior.id, "state": state(c, prior)}
             if prior.response is None:
                 raise HTTPException(
                     409,
@@ -157,6 +192,8 @@ def start(uid, cid, body):
             return {
                 "reply": prior.response | {"replayed": True, "pending_approval": None}
             }
+        if full:
+            raise HTTPException(503, "turn_capacity")
         reserve(s, c)
         a = active(s, c)
         if a:
@@ -183,8 +220,10 @@ def start(uid, cid, body):
             conversation_id=cid,
             sequence=c.version,
             client_message_id=body.client_message_id,
+            events=[],
             message=body.message,
         )
+        record(turn, "turn.started", {})
         s.add(turn)
         s.flush()
         return {
@@ -233,7 +272,15 @@ def finish(uid, cid, work, reply, memory, approval):
             reply["status"] = "awaiting_approval"
         c.context = c.context | memory
         reply["version"] = c.version
-        s.get(Turn, work["turn"]).response = reply | {"pending_approval": None}
+        t = s.get(Turn, work["turn"])
+        t.response = reply | {"pending_approval": None}
+        if approval:
+            record(t, "approval.required", {"kind": approval[0]})
+        record(
+            t,
+            "turn.failed" if reply["status"] == "stopped" else "turn.completed",
+            {"status": reply["status"]},
+        )
         return reply
 
 
