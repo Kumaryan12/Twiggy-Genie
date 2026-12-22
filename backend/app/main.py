@@ -18,10 +18,19 @@ from .discovery_api import router as catalogue_router
 from .genie_api import router as genie_router
 from .mcp_server import ProtocolBoundary, lifespan
 from .order_api import router as order_router
+from .readiness import ready
 from .request_limits import RequestLimits
 from .routes import router
 
-app = FastAPI(title="Twiggy Genie", lifespan=lifespan)
+production = settings.environment == "production"
+app = FastAPI(
+    title="Twiggy Genie",
+    lifespan=lifespan,
+    docs_url=None if production else "/docs",
+    redoc_url=None if production else "/redoc",
+    openapi_url=None if production else "/openapi.json",
+)
+app.add_api_route("/ready", ready, methods=["GET"], include_in_schema=False)
 app.add_middleware(RequestLimits)
 app.add_middleware(
     CORSMiddleware,

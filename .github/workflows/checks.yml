@@ -1,4 +1,4 @@
-name: Phase 5 checks
+name: Release checks
 on: [push, pull_request]
 permissions:
   contents: read
@@ -19,10 +19,16 @@ jobs:
           --health-interval 2s --health-timeout 3s --health-retries 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Scan publication history
+        run: docker run --rm -w /repo -v "$PWD:/repo:ro" -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/repo ghcr.io/gitleaks/gitleaks:v8.30.1 git --redact=100 --log-opts=--all /repo
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
-      - run: pip install -r backend/requirements-dev.txt
+          python-version: '3.12.12'
+      - run: pip install -r backend/requirements-dev.txt ruff==0.17.8
+      - run: ruff check .
       - name: Fetch and verify official v1 input
         run: |
           mkdir -p data/raw
@@ -33,10 +39,24 @@ jobs:
           TEST_DATABASE_URL: postgresql+psycopg://twiggy:${{ github.run_id }}-${{ github.run_attempt }}@127.0.0.1:55433/twiggy_test
         run: |
           python -m pip check
-          python -m pytest -q
+          python -m pytest -q --hypothesis-show-statistics
+      - name: Seed a fresh public schema for loopback browser tests
+        env:
+          DATABASE_URL: postgresql+psycopg://twiggy:${{ github.run_id }}-${{ github.run_attempt }}@127.0.0.1:55433/twiggy_test
+          ORDER_SIMULATION_SPEED: "1"
+        run: |
+          python -c "import secrets; print('JWT_SECRET=' + secrets.token_hex(48))" >> "$GITHUB_ENV"
+          (cd backend && alembic upgrade head && alembic check)
+          PYTHONPATH=backend python -m scripts.bootstrap_catalogue --archive data/raw/twiggy.zip
+          echo "DATABASE_URL=$DATABASE_URL" >> "$GITHUB_ENV"
+          echo 'ORDER_SIMULATION_SPEED=1' >> "$GITHUB_ENV"
+      - name: Start seeded API
+        run: |
+          PYTHONPATH=backend python -m app.serve > "$RUNNER_TEMP/twiggy-api.log" 2>&1 &
+          curl --retry 15 --retry-all-errors --retry-delay 1 -fsS http://127.0.0.1:8000/ready
       - uses: actions/setup-node@v4
         with:
-          node-version: '24'
+          node-version: '24.16.0'
       - working-directory: apps/web
         run: |
           npm ci
@@ -44,4 +64,4 @@ jobs:
           npm run typecheck
           npm run build
           npx playwright install --with-deps chromium --only-shell
-          npm test
+          TWIGGY_E2E=1 TWIGGY_STREAM=1 npm test -- --workers=2

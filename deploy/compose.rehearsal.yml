@@ -1,0 +1,62 @@
+name: twiggy-rehearsal
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: twiggy_rehearsal
+      POSTGRES_USER: rehearsal
+      POSTGRES_PASSWORD: ${REHEARSAL_DB_PASSWORD:?use the isolated rehearsal environment}
+    volumes:
+      - rehearsal-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "rehearsal", "-d", "twiggy_rehearsal"]
+      interval: 2s
+      timeout: 3s
+      retries: 25
+  api:
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ENVIRONMENT: production
+      PORT: "8916"
+      DATABASE_URL: postgresql://rehearsal:${REHEARSAL_DB_PASSWORD}@db:5432/twiggy_rehearsal
+      JWT_SECRET: ${REHEARSAL_JWT_SECRET:?use the isolated rehearsal environment}
+      GENIE_APPROVAL_KEY: ${REHEARSAL_APPROVAL_KEY:?use the isolated rehearsal environment}
+      MCP_ALLOWED_HOSTS: '["127.0.0.1:8916","localhost:3444","127.0.0.1:18000"]'
+      CORS_ORIGINS: '["https://localhost:3443"]'
+      MCP_ALLOWED_ORIGINS: '["https://localhost:3443"]'
+      ORDER_SIMULATION_SPEED: ${REHEARSAL_SPEED:-1}
+    ports:
+      - "127.0.0.1:18000:8916"
+    stop_grace_period: 75s
+    volumes:
+      - ../data/raw/twiggy.zip:/input/twiggy.zip:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8916/ready', timeout=4)"]
+      interval: 4s
+      timeout: 5s
+      retries: 20
+  web:
+    build:
+      context: ../apps/web
+      args:
+        NEXT_PUBLIC_API_URL: https://localhost:3444
+    environment:
+      PORT: "3200"
+      TWIGGY_API_URL: http://api:8916
+      TWIGGY_WEB_ORIGIN: https://localhost:3443
+  tls:
+    image: caddy:2.10.2-alpine
+    ports:
+      - "127.0.0.1:3443:3443"
+      - "127.0.0.1:3444:3444"
+    volumes:
+      - ./Caddyfile.rehearsal:/etc/caddy/Caddyfile:ro
+      - rehearsal-tls:/data
+volumes:
+  rehearsal-db:
+  rehearsal-tls:

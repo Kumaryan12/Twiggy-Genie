@@ -1,0 +1,3 @@
+# These exact historical findings are a fixture's cart item ID variable, never a credential.
+2438c51bc5377a1abbafa4ddfc2ec3e892aec363:backend/tests/security/test_properties.py:generic-api-key:154
+2438c51bc5377a1abbafa4ddfc2ec3e892aec363:backend/tests/security/test_properties.py:generic-api-key:163

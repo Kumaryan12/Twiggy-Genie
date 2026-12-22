@@ -1,7 +1,13 @@
-FROM python:3.12-slim
+FROM python:3.12.12-slim-bookworm
+ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 WORKDIR /srv
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
-COPY app ./app
-USER 10001
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]
+COPY backend/requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt && pip check
+COPY backend/app ./app
+COPY backend/alembic.ini ./
+COPY backend/alembic ./alembic
+COPY scripts/bootstrap_catalogue.py scripts/inspect_dataset.py scripts/seed_database.py ./scripts/
+COPY data/processed/dataset_summary.json ./data/processed/
+USER 10001:10001
+STOPSIGNAL SIGTERM
+CMD ["python", "-m", "app.serve"]

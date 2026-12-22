@@ -23,7 +23,9 @@ services:
       <<: *credentials
       POSTGRES_DB: twiggy_test
   api:
-    build: ./backend
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
     depends_on:
       db:
         condition: service_healthy

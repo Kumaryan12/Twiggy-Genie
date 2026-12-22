@@ -1,0 +1,17 @@
+*
+!backend/
+!backend/Dockerfile
+!backend/requirements.txt
+!backend/alembic.ini
+!backend/alembic/
+!backend/alembic/**
+!backend/app/
+!backend/app/**/*.py
+!scripts/
+!scripts/bootstrap_catalogue.py
+!scripts/inspect_dataset.py
+!scripts/seed_database.py
+!data/
+!data/processed/
+!data/processed/dataset_summary.json
+**/__pycache__/
