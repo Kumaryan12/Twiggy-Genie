@@ -7,9 +7,9 @@ import sys
 from argparse import Namespace
 from unittest.mock import patch
 
-from app.genie import client
+from app.genie import client, model
 
-from evals.lab import ROOT, Meter, lab, model, settings
+from evals.lab import ROOT, Meter, lab, settings
 from scripts.run_genie_eval import CASES, UserDriver
 
 

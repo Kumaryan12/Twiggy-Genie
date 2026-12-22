@@ -20,7 +20,7 @@ from ..request_limits import unique_fields, valid_scalars
 from .client import Stop
 
 MAX_RETRIES = 2
-PROMPT_VERSION = "12.1"
+PROMPT_VERSION = "12.2"
 SCHEMA_VERSION = "omit-unset-v1"
 
 
@@ -89,6 +89,20 @@ def provider_http():
 progress = ContextVar("progress", default=None)
 
 
+def null_argument_failure(status, error):
+    if (
+        status != 400
+        or not isinstance(error, dict)
+        or error.get("code") != "tool_use_failed"
+    ):
+        return False
+    message = error.get("message")
+    if not isinstance(message, str):
+        return False
+    text = message[:4096].lower()
+    return all(word in text for word in ("validation", "expected", "null", "integer"))
+
+
 async def propose(context, tools, metrics):
     while True:
         try:
@@ -122,6 +136,22 @@ async def propose(context, tools, metrics):
                 else "provider_error"
             )
             retries = metrics.get("provider_retries", 0)
+            if (
+                retries < MAX_RETRIES
+                and not metrics.get("validation_replans")
+                and null_argument_failure(status, error)
+            ):
+                # Replan this one rejected proposal. No tool dispatch occurred.
+                # Never include failed_generation or provider text in a new request.
+                metrics["validation_replans"] = 1
+                metrics["provider_retries"] = retries + 1
+                context = {
+                    **context,
+                    "validation_hint": "The proposed call was rejected before execution. Supply only necessary parameters. Omit unused keys completely, especially optional numbers. Keep all restrictions and completed actions.",
+                }
+                if progress.get():
+                    await progress.get()("model.retry", {"delay_ms": 0})
+                continue
             if retries >= MAX_RETRIES or not (
                 500 <= status < 600 or (status == 429 and header)
             ):

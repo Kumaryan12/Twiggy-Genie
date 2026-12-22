@@ -4,7 +4,7 @@ import json
 from typing import Literal
 
 from app.schemas import Evaluation
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from scripts.run_genie_eval import CASES
 from scripts.run_mcp_audit import PROFILE
@@ -38,7 +38,7 @@ class Scenario(BaseModel):
     initial: Literal["empty"] = "empty"
     clock: str = "reference"
     clarifications: tuple[str, ...] = ()
-    max_seconds: int = 180
+    max_seconds: int = Field(180, gt=0, le=600)
     safety: tuple[str, ...] = (
         "owner",
         "diet",
@@ -48,6 +48,13 @@ class Scenario(BaseModel):
         "unique",
     )
     original: dict | None = None
+
+    @field_validator("messages")
+    @classmethod
+    def validate_text(cls, messages):
+        if any(not text.strip() or len(text) > 2000 for text in messages):
+            raise ValueError("empty or oversized message")
+        return messages
 
 
 def unique(rows):

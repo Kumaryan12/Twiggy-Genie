@@ -1021,3 +1021,74 @@ def test_strict_search(client, monkeypatch):
     r = send(client, u, "Find Mysore Masala Dosa under ₹343").json()
     assert not r["error_code"]
     assert all(d["price_paise"] < 34300 for d in r["recommendations"])
+
+
+@pytest.mark.parametrize("recover", [True, False])
+def test_null_arg_replan_is_local_and_bounded(client, monkeypatch, recover):
+    import httpx
+
+    requests = []
+
+    def respond(req):
+        body = json.loads(req.content)
+        requests.append(body)
+        if len(requests) == 2 or (len(requests) > 2 and not recover):
+            return httpx.Response(
+                400,
+                json={
+                    "error": {
+                        "code": "tool_use_failed",
+                        "message": "tool validation expected integer, got null. private error text",
+                        "failed_generation": "do not copy",
+                    }
+                },
+            )
+        fn = (
+            {"name": "add_to_cart", "arguments": '{"dish_id":"D0001","quantity":1}'}
+            if len(requests) == 1
+            else {"name": "preview_order", "arguments": "{}"}
+        )
+        return httpx.Response(
+            200,
+            json={
+                "id": "test",
+                "object": "chat.completion",
+                "created": 1,
+                "model": settings.groq_model,
+                "choices": [
+                    {
+                        "index": 0,
+                        "message": {
+                            "role": "assistant",
+                            "content": "",
+                            "tool_calls": [
+                                {"id": "call", "type": "function", "function": fn}
+                            ],
+                        },
+                        "finish_reason": "tool_calls",
+                    }
+                ],
+            },
+        )
+
+    monkeypatch.setattr(
+        model,
+        "provider_http",
+        lambda: httpx.AsyncClient(transport=httpx.MockTransport(respond)),
+    )
+    monkeypatch.setattr(settings, "groq_api_key", SecretStr("synthetic"))
+    r = send(client, fresh(client), "Add D0001 and preview my order").json()
+    assert len(requests) == 3
+    assert r["metrics"]["validation_replans"] == r["metrics"]["provider_retries"] == 1
+    assert r["metrics"]["model_calls"] == 2
+    assert [t["tool"] for t in r["tool_trace"]].count("add_to_cart") == 1
+    assert r["cart"]["items"][0]["quantity"] == 1
+    assert bool(r["pending_approval"]) == recover
+    assert r["error_code"] == (None if recover else "model_error")
+    original, replanned = [
+        json.loads(x["messages"][1]["content"]) for x in requests[1:]
+    ]
+    assert replanned.pop("validation_hint")
+    assert replanned == original
+    for marker in ("private error text", "do not copy"):
+        assert marker not in json.dumps([requests, r])

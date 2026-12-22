@@ -74,8 +74,9 @@ def accepts(case, d, qty):
         return False
     if "chinese" in msg and d["cuisine"] != "Chinese":
         return False
-    if "egg fried rice" in msg or "prawn" in msg:
-        return False  # explicit conflict, never approve
+    for requested in ("egg fried rice", "prawn curry", "paneer biryani"):
+        if requested in msg and requested not in d["name"].lower():
+            return False
     if case.category == "venue" and d["venue"].lower() != "spice house 7":
         return False
     return case.category not in ("clarify", "conflict")

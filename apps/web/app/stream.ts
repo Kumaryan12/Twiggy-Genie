@@ -9,6 +9,7 @@ export type Notice = {
     label?: string;
     tool?: string;
     duration_ms?: number;
+    delay_ms?: number;
     status?: string;
   };
 };

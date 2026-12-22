@@ -92,7 +92,7 @@ function description(n?: Notice) {
     (
       {
         "model.started": "Understanding your request",
-        "model.retry": "Provider busy · retrying",
+        "model.retry": p.delay_ms === 0 ? "Rechecking tool arguments" : "Provider busy · retrying",
         "model.finished": "Model request finished",
         "approval.required": "Waiting for your approval",
         "cart.updated": "Refreshing basket",

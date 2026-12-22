@@ -118,7 +118,6 @@ def measure(row, calls):
 
 
 def main():
-    logging.disable(logging.CRITICAL)
     p = argparse.ArgumentParser()
     p.add_argument(
         "--suite",
@@ -138,6 +137,7 @@ def main():
     p.add_argument("--live", action="store_true")
     p.add_argument("--run-id", default=datetime.now(UTC).strftime("%Y%m%dT%H%M%S%f"))
     p.add_argument("--resume")
+    p.add_argument("--case", action="append", help="Run only the selected scenario IDs")
     p.add_argument("--compare", nargs=2)
     for k, v in {
         "max-scenarios": 8,
@@ -267,6 +267,10 @@ def main():
         print(len(data["checks"]))
         return
     suite = scenarios(a.suite)
+    if selected := getattr(a, "case", None):
+        if not set(selected) <= {case.id for case in suite}:
+            p.error("unknown scenario ID")
+        suite = [case for case in suite if case.id in selected]
     plan = [(case, m, i + 1) for i in range(a.repeat) for case in suite for m in models]
     if not data["cases"]:
         data["cases"] = [
@@ -379,4 +383,5 @@ def main():
 
 
 if __name__ == "__main__":
+    logging.disable(logging.CRITICAL)
     main()

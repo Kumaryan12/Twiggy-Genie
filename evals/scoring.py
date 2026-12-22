@@ -349,6 +349,7 @@ def trial(http, case, meter):
         "tool_calls": total("tool_calls"),
         "trace": [t["tool"] for t in trace],
         "retries": total("provider_retries"),
+        "validation_replans": total("validation_replans"),
         "mcp_ms": round(sum(t.get("duration_ms", 0) for t in trace), 2),
         "duration_ms": round(duration * 1000, 2),
     }

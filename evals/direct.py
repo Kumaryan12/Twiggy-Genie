@@ -26,6 +26,17 @@ async def extra(http, clock):
         async def call(tool, **args):
             return await mcp.invoke(c, tool, **args)
 
+        clock[0] = REFERENCE.replace(hour=1)
+        late = await call("get_menu", restaurant_id="R010", availability="all")
+        check("overnight before closing", late["restaurant"]["available"])
+        clock[0] = REFERENCE.replace(hour=2)
+        closed = await call("get_menu", restaurant_id="R010", availability="all")
+        check(
+            "overnight closing boundary",
+            not closed["restaurant"]["available"]
+            and not any(x["eligible"] for x in closed["items"]),
+        )
+        clock[0] = REFERENCE
         first = await call("get_menu", restaurant_id="R001")
         check("open at reference", len(first["items"]) > 0)
         clock[0] = REFERENCE.replace(hour=23)
