@@ -23,7 +23,7 @@ The FastAPI commerce API and official Python MCP SDK server at `/mcp` over Strea
 | track_order | Read an owned order |
 | cancel_order | Validate ownership and allowed state transition |
 
-Genie has a configurable Groq provider. Production progress streaming is deferred. A model may propose tool calls. Untrusted catalog text could redirect an address or claim prior approval, and model output can vary. Keep catalog text separate from instructions. Only deterministic code may authorize state transitions.
+Genie has a configurable Groq provider. The browser consumes committed progress over SSE. A model may propose tool calls. Untrusted catalog text could redirect an address or claim prior approval, and model output can vary. Keep catalog text separate from instructions. Only deterministic code may authorize state transitions.
 
 ## Authentication and competition contract
 
@@ -78,3 +78,7 @@ See [architecture](docs/GENIE_ARCHITECTURE.md), [API](docs/GENIE_API.md), [decis
 ## Phase 10 frontend
 
 The [browser architecture](docs/FRONTEND_ARCHITECTURE.md) uses a same-origin session gateway, protected App Router views and React state. Manual basket operations use authenticated REST. Manual and conversational previews share the Genie controller and MCP. Purchase decisions remain outside the model. A narrow history projection adds display cards and trace events. Polling reads current fulfilment separately from original receipts. See [live evidence](docs/FRONTEND_TESTING.md).
+
+## Phase 11 streaming
+
+[Turn submission and subscription](docs/STREAMING_ARCHITECTURE.md) use the existing owner lease and turn uniqueness. Revision a86b12cd70ef adds a bounded journal on each turn. Use GET events only for observation and status reads for authority. [Order tracking](docs/SSE_EVENT_REFERENCE.md) reuses delivery events and their existing sequence. Only the trusted decision endpoint advances a Genie approval. Every proposal still crosses the allowlisted MCP client. See [verification](docs/STREAMING_TESTING.md).

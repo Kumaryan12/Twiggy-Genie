@@ -2,9 +2,11 @@
 
 Twiggy Genie combines conversational ordering, restaurant discovery and a shared basket with independent checkout approval and simulated tracking. FastAPI, PostgreSQL and the authenticated MCP endpoint enforce commerce policy. No real payment or delivery occurs.
 
-## Phase 10 local quick start
+## Phase 11 local quick start
 
-Try [Genie](http://localhost:3000/genie), [Explore](http://localhost:3000/explore) or the [developer guide](http://localhost:3000/developers). The live Groq check passed 12 of 16 early cases. See [test results](docs/FRONTEND_TESTING.md), [screenshots](docs/FRONTEND_ACCESSIBILITY.md), [walkthrough](docs/FRONTEND_WALKTHROUGH.md), [frontend architecture](docs/FRONTEND_ARCHITECTURE.md) and [design system](docs/DESIGN_SYSTEM.md).
+Genie streams real tool activity through the authenticated browser gateway. Order detail follows committed delivery events and falls back to status reads when disconnected. For protocol and recovery see [streaming architecture](docs/STREAMING_ARCHITECTURE.md), [SSE event reference](docs/SSE_EVENT_REFERENCE.md), [security](docs/STREAMING_SECURITY.md), [verification](docs/STREAMING_TESTING.md) and [agent reliability](docs/AGENT_RELIABILITY.md). Apply the forward migration before starting the updated API. Use one persistent private approval key across restarts.
+
+Try [Genie](http://localhost:3000/genie), [Explore](http://localhost:3000/explore) or the [developer guide](http://localhost:3000/developers). Both early runs passed 12 of 16 cases. See the [scenario comparison](docs/AGENT_RELIABILITY.md). See [test results](docs/FRONTEND_TESTING.md), [screenshots](docs/FRONTEND_ACCESSIBILITY.md), [walkthrough](docs/FRONTEND_WALKTHROUGH.md), [frontend architecture](docs/FRONTEND_ARCHITECTURE.md) and [design system](docs/DESIGN_SYSTEM.md).
 
 Complete [local setup](#local-setup) and [database setup](#database-and-api) first. For an existing seeded installation run from the repository root.
 

@@ -1,6 +1,6 @@
-# Genie HTTP contract for Phase 10
+# Genie HTTP contract for Phase 11
 
-Use the same API base as REST. Send `Authorization: Bearer <JWT>` on every request and `Content-Type: application/json` on POST. The normal login and evaluation token flows work. Browser origins must be listed in CORS_ORIGINS. No cookies, query parameters, redirects or SSE are needed. Durable IDs are UUID strings. Times are ISO 8601 with offsets. Bodies are bounded at 16 KiB, duplicate JSON members and undeclared fields are rejected. Monetary response fields ending in _paise are integers.
+Use the same API base as REST. Send `Authorization: Bearer <JWT>` on every request and `Content-Type: application/json` on POST. The normal login and evaluation token flows work. Browser origins must be listed in CORS_ORIGINS. These direct JSON routes require no cookies, redirects or SSE. Durable IDs are UUID strings. Times are ISO 8601 with offsets. Bodies are bounded at 16 KiB, duplicate JSON members and undeclared fields are rejected. Monetary response fields ending in _paise are integers.
 
 | Method and path | Request | Success |
 |---|---|---|
@@ -75,3 +75,7 @@ HTTP failures use the existing REST error object with status and code. 401 means
 The [session gateway](FRONTEND_ARCHITECTURE.md) handles bearer authentication for the web application. Direct FastAPI clients retain the contract above. The browser obtains an HttpOnly cookie when signing in. Call GET /api/auth/me with X-Twiggy set to web. Supply its session fingerprint as X-Session on subsequent authenticated calls along with X-Twiggy. The browser’s POST /api/auth/logout deletes the cookie.
 
 Turn responses now include recommendations, an array of up to five eligible matches from that turn. Each has restaurant_id, restaurant, dish_id, name, price_paise, eta_minutes, rating, spice, diet, allergens, allergens_known and jain_friendly. Treat these as historical display data. Revalidate adds using the current cart version. The message projection on conversation detail additionally exposes recommendations, tool_trace, status, error_code and duration_ms. Older records can have empty arrays or null metadata. Only the current pending_approval is actionable. The application never converts historical messages into checkout actions.
+
+## Phase 11
+
+Use [turn creation, status and replay](SSE_EVENT_REFERENCE.md) for incremental progress. The original /messages route remains synchronous. Each history entry additionally includes turn_id and execution. Traces now include measured duration_ms when available. The current pending resource remains the only browser approval authority.

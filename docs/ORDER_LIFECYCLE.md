@@ -80,6 +80,6 @@ Import OrderService from backend/app/orders.py. Construct `OrderService(db: Sess
 
 Only the first two correspond to mandatory future tools. The internal functions initialize(db, order), reconcile_order(db, state, instant) and reconcile_due_orders(db, instant, batch_size) in fulfilment.py require a caller-managed transaction. They are never public tool inputs.
 
-## Future event streaming
+## Phase 11 live tracking
 
-Start with an authenticated tracking snapshot and its version. On reconnect validate the subject and order again. Resume from a validated sequence using an owner join and sequence greater than the last committed value. Fetch in sequence order, deduplicate by order and sequence, send only committed events and close after the terminal event. Recheck authentication on reconnect or expiration. Never keep a row lock open across a network stream. Polling is the current integration.
+GET /api/orders/{order_id}/events projects committed history for the authenticated owner. Use [SSE replay](SSE_EVENT_REFERENCE.md) after reading detail, and reload detail on updates. Effective and recorded timestamps have distinct meanings. Subscription never writes a lifecycle event.

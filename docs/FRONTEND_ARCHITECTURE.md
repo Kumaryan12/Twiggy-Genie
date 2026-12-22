@@ -33,6 +33,6 @@ Logout deletes the session cookie. The original JWT remains valid until expiry. 
 - [Orders](../apps/web/app/orders.tsx) requests the owned detail every 10 seconds while active, skips hidden-page reads, stops at a terminal status or after 120 cycles and supports manual refresh. Cancellation requires another dialog and a current backend eligibility check. A failed cancellation refreshes the timeline. No refund is implied.
 - [Settings](../apps/web/app/account.tsx) edits only supported profile fields. Changes may invalidate an existing review. Genie cannot call this REST adapter. Temporary cap increases use the existing preference resource. The ₹400 saved profile cannot spend above ₹2,000. Use an independently funded account for that test.
 
-## Future streaming interface
+## Phase 11 update
 
-For Phase 11 consider an authenticated event envelope with conversation or order ID, monotonic sequence, resource version, event kind and an allowlisted display payload. Consume trace labels and timeline updates in the existing components. Deduplicate by sequence, refetch after gaps, and retain bounded polling for recovery. Keep approval decisions on the independent POST route. No streaming implementation is included.
+The original order polling description above is superseded by [live tracking](STREAMING_ARCHITECTURE.md). Genie submits turns, reads progress through same-origin fetch with session headers, then reloads authoritative detail. Session storage also remembers the manual review route for a page reload. Browser logout signals other tabs to unmount observers. No credentials or private decisions are broadcast.
