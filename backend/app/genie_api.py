@@ -28,6 +28,8 @@ class Message(Input):
     @field_validator("message")
     @classmethod
     def safe(cls, text):
+        if settings.environment == "production" and text.lstrip().startswith("/"):
+            raise ValueError("Development commands are disabled")
         if not text.strip() or SECRET.search(text):
             raise ValueError("Empty or sensitive input")
         return text.strip()
@@ -87,10 +89,17 @@ def report(cid, tid, start, reply):
 
 @router.post("/{cid}/messages")
 async def message(request: Request, uid: Owner, cid: UUID, body: Message):
-    work = await to_thread.run_sync(store.start, uid, cid, body)
-    if "reply" in work:
-        return work["reply"]
-    return await execute(request.headers["authorization"], uid, cid, body, work)
+    global claiming
+    if len(tasks) + claiming >= 8:
+        raise HTTPException(503, "turn_capacity")
+    claiming += 1
+    try:
+        work = await to_thread.run_sync(store.start, uid, cid, body)
+        if "reply" in work:
+            return work["reply"]
+        return await execute(request.headers["authorization"], uid, cid, body, work)
+    finally:
+        claiming -= 1
 
 
 tasks = set()
@@ -185,6 +194,9 @@ async def execute(auth, uid, cid, body, work):
     status = "stopped" if code else agent.status
     if code in {
         "ambiguous_item",
+        "ambiguous_cuisine",
+        "unavailable_cuisine",
+        "unknown_cuisine",
         "ambiguous_usual",
         "unknown_selection",
         "unknown_restriction",

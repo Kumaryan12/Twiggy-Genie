@@ -537,7 +537,7 @@ function Private({ path }: { path: string }) {
       review={() => {
         open("");
         if (a) show(true);
-        else if (!retry) submit("/preview", true);
+        else if (!retry) submit("Review my basket for checkout", true);
       }}
     />
   );

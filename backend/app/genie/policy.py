@@ -162,6 +162,9 @@ def authorize(name, args, text, cart, known):
 
 
 GUIDANCE = {
+    "unavailable_cuisine": "That cuisine isn't listed in the catalogue. Would you like to choose another cuisine or name a specific dish?",
+    "ambiguous_cuisine": "Which catalogue cuisine or specific dish should I look for?",
+    "unknown_cuisine": "I couldn't resolve that cuisine. Which catalogue cuisine or specific dish should I look for?",
     "ambiguous_usual": "Which exact dish would you like? I couldn't identify one unique match from repeated delivered purchases.",
     "personalization_disabled": "Turn on purchase-history personalization to find a usual dish, or specify what you want to order.",
     "reorder_cart_not_empty": "Your basket already has items. Review or clear them before reordering your last delivered meal.",

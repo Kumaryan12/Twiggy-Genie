@@ -39,8 +39,9 @@ PRIVATE = {
 
 
 class Stop(Exception):
-    def __init__(self, code):
+    def __init__(self, code, cuisines=()):
         self.code = code
+        self.cuisines = cuisines
         super().__init__(code)
 
 

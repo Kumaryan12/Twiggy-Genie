@@ -1388,3 +1388,46 @@ def test_historical_text_does_not_enter_preferences(client, monkeypatch, seeded)
                 and marker not in view.model_dump_json()
             )
         outer.rollback()
+
+
+@pytest.mark.parametrize(
+    ("message", "proposal", "expected"),
+    [
+        ("Find South Indian options", "Southern Indian food", None),
+        ("Find Georgian cuisine", "Georgian", "unavailable_cuisine"),
+        ("Find Georgian cuisine", "Chinese", "unavailable_cuisine"),
+        ("Find South Indian or Chinese dishes", "Asian", "ambiguous_cuisine"),
+        ("Find something for dinner", "Northern Europe", "ambiguous_cuisine"),
+    ],
+)
+def test_cuisine_recovery_uses_user_evidence(
+    client, monkeypatch, message, proposal, expected
+):
+    scripted(
+        monkeypatch, ("search_restaurants", {"cuisine": proposal, "max_total": 400})
+    )
+    reply = send(client, fresh(client), message).json()
+    assert reply["error_code"] == expected
+    searches = [
+        row for row in reply["tool_trace"] if row["tool"] == "search_restaurants"
+    ]
+    assert searches[0]["error_code"] == "unknown_cuisine"
+    assert len(searches) == (1 if expected else 2)
+    assert reply["metrics"]["model_calls"] == 1
+    assert not reply["cart"]["items"] and not reply["pending_approval"]
+    if expected:
+        assert reply["status"] == "clarification"
+        assert not reply["recommendations"]
+    else:
+        assert reply["recommendations"]
+        assert all(row["price_paise"] <= 40000 for row in reply["recommendations"])
+
+
+def test_production_review_without_dev_commands(client, monkeypatch):
+    user = fresh(client)
+    assert send(client, user, "/add D0001").json()["status"] == "completed"
+    monkeypatch.setattr(settings, "environment", "production")
+    assert send(client, user, "/preview").status_code == 422
+    assert send(client, user, "Review my basket for checkout").json()[
+        "pending_approval"
+    ]

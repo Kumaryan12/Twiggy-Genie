@@ -174,7 +174,8 @@ class Options(BaseModel):
 
 
 class DiscoveryError(Exception):
-    def __init__(self, code, status=422):
+    def __init__(self, code, status=422, **details):
+        self.details = details
         self.code = code
         self.status = status
         super().__init__(code)
@@ -332,7 +333,17 @@ class Discovery:
             if not self.db.scalar(
                 select(select(Restaurant.id).where(condition).exists())
             ):
-                raise DiscoveryError("unknown_cuisine")
+                raise DiscoveryError(
+                    "unknown_cuisine",
+                    supported_cuisines=list(
+                        self.db.scalars(
+                            select(Restaurant.cuisine)
+                            .distinct()
+                            .order_by(Restaurant.cuisine)
+                            .limit(32)
+                        )
+                    ),
+                )
             stmt = stmt.where(condition)
         return {
             r.id: (describe(r, self.instant), Point(lat=r.lat, lng=r.lng))

@@ -151,13 +151,16 @@ class Agent:
             event["error_code"] = code
             if code == "cart_version_conflict" and name != "view_cart":
                 self.cart = await self.call("view_cart")
-            raise Stop(code)
+            raise Stop(code, result["error"].get("supported_cuisines", []))
         return result
 
     async def prepare(self, state):
         self.cart = await self.call("view_cart")
         if self.memory.get("cart_id") != self.cart["cart_id"]:
             self.memory.pop("choices", None)
+        if self.text.casefold() == "review my basket for checkout":
+            self.proposal = ("preview_order", {})
+            return {"next_step": "execute"}
         command = re.fullmatch(
             r"/(preview|cart|add D[0-9]{4}(?: [1-9][0-9]?)?)", self.text
         )
@@ -359,6 +362,36 @@ class Agent:
         self.actions.append(name)
         self.answer = cart_text(self.cart)
 
+    async def discover(self, name, args):
+        explicit = match(
+            r"^(?:find|show(?: me)?|recommend|i want) ([\w -]{2,48}) cuisine[.!? ]*$",
+            self.text,
+        )
+        if explicit:
+            if match(r"\b(?:or|and)\b", explicit[1]):
+                raise Stop("ambiguous_cuisine")
+            args = args | {"cuisine": explicit[1].strip()}
+        try:
+            return await self.call(name, **args)
+        except Stop as exc:
+            if exc.code != "unknown_cuisine":
+                raise
+            proposed = args.get("cuisine", "")
+            if proposed and match(
+                r"(?<!\w)" + re.escape(proposed) + r"(?!\w)", self.text
+            ):
+                raise Stop("unavailable_cuisine") from None
+            grounded = [
+                cuisine
+                for cuisine in exc.cuisines
+                if isinstance(cuisine, str)
+                and match(r"(?<!\w)" + re.escape(cuisine) + r"(?!\w)", self.text)
+            ]
+            if len(grounded) != 1:
+                raise Stop("ambiguous_cuisine") from None
+            # Retry this read once. Other structured filters remain exactly as proposed.
+            return await self.call(name, **(args | {"cuisine": grounded[0]}))
+
     async def execute(self, state):
         name, args = self.proposal
         if name not in MODEL:
@@ -488,7 +521,7 @@ class Agent:
                 args["max_total"] = min(
                     int(strict[1]) - 1, args.get("max_total") or int(strict[1])
                 )
-            data = await self.call(name, **args)
+            data = await self.discover(name, args)
             rows = choices(name, data)
             self.memory["choices"] = rows
             self.answer = f"No compatible matches within {amount(self.cart['effective_budget_paise'])} and your dietary, allergy and availability limits. Would you like a different cuisine or to review the price and ETA limits?"
