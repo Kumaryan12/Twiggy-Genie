@@ -19,6 +19,7 @@ from .cart import (
 from .cart_schemas import Add, CartView, Constraints, Mutation, SetQuantity, Swap
 from .delivery import now
 from .models import (
+    Approval,
     Cart,
     CartAllergen,
     CartConstraints,
@@ -169,6 +170,60 @@ class CartService:
             self.db.rollback()
             raise
 
+    def _authorized_change(self, key, cart, rules, profile, data, op):
+        # Only the controller knows this random execution key. A key alone never
+        # grants authority. Require a live claimed row and its exact command.
+        if (
+            not key
+            or not key.startswith("genie.decision.")
+            or op not in {"clear", "constraints"}
+        ):
+            return
+        try:
+            execution_key = UUID(key.removeprefix("genie.decision."))
+        except ValueError:
+            raise CartError("invalid_decision") from None
+        kind = "clear" if op == "clear" else "preference"
+        grant = self.db.scalar(
+            select(Approval)
+            .filter_by(
+                execution_key=execution_key,
+                owner=self.uid,
+                status="executing",
+                kind=kind,
+            )
+            .where(Approval.expires > func.clock_timestamp())
+            .with_for_update()
+        )
+        if (
+            not grant
+            or grant.summary["cart_id"] != str(cart.id)
+            or grant.summary["version"] != cart.version
+        ):
+            raise CartError("invalid_decision")
+        if kind == "clear":
+            return
+        field = grant.summary["field"]
+        if field not in (
+            "max_total",
+            "max_eta",
+            "min_spice",
+            "max_spice",
+        ) or data.model_dump(exclude_unset=True, exclude={"expected_version"}) != {
+            field: grant.summary["proposed"]
+        }:
+            raise CartError("invalid_decision")
+        if field == "max_total" and data.max_total * 100 > profile.budget_paise:
+            raise CartError("budget_exceeded")
+        attr = "max_total_paise" if field == "max_total" else field
+        if getattr(rules, attr) != grant.summary["previous"] * (
+            100 if field == "max_total" else 1
+        ):
+            raise CartError("invalid_decision")
+        # Remove only the approved temporary cap, then use normal tightening,
+        # full revalidation, versioning and receipt persistence in this transaction.
+        setattr(rules, attr, None)
+
     def _command(self, profile, op, data, key, item_id):
         db = self.db
         if key:
@@ -185,6 +240,7 @@ class CartService:
         cart, c = self._active()
         if data.expected_version is not None and data.expected_version != cart.version:
             raise CartError("cart_version_conflict", current_version=cart.version)
+        self._authorized_change(key, cart, c, profile, data, op)
         rows, entries, extra, saved = locked_contents(db, cart)
         proposed, increased = propose(entries, op, data, item_id)
         if (

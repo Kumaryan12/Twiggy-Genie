@@ -1,0 +1,191 @@
+"""Authenticated conversation and decision resources."""
+
+import asyncio
+import json
+import logging
+from time import monotonic
+from typing import Annotated, Literal
+from uuid import UUID
+
+from anyio import to_thread
+from fastapi import APIRouter, Depends, HTTPException, Request
+from pydantic import Field, field_validator
+
+from .db import settings
+from .genie import approval, client, store
+from .genie.graph import Agent
+from .genie.model import SECRET
+from .genie.policy import guidance
+from .schemas import Input
+from .security import DB, Current
+
+
+class Message(Input):
+    message: str = Field(min_length=1, max_length=2000)
+    client_message_id: str = Field(pattern=r"^[a-zA-Z0-9_.:-]{1,100}$")
+
+    @field_validator("message")
+    @classmethod
+    def safe(cls, text):
+        if not text.strip() or SECRET.search(text):
+            raise ValueError("Empty or sensitive input")
+        return text.strip()
+
+
+class Decision(Input):
+    decision: Literal["approve", "reject"]
+
+
+def principal(request: Request, user: Current, db: DB):
+    if "origin" in request.headers and (
+        len(request.headers.getlist("origin")) != 1
+        or request.headers["origin"] not in settings.cors_origins
+    ):
+        raise HTTPException(403, "untrusted_origin")
+    uid = user.id
+    db.close()
+    return uid
+
+
+Owner = Annotated[UUID, Depends(principal)]
+router = APIRouter(prefix="/api/genie/conversations", tags=["Genie"])
+logger = logging.getLogger("twiggy")
+
+
+@router.post("", status_code=201)
+def create(uid: Owner, body: Input):
+    return store.create(uid)
+
+
+@router.get("")
+def conversations(uid: Owner):
+    return store.read(uid)
+
+
+@router.get("/{cid}")
+def detail(uid: Owner, cid: UUID):
+    return store.read(uid, cid)
+
+
+def report(cid, tid, start, reply):
+    logger.info(
+        json.dumps(
+            {
+                "event": "genie",
+                "conversation_id": str(cid),
+                "turn_id": str(tid),
+                "duration_ms": round((monotonic() - start) * 1000, 2),
+                "outcome": reply["status"],
+                "code": reply.get("error_code"),
+                "model": settings.groq_model,
+                **reply.get("metrics", {}),
+            }
+        )
+    )
+
+
+@router.post("/{cid}/messages")
+async def message(request: Request, uid: Owner, cid: UUID, body: Message):
+    work = await to_thread.run_sync(store.start, uid, cid, body)
+    if "reply" in work:
+        return work["reply"]
+    start = monotonic()
+    agent = None
+    code = None
+    metrics = {"model": settings.groq_model, "model_calls": 0, "tool_trace": []}
+    try:
+        async with (
+            asyncio.timeout(settings.genie_max_turn_seconds),
+            client.connect(request.headers["authorization"]) as commerce,
+        ):
+            agent = Agent(
+                commerce,
+                body.message,
+                work["turn"],
+                work["history"],
+                work["memory"],
+                metrics,
+            )
+            try:
+                await agent.run()
+            except client.Stop as exc:
+                code = exc.code
+    except TimeoutError:
+        code = "turn_timeout"
+    except Exception:  # noqa: BLE001 - transport errors may include credentials
+        code = "service_unavailable"
+    memory = agent.memory if agent else {}
+    cart = agent.cart if agent else None
+    if cart:
+        memory.update(
+            cart_id=cart["cart_id"],
+            version=cart["version"],
+            constraints=cart["constraints"],
+        )
+    answer = guidance(code) if code else agent.answer
+    if code and agent and agent.actions:
+        answer += " Completed steps include " + ", ".join(agent.actions) + "."
+    status = "stopped" if code else agent.status
+    if code in {
+        "ambiguous_item",
+        "unknown_selection",
+        "unknown_restriction",
+        "unknown_limit",
+        "one_limit",
+        "whole_line_only",
+        "intent_required",
+    }:
+        status = "clarification"
+    memory["clarification"] = answer if status == "clarification" else None
+    metrics.update(
+        tool_calls=len(metrics["tool_trace"]),
+        duration_ms=round((monotonic() - start) * 1000, 2),
+    )
+    reply = {
+        "conversation_id": str(cid),
+        "turn_id": str(work["turn"]),
+        "status": status,
+        "error_code": code,
+        "assistant_message": answer[:3000],
+        "cart": cart,
+        "pending_approval": None,
+        "metrics": metrics,
+        "tool_trace": metrics["tool_trace"],
+    }
+    result = await to_thread.run_sync(
+        store.finish, uid, cid, work, reply, memory, None if code else agent.approval
+    )
+    report(cid, work["turn"], start, result)
+    return result
+
+
+@router.post("/{cid}/approvals/{aid}/decision")
+async def decide(request: Request, uid: Owner, cid: UUID, aid: UUID, body: Decision):
+    start = monotonic()
+    claim = await to_thread.run_sync(store.claim, uid, cid, aid, body.decision)
+    if isinstance(claim, dict):
+        report(cid, aid, start, claim)
+        return claim
+    record, lease = claim
+    try:
+        async with (
+            asyncio.timeout(settings.genie_max_turn_seconds),
+            client.connect(request.headers["authorization"]) as commerce,
+        ):
+            result = await approval.dispatch(commerce, record)
+    except Exception:  # noqa: BLE001 - retain exact key and private material for recovery
+        result = None
+    response = await to_thread.run_sync(store.settle, uid, cid, aid, lease, result)
+    tool = {
+        "cancel": "cancel_order",
+        "clear": "clear_cart",
+        "preference": "update_cart_constraints",
+    }.get(record.kind, "place_order")
+    response["metrics"] = {
+        "model_calls": 0,
+        "tool_calls": int(result is not None),
+        "decision_tool": tool,
+        "duration_ms": round((monotonic() - start) * 1000, 2),
+    }
+    report(cid, aid, start, response)
+    return response

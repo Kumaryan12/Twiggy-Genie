@@ -1,0 +1,370 @@
+"""Bounded LangGraph planner. Private transport and approval data stay outside graph state."""
+
+import json
+import re
+from typing import TypedDict
+
+from langgraph.graph import END, START, StateGraph
+from langsmith import tracing_context
+
+from ..db import settings
+from . import model
+from .client import MODEL, PRIVATE, WRITES, Stop
+from .policy import authorize, match, relaxation, restrictions
+
+LABELS = {
+    "view_cart": "Checking your cart",
+    "search_restaurants": "Searching available restaurants",
+    "get_menu": "Checking the menu",
+    "get_dish": "Checking a dish",
+    "update_cart_constraints": "Applying your restrictions",
+    "preview_order": "Reviewing the order",
+    "track_order": "Tracking your order",
+    "list_orders": "Finding recent orders",
+    "place_order": "Submitting your decision",
+    "cancel_order": "Requesting cancellation",
+    "clear_cart": "Clearing your cart",
+}
+
+
+class State(TypedDict):
+    next_step: str
+
+
+def amount(paise):
+    return f"₹{paise / 100:g}"
+
+
+def cart_text(cart):
+    lines = ", ".join(f"{i['quantity']} × {i['name']}" for i in cart["items"])
+    if not lines:
+        return "Your cart is empty."
+    if not cart["valid"]:
+        affected = ", ".join(
+            i["name"]
+            for i in cart["items"]
+            if i["item_id"] in cart["affected_item_ids"]
+        )
+        return f"Please review {affected or lines}. Issues include {', '.join(cart['reasons'])}. Shall I find compatible replacements?"
+    return f"{lines}. Total {amount(cart['total_paise'])}."
+
+
+def compact(cart):
+    return {
+        k: cart[k]
+        for k in (
+            "cart_id",
+            "version",
+            "constraints",
+            "effective_diet",
+            "effective_allergens",
+            "effective_budget_paise",
+            "total_paise",
+            "valid",
+            "reasons",
+        )
+    } | {
+        "items": [
+            {k: i[k] for k in ("name", "item_id", "dish_id", "quantity")}
+            for i in cart["items"]
+        ]
+    }
+
+
+def choices(name, data):
+    if name == "search_restaurants":
+        pairs = data["items"]
+    elif name == "get_dish":
+        pairs = [data]
+    else:
+        pairs = [{"restaurant": data["restaurant"], "dish": d} for d in data["items"]]
+    return [
+        {
+            "restaurant_id": p["restaurant"]["id"],
+            "restaurant": p["restaurant"]["name"],
+            "dish_id": d["id"],
+            "name": d["name"],
+            "price_paise": d["price"]["unit_paise"],
+            "eta_minutes": d["delivery"]["eta_minutes"],
+            "rating": d["rating"],
+            "spice": d["spice_level"],
+            "diet": d["veg_type"],
+            "allergens": d["allergens"],
+            "allergens_known": d["allergens_known"],
+            "jain_friendly": d["jain_friendly"],
+        }
+        for p in pairs
+        for d in [p["dish"]]
+        if d["eligible"]
+    ][:5]
+
+
+class Agent:
+    def __init__(self, commerce, text, turn, history, memory, metrics):
+        self.commerce = commerce
+        self.text = text
+        self.turn = turn
+        self.history = history
+        self.memory = memory.copy()
+        self.metrics = metrics
+        self.seen = set()
+        self.cart = None
+        self.answer = ""
+        self.approval = None
+        self.status = "completed"
+        self.code = None
+        self.proposal = None
+        self.patch = {}
+        self.actions = []
+
+    async def call(self, name, **args):
+        trace = self.metrics["tool_trace"]
+        if len(trace) >= settings.genie_max_tool_calls:
+            raise Stop("tool_limit")
+        event = {
+            "tool": name,
+            "label": LABELS.get(name, "Updating your cart"),
+            "outcome": "unknown",
+        }
+        trace.append(event)
+        result = await self.commerce.call(name, args)
+        event["outcome"] = result["outcome"]
+        if "error" in result:
+            code = result["error"]["code"]
+            event["error_code"] = code
+            if code == "cart_version_conflict" and name != "view_cart":
+                self.cart = await self.call("view_cart")
+            raise Stop(code)
+        return result
+
+    async def prepare(self, state):
+        self.cart = await self.call("view_cart")
+        if self.memory.get("cart_id") != self.cart["cart_id"]:
+            self.memory.pop("choices", None)
+        command = re.fullmatch(
+            r"/(preview|cart|add D[0-9]{4}(?: [1-9][0-9]?)?)", self.text
+        )
+        if command:
+            parts = self.text.split()
+            self.proposal = (
+                "view_cart" if parts[0] == "/cart" else "preview_order",
+                {},
+            )
+            if parts[0] == "/add":
+                self.proposal = (
+                    "add_to_cart",
+                    {
+                        "dish_id": parts[1],
+                        "quantity": int(parts[2]) if len(parts) > 2 else 1,
+                    },
+                )
+            return {"next_step": "execute"}
+        if self.text.lower().strip(" .!?") in {
+            "yes",
+            "approve",
+            "no",
+            "confirmed",
+            "place it",
+        }:
+            self.answer = "Use the decision buttons on the exact preview. Request a new preview if needed."
+            self.status = "clarification"
+            return {"next_step": "finish"}
+        if match(
+            r"^\s*(?:order something|something nice|order food)[.!? ]*$", self.text
+        ):
+            self.answer = model.QUESTIONS["WHICH_FOOD"]
+            self.status = "clarification"
+            return {"next_step": "finish"}
+        if len(self.cart["items"]) != 1 and match(
+            r"^(make it (?:\d+|one|two|three|four|five|six|seven|eight|nine|ten)|remove that|double it)\b",
+            self.text,
+        ):
+            raise Stop("ambiguous_item")
+        self.patch = restrictions(self.text, self.cart)
+        if change := relaxation(self.patch, self.cart):
+            self.approval = ("preference", change)
+            self.answer = f"Change {change['field']} from {change['previous']} to {change['proposed']} for this cart? Your saved ceiling still applies."
+            return {"next_step": "finish"}
+        if self.patch:
+            await self.mutate("update_cart_constraints", self.patch)
+            if self.cart["items"] and not self.cart["valid"]:
+                return {"next_step": "finish"}
+        if not settings.groq_api_key.get_secret_value():
+            raise Stop("model_unavailable")
+        return {"next_step": "plan"}
+
+    async def plan(self, state):
+        if self.metrics["model_calls"] >= settings.genie_max_model_calls:
+            raise Stop("model_limit")
+        self.metrics["model_calls"] += 1
+        context = {
+            "request": self.text,
+            "history": self.history,
+            "current_cart": compact(self.cart),
+            "references": self.memory,
+            "executed": self.actions,
+            "last_result": self.answer[:700],
+        }
+        while (
+            len(json.dumps(context).encode()) > settings.genie_max_history_tokens
+            and context["history"]
+        ):
+            context["history"] = context["history"][1:]
+        self.proposal = await model.propose(
+            context, self.commerce.definitions, self.metrics
+        )
+        name, _ = self.proposal
+        if name in model.QUESTIONS or name == "DONE":
+            if name != "DONE" or not self.answer:
+                self.answer = model.QUESTIONS.get(name, model.QUESTIONS["WHICH_FOOD"])
+                self.status = "clarification"
+            return {"next_step": "finish"}
+        return {"next_step": "execute"}
+
+    async def mutate(self, name, args):
+        key = f"{self.turn}.{len(self.actions)}"
+        self.cart = await self.call(
+            name, **args, expected_version=self.cart["version"], idempotency_key=key
+        )
+        self.actions.append(name)
+        self.answer = cart_text(self.cart)
+
+    async def execute(self, state):
+        name, args = self.proposal
+        if name not in MODEL:
+            raise Stop("forbidden_tool")
+        if set(args) & PRIVATE or not set(args) <= set(
+            self.commerce.schemas[name]["properties"]
+        ):
+            raise Stop("invalid_arguments")
+        self.commerce.validate(name, args)
+        signature = (name, json.dumps(args, sort_keys=True))
+        if signature in self.seen:
+            raise Stop("repeated_call")
+        self.seen.add(signature)
+        known = (
+            {d["dish_id"] for d in self.memory.get("choices", [])}
+            | {i["dish_id"] for i in self.cart["items"]}
+            | set(re.findall(r"\bD\d{4}\b", self.text))
+        )
+        authorize(name, args, self.text, self.cart, known)
+        if name == "update_cart_constraints":
+            if args != self.patch or not self.patch:
+                raise Stop("ungrounded_constraint")
+            # The controller already applied this exact user instruction.
+            return {"next_step": "plan"}
+        if name in WRITES:
+            if (
+                name == "add_to_cart"
+                and not match(r"\b(add|order|get me|put|take|buy)\b", self.text)
+                and not self.cart["items"]
+            ):
+                raise Stop("intent_required")
+            if name == "add_to_cart":
+                args.setdefault("quantity", 1)
+                if any(
+                    n == "add_to_cart"
+                    and json.loads(a).get("dish_id") == args.get("dish_id")
+                    and a != signature[1]
+                    for n, a in self.seen
+                ):
+                    raise Stop("repeated_call")
+            await self.mutate(name, args)
+            if not self.text.startswith("/") and match(
+                r"\b(and|then|checkout|preview)\b", self.text
+            ):
+                return {"next_step": "plan"}
+        elif name == "preview_order":
+            preview = await self.call(name, expected_version=self.cart["version"])
+            self.approval = ("purchase", preview)
+            self.answer = f"Review the order for {amount(preview['total_paise'])} and explicitly approve or reject it."
+        elif name == "clear_cart":
+            self.approval = ("clear", self.cart)
+            self.answer = (
+                "Clear every item in this cart? Order restrictions will remain."
+            )
+        elif name in {"track_order", "cancel_order"}:
+            order = await self.call("track_order", order_id=args.get("order_id"))
+            self.memory["orders"] = [
+                {k: order[k] for k in ("order_id", "reference", "status")}
+            ]
+            self.answer = f"{order['reference']} is {order['status']}. Original ETA about {order['original_eta_minutes']} min."
+            if order["remaining_wall_seconds"] is not None:
+                self.answer += f" About {order['remaining_wall_seconds']} seconds left in this simulation."
+            if name == "cancel_order":
+                if not order["can_cancel"]:
+                    raise Stop("cancellation_closed")
+                self.approval = ("cancel", self.memory["orders"][0])
+                self.answer += " Cancel this order?"
+        elif name == "view_cart":
+            self.answer = cart_text(self.cart)
+        elif name == "list_orders":
+            data = await self.call(name, **args)
+            orders = [
+                {k: i["fulfilment"][k] for k in ("order_id", "reference", "status")}
+                for i in data["items"][:5]
+            ]
+            self.memory["orders"] = orders
+            self.answer = (
+                ", ".join(f"{i['reference']} is {i['status']}" for i in orders)
+                or "No orders found."
+            )
+            if orders and match(r"\b(track|cancel)\b", self.text):
+                self.actions.append(name)
+                return {"next_step": "plan"}
+        else:
+            if set(args) & {"exclude_allergens", "diet", "jain_friendly"}:
+                tags = set(args.get("exclude_allergens") or [])
+                if (
+                    not tags <= set(self.cart["effective_allergens"])
+                    or (
+                        args.get("diet") and args["diet"] != self.cart["effective_diet"]
+                    )
+                    or (
+                        args.get("jain_friendly")
+                        and self.cart["effective_diet"] != "jain"
+                    )
+                ):
+                    raise Stop("unknown_restriction")
+            data = await self.call(name, **args)
+            rows = choices(name, data)
+            self.memory["choices"] = rows
+            self.answer = "No compatible matches. Would you like a different cuisine or to review the price and ETA limits?"
+            if rows:
+                self.answer = "\n".join(
+                    f"{n}. {d['name']} ({d['dish_id']}) at {d['restaurant']} · {amount(d['price_paise'])} · {d['rating']}/5 · about {d['eta_minutes']} min"
+                    for n, d in enumerate(rows, 1)
+                )
+                if match(r"\bbest\b", self.text):
+                    self.answer = (
+                        f"First by {args.get('sort', 'rating')} among eligible matches. "
+                        + self.answer.splitlines()[0]
+                    )
+                    self.memory["choices"] = rows[:1]
+                self.actions.append(name)
+                if match(
+                    r"\b(add|order|swap|replace|get me|put|instead|buy)\b"
+                    if name == "get_menu"
+                    else r"\b(add|order|swap|replace|get me|put|instead|buy|menu)\b",
+                    self.text,
+                ):
+                    return {"next_step": "plan"}
+        return {"next_step": "finish"}
+
+    async def run(self):
+        builder = StateGraph(State)
+        builder.add_node("prepare", self.prepare)
+        builder.add_node("plan", self.plan)
+        builder.add_node("execute", self.execute)
+        builder.add_edge(START, "prepare")
+        for node in ("prepare", "plan", "execute"):
+            builder.add_conditional_edges(
+                node,
+                lambda s: s["next_step"],
+                {"finish": END, "plan": "plan", "execute": "execute"},
+            )
+        with tracing_context(enabled=False):
+            await builder.compile().ainvoke(
+                {"next_step": "prepare"},
+                {"recursion_limit": 2 * settings.genie_max_model_calls + 6},
+            )

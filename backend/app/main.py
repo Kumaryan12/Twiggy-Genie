@@ -15,6 +15,7 @@ from .cart_api import router as cart_router
 from .catalogue import DiscoveryError
 from .db import settings
 from .discovery_api import router as catalogue_router
+from .genie_api import router as genie_router
 from .mcp_server import ProtocolBoundary, lifespan
 from .order_api import router as order_router
 from .request_limits import RequestLimits
@@ -30,6 +31,7 @@ app.add_middleware(
     allow_headers=["Authorization", "Content-Type", "Idempotency-Key"],
 )
 app.include_router(router)
+app.include_router(genie_router)
 app.include_router(cart_router)
 app.include_router(order_router)
 app.include_router(catalogue_router)

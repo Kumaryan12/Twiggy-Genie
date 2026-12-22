@@ -66,7 +66,7 @@ def test_backfill(shop):
         command.downgrade(cfg, "c61f9182a040")
         assert original() == before
         command.upgrade(cfg, "head")
-        revision = ScriptDirectory.from_config(cfg).get_revision("head").module
+        revision = ScriptDirectory.from_config(cfg).get_revision("d74e1f9027b1").module
         from alembic.migration import MigrationContext
         from alembic.operations import Operations
 
