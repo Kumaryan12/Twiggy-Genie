@@ -75,6 +75,7 @@ test.describe("loopback commerce", () => {
     await p.getByLabel("peanut").check();
     await button(p, "Create account").click();
     await button(p, "Sign out").click();
+    await p.waitForURL("/");
     await p.goto("/login");
     await fill();
     await button(p, "Log in").click();

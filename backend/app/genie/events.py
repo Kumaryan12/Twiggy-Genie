@@ -78,7 +78,13 @@ def checked(kind, payload):
     fields = payload.copy()
     if kind.startswith("tool."):
         name = fields.pop("tool")
-        if name not in MODEL or fields.pop("label") != LABELS[name]:
+        label = fields.pop("label")
+        legacy = (
+            name
+            in {"add_to_cart", "update_cart_item", "remove_cart_item", "swap_cart_item"}
+            and label == "Updating your cart"
+        )
+        if name not in MODEL or (not legacy and label != LABELS[name]):
             raise ValueError("invalid tool event")
     SHAPES[kind].model_validate(fields)
     return payload

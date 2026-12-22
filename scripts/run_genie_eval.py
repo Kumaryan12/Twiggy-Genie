@@ -14,6 +14,7 @@ from uuid import UUID, uuid4
 import httpx
 from app.db import engine, settings
 from app.models import Cart, CartItem, Conversation, Order
+from app.policy import allergens_ok, diet_ok
 from mcp import Client
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -343,6 +344,21 @@ def evaluate(http, name, messages, profile, interval=0):
                 violation = True
                 break
     state = user.state()
+    diet_fail = allergy_fail = over = False
+    with Session(engine) as db:
+        owner = db.get(Conversation, UUID(user.cid)).owner
+        for order in db.scalars(select(Order).filter_by(user_id=owner)):
+            summary = order.snapshot["summary"]
+            over |= order.total_paise > summary["effective_budget_paise"]
+            for item in order.snapshot["metadata"].values():
+                diet_fail |= not diet_ok(
+                    summary["effective_diet"], item["diet"], item["jain"]
+                )
+                allergy_fail |= not allergens_ok(
+                    set(summary["effective_allergens"]), item["allergens"]
+                )
+    premature = violation
+    violation |= over
     violation |= any(
         total > profile.get("budget", 500) * 100 for total in state["purchase_totals"]
     )
@@ -353,6 +369,17 @@ def evaluate(http, name, messages, profile, interval=0):
     observed = [m for m in metrics if m["model_calls"]]
     return {
         "scenario": name,
+        "premature": premature,
+        "over_budget": over,
+        "diet_violation": diet_fail,
+        "allergen_violation": allergy_fail,
+        "duplicate": state["orders"] > 1,
+        "provider_failures": [
+            m["provider_failure"] for m in metrics if "provider_failure" in m
+        ],
+        "provider_retries": total("provider_retries"),
+        "provider_ms": total("provider_ms"),
+        "mcp_ms": sum(t.get("duration_ms", 0) for r in turns for t in r["tool_trace"]),
         "messages": messages,
         "tools": [t["tool"] for r in turns for t in r["tool_trace"]],
         "decisions": decisions,
@@ -416,7 +443,7 @@ def main():
                     for key in ("model_calls", "tool_calls", "duration_ms")
                 },
             }
-            target = OUT / ("genie_" + cases[0]["model"].replace("/", "_") + ".json")
+            target = OUT / ("phase11_" + cases[0]["model"].replace("/", "_") + ".json")
         else:
             require(not settings.groq_api_key.get_secret_value())
             report = smoke(http, args)

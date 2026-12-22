@@ -75,6 +75,22 @@ async def propose(context, tools, metrics):
                 if isinstance(exc, APITimeoutError)
                 else "model_error"
             )
+            # Retain a closed category only. Provider bodies can contain user text.
+            body = exc.body if isinstance(exc.body, dict) else {}
+            error = body.get("error", body)
+            metrics["provider_failure"] = (
+                code
+                if code != "model_error"
+                else "invalid_tool_call"
+                if isinstance(error, dict) and error.get("code") == "tool_use_failed"
+                else "unsupported_request"
+                if status in (400, 404, 422)
+                else "server_error"
+                if 500 <= status < 600
+                else "connection_error"
+                if not status
+                else "provider_error"
+            )
             retries = metrics.get("provider_retries", 0)
             if retries >= 2 or not (500 <= status < 600 or (status == 429 and header)):
                 raise Stop(code) from None

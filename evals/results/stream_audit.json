@@ -1,0 +1,59 @@
+{
+  "utc": "2026-12-22T09:05:20.632797+00:00",
+  "simulation": "loopback",
+  "restart_verified": true,
+  "child_survived_restart": true,
+  "orders": 1,
+  "before_child": 0,
+  "parent_submit_to_child_submit_ms": 1762.83,
+  "timing_ms": {
+    "first_event": {
+      "n": 10,
+      "mean": 47.49,
+      "median": 46.39,
+      "p95": 62.68
+    },
+    "first_tool": {
+      "n": 10,
+      "mean": 160.92,
+      "median": 171.35,
+      "p95": 175.94
+    },
+    "complete": {
+      "n": 10,
+      "mean": 173.66,
+      "median": 171.81,
+      "p95": 189.57
+    },
+    "mcp_dispatch": {
+      "n": 10,
+      "mean": 6.1,
+      "median": 4.57,
+      "p95": 19.45
+    },
+    "resume_first": {
+      "n": 10,
+      "mean": 4.9,
+      "median": 4.87,
+      "p95": 6.06
+    },
+    "replay": {
+      "n": 10,
+      "mean": 4.95,
+      "median": 4.91,
+      "p95": 6.1
+    },
+    "fanout": {
+      "n": 4,
+      "mean": 13.72,
+      "median": 13.83,
+      "p95": 16.99
+    },
+    "journal_span": {
+      "n": 10,
+      "mean": 52.04,
+      "median": 49.31,
+      "p95": 78.41
+    }
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "first_ms": 75,
+  "tool_ms": 198,
+  "visible_progress_ms": 286,
+  "replayed_events": 8,
+  "reload_first_ms": 51,
+  "reload_to_cards_ms": 823,
+  "journal_to_browser_ms": [
+    60,
+    129,
+    120,
+    115
+  ],
+  "live_turns": 1,
+  "tracking_orders": 1,
+  "tracking_speed": 120,
+  "tracking_ms": [
+    63,
+    1001,
+    62,
+    61
+  ],
+  "journal_to_browser_ms_summary": {
+    "n": 4,
+    "mean": 106,
+    "median": 117.5,
+    "p95": 129
+  },
+  "tracking_ms_summary": {
+    "n": 4,
+    "mean": 296.75,
+    "median": 62.5,
+    "p95": 1001
+  },
+  "evaluation_duration_ms": {
+    "n": 16,
+    "mean": 1829.81,
+    "median": 1607.96,
+    "p95": 3905.66
+  },
+  "evaluation_provider_ms": {
+    "n": 16,
+    "mean": 1627.26,
+    "median": 1386.09,
+    "p95": 3440.04
+  },
+  "evaluation_mcp_ms": {
+    "n": 16,
+    "mean": 26.89,
+    "median": 29.38,
+    "p95": 58.57
+  }
+}

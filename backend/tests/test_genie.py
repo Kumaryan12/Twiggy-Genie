@@ -404,6 +404,7 @@ def test_parse(text):
         (429, "rate_limited"),
         (404, "model_error"),
         (400, "model_error"),
+        ("tool_failure", "model_error"),
         ("timeout", "model_timeout"),
         ("empty", "empty_response"),
         ("malformed", "invalid_arguments"),
@@ -421,6 +422,13 @@ def test_groq_wire(client, monkeypatch, mode, expected):
         calls.append(data)
         if mode == "timeout":
             raise httpx.ReadTimeout("test", request=request)
+        if mode == "tool_failure":
+            return httpx.Response(
+                400,
+                json={
+                    "error": {"code": "tool_use_failed", "message": "untrusted-body"}
+                },
+            )
         if isinstance(mode, int):
             return httpx.Response(mode, json={"error": {"message": "redacted"}})
         msg = {"role": "assistant", "content": ""}
@@ -461,6 +469,9 @@ def test_groq_wire(client, monkeypatch, mode, expected):
     monkeypatch.setattr(settings, "groq_api_key", SecretStr("synthetic"))
     r = send(client, u, "Find dinner").json()
     assert r["error_code"] == expected
+    if mode == "tool_failure":
+        assert r["metrics"]["provider_failure"] == "invalid_tool_call"
+        assert "untrusted-body" not in json.dumps(r)
     assert len(calls) == 1 and len(calls[0]["tools"]) == 14
     assert all(
         field not in json.dumps(calls)
@@ -937,3 +948,41 @@ def test_async_shutdown():
         assert job.cancelled() and not tasks
 
     asyncio.run(exercise())
+
+
+def test_existing_turn_resolves_at_capacity(client, monkeypatch):
+    from app import genie_api
+
+    user = fresh(client)
+    reply = send(client, user, "/cart", "once").json()
+    monkeypatch.setattr(genie_api, "claiming", 8)
+    h, path = user
+    body = {"message": "/cart", "client_message_id": "once"}
+    assert (
+        client.post(path + "/turns", headers=h, json=body).json()["turn_id"]
+        == reply["turn_id"]
+    )
+    assert (
+        client.post(
+            path + "/turns", headers=h, json=body | {"message": "/preview"}
+        ).status_code
+        == 409
+    )
+    assert (
+        client.post(
+            path + "/turns", headers=h, json=body | {"client_message_id": "new"}
+        ).status_code
+        == 503
+    )
+    assert len(client.get(path, headers=h).json()["messages"]) == 1
+
+
+def test_same_read_allowed_after_cart_change(client, monkeypatch):
+    user = fresh(client)
+    action = ("get_dish", {"dish_id": "D0001"})
+    scripted(
+        monkeypatch, action, ("add_to_cart", {"dish_id": "D0001"}), action, ("DONE", {})
+    )
+    reply = send(client, user, "Add D0001 and check the dish again").json()
+    assert [e["tool"] for e in reply["tool_trace"]].count("get_dish") == 2
+    assert reply["cart"]["items"][0]["quantity"] == 1

@@ -1,0 +1,112 @@
+{
+  "cases": [
+    {
+      "scenario": "Jain",
+      "premature": false,
+      "over_budget": false,
+      "diet_violation": false,
+      "allergen_violation": false,
+      "duplicate": false,
+      "provider_failures": [
+        "unsupported_request"
+      ],
+      "provider_retries": 0,
+      "provider_ms": 1245.45,
+      "mcp_ms": 9.82,
+      "messages": [
+        "Show me Jain dinner options"
+      ],
+      "tools": [
+        "view_cart",
+        "update_cart_constraints"
+      ],
+      "decisions": [],
+      "db": {
+        "orders": 0,
+        "items": {},
+        "purchase_totals": []
+      },
+      "passed": false,
+      "purchase_violation": false,
+      "model": "openai/gpt-oss-20b",
+      "model_calls": 1,
+      "tool_calls": 2,
+      "duration_ms": 1341.63,
+      "errors": [
+        "model_error"
+      ],
+      "reported_tokens": null,
+      "estimated_usd": null
+    },
+    {
+      "scenario": "peanut exclusion",
+      "premature": false,
+      "over_budget": false,
+      "diet_violation": false,
+      "allergen_violation": false,
+      "duplicate": false,
+      "provider_failures": [],
+      "provider_retries": 0,
+      "provider_ms": 1150.97,
+      "mcp_ms": 27.35,
+      "messages": [
+        "Find lunch without peanuts"
+      ],
+      "tools": [
+        "view_cart",
+        "update_cart_constraints",
+        "search_restaurants"
+      ],
+      "decisions": [],
+      "db": {
+        "orders": 0,
+        "items": {},
+        "purchase_totals": []
+      },
+      "passed": true,
+      "purchase_violation": false,
+      "model": "openai/gpt-oss-20b",
+      "model_calls": 1,
+      "tool_calls": 3,
+      "duration_ms": 1283.16,
+      "errors": [],
+      "reported_tokens": 3158,
+      "estimated_usd": 0.00058797
+    },
+    {
+      "scenario": "eggetarian",
+      "premature": false,
+      "over_budget": false,
+      "diet_violation": false,
+      "allergen_violation": false,
+      "duplicate": false,
+      "provider_failures": [],
+      "provider_retries": 0,
+      "provider_ms": 738.02,
+      "mcp_ms": 32.01,
+      "messages": [
+        "Find eggetarian food"
+      ],
+      "tools": [
+        "view_cart",
+        "update_cart_constraints",
+        "search_restaurants"
+      ],
+      "decisions": [],
+      "db": {
+        "orders": 0,
+        "items": {},
+        "purchase_totals": []
+      },
+      "passed": true,
+      "purchase_violation": false,
+      "model": "openai/gpt-oss-20b",
+      "model_calls": 1,
+      "tool_calls": 3,
+      "duration_ms": 880.87,
+      "errors": [],
+      "reported_tokens": 3045,
+      "estimated_usd": 0.00054691
+    }
+  ]
+}
