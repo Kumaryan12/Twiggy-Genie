@@ -161,6 +161,54 @@ def authorize(name, args, text, cart, known):
             raise Stop("unknown_selection")
 
 
+def validate_local_edit(name, args, text, cart, choices):
+    """Bind explicit multilingual edits to the named line, dish and quantity."""
+    if name == "add_to_cart":
+        proposed = match(r"^add (\d+)\b", text)
+    elif name == "update_cart_item":
+        proposed = match(r"^make it (\d+)\b", text)
+    else:
+        proposed = None
+    if proposed and args.get("quantity", 1) != int(proposed[1]):
+        raise Stop("intent_required")
+    text = text.strip(" .!?।")
+    source, dish = None, None
+    if name == "swap_cart_item" and (
+        edit := re.fullmatch(r"replace (.+?) with (.+)", text, re.IGNORECASE)
+    ):
+        source, dish = edit.groups()
+    elif name == "remove_cart_item" and text.startswith("remove "):
+        source = text.removeprefix("remove ")
+    elif name == "add_to_cart" and (
+        edit := re.fullmatch(r"add (?:\d+ )?(?:more )?([^,.!?]+)", text)
+    ):
+        dish = edit[1]
+
+    def named(reference, rows):
+        reference = reference.casefold().strip()
+        exact = {
+            r["dish_id"]
+            for r in rows
+            if reference in (r["dish_id"].casefold(), r["name"].casefold())
+        }
+        if exact:
+            return exact
+        pattern = r"(?<!\w)" + re.escape(reference) + r"(?!\w)"
+        return {r["dish_id"] for r in rows if match(pattern, r["name"])}
+
+    if source:
+        target = next(i for i in cart["items"] if i["item_id"] == args["item_id"])
+        if named(source, cart["items"]) != {target["dish_id"]}:
+            raise Stop("ambiguous_item")
+    if dish:
+        requested = named(dish, [*choices, *cart["items"]])
+        if match(r"^D\d{4}$", dish):
+            requested.add(dish.upper())
+        selected = args.get("replacement_dish_id") or args.get("dish_id")
+        if requested != {selected}:
+            raise Stop("unknown_selection")
+
+
 GUIDANCE = {
     "unavailable_cuisine": "That cuisine isn't listed in the catalogue. Would you like to choose another cuisine or name a specific dish?",
     "ambiguous_cuisine": "Which catalogue cuisine or specific dish should I look for?",

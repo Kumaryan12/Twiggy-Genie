@@ -13,6 +13,7 @@ import { Mark } from "./brand";
 import { type Message, type Cart, explain } from "./api";
 import { Food } from "./catalogue";
 import { type Change } from "./ui";
+import { VoiceControls } from "./voice";
 const prompts = [
   ["Find something spicy under ₹300", Flame],
   ["Suggest a vegetarian dinner", Leaf],
@@ -40,6 +41,7 @@ export function ChatView({
 }) {
   const [text, set] = useState("");
   const bottom = useRef<HTMLDivElement>(null);
+  const latest = messages.at(-1);
   useEffect(() => {
     if (messages.length) bottom.current?.scrollIntoView({ block: "nearest" });
   }, [messages, busy]);
@@ -139,6 +141,21 @@ export function ChatView({
             Send
           </button>
         </div>
+        <VoiceControls
+          disabled={busy}
+          finalReply={
+            latest?.execution === "running" ? null : latest?.assistant_message
+          }
+          onTranscript={(transcript) => {
+            set((draft) =>
+              [draft.trimEnd(), transcript]
+                .filter(Boolean)
+                .join(" ")
+                .slice(0, 2000),
+            );
+            document.getElementById("message")?.focus();
+          }}
+        />
         <small>
           {evaluation
             ? "Evaluation · Commands /cart, /preview, /add D0001 1"

@@ -589,6 +589,28 @@ input[type="checkbox"] {
   text-align: center;
   margin-top: 9px;
 }
+.voice-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding-top: 6px;
+}
+.voice-tools select {
+  padding: 6px;
+  max-width: 100%;
+}
+.voice-tools .icon {
+  min-width: 40px;
+  min-height: 40px;
+}
+.voice-note,
+.voice-status {
+  font-size: 0.78rem;
+}
+.voice-status {
+  flex-basis: 100%;
+}
 .toast {
   position: fixed;
   bottom: 18px;

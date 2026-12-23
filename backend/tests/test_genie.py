@@ -109,6 +109,102 @@ def scripted(monkeypatch, *steps):
     return contexts
 
 
+@pytest.mark.parametrize(
+    ("message", "normalized"),
+    [
+        ("add D0001 2", "add D0001 2"),
+        (
+            "Bhai 300 ke andar kuch spicy veg khana chahiye",
+            "bhai under 300 kuch spicy veg khana chahiye",
+        ),
+        ("मेरा बजट चार सौ है", "मेरा budget 400 है"),
+        ("Ek aur naan add kar do", "add 1 more naan"),
+        ("Do ki jagah ek kar do", "make it 1 from 2"),
+        ("Chicken hata do, paneer add karo", "replace chicken with paneer"),
+        (
+            "Mujhe paneer order karna hai, peanuts nahi hone chahiye",
+            "order paneer, without peanuts",
+        ),
+        ("मेरा ऑर्डर कहाँ तक पहुँचा?", "track order?"),
+    ],
+)
+def test_multilingual_evidence(message, normalized):
+    from app.genie.language import evidence
+
+    assert evidence(message) == normalized
+
+
+def test_hinglish_constraints_and_quantity(client, monkeypatch):
+    u = fresh(client, budget=500)
+    contexts = scripted(
+        monkeypatch,
+        ("add_to_cart", {"dish_id": "D0001", "quantity": 1}),
+        ("add_to_cart", {"dish_id": "D0001", "quantity": 1}),
+    )
+    reply = send(client, u, "Bhai 300 ke andar kuch spicy veg khana chahiye").json()
+    assert reply["metrics"]["model_calls"] == 0
+    assert reply["cart"]["effective_budget_paise"] == 30000
+    assert (
+        reply["recommendations"]
+        or "compatible option nahi mila" in reply["assistant_message"]
+    )
+    raise_budget = send(client, u, "Mera budget 600 hai").json()
+    assert raise_budget["cart"]["effective_budget_paise"] == 30000
+    assert raise_budget["pending_approval"]["kind"] == "preference"
+    decide(client, u, raise_budget["pending_approval"])
+    assert send(client, u, "/cart").json()["cart"]["effective_budget_paise"] <= 50000
+
+    u = fresh(client)
+    cart = send(client, u, "/add D0001").json()["cart"]
+    blocked = send(client, u, "Do aur Mysore Masala Dosa add kar do").json()
+    assert blocked["error_code"] == "intent_required"
+    assert blocked["cart"]["items"] == cart["items"]
+    added = send(client, u, "Ek aur Mysore Masala Dosa add kar do").json()
+    assert added["cart"]["items"][0]["quantity"] == 2
+    assert contexts[-1]["request"] == "Ek aur Mysore Masala Dosa add kar do"
+    assert contexts[-1]["explicit_language_evidence"] == "add 1 more mysore masala dosa"
+    adjusted = send(client, u, "दो की जगह एक कर दो").json()
+    assert adjusted["metrics"]["model_calls"] == 0
+    assert adjusted["cart"]["items"][0]["quantity"] == 1
+    stale = send(client, u, "Do ki jagah ek kar do").json()
+    assert stale["error_code"] == "ambiguous_item"
+    assert stale["cart"]["items"][0]["quantity"] == 1
+
+
+def test_hindi_allergen_negation_and_approval(client, monkeypatch):
+    u = fresh(client)
+    send(client, u, "/add D0003")
+    scripted(monkeypatch)
+    reply = send(client, u, "मुझे ग्लूटेन नहीं चाहिए").json()
+    assert "gluten" in reply["cart"]["effective_allergens"]
+    assert not reply["cart"]["valid"]
+    assert reply["cart"]["items"][0]["dish_id"] == "D0003"
+    assert (
+        send(client, u, "Veg nahi chahiye").json()["error_code"]
+        == "unknown_restriction"
+    )
+
+    u = fresh(client)
+    prepare(client, u)
+    for message in ("Haan order kar do", "हाँ कर दो", "confirm kar do"):
+        r = send(client, u, message).json()
+        assert r["status"] == "clarification"
+        assert r["metrics"]["model_calls"] == 0
+        assert r.get("order") is None
+    # Only the authenticated decision endpoint can produce a receipt.
+    ordinary = send(client, u, "Order preview dikhao").json()["pending_approval"]
+    placed = decide(client, u, ordinary).json()
+    assert placed["status"] == "order_placed"
+    tracked = send(client, u, "Mera order kahan tak pahucha?").json()
+    assert tracked["metrics"]["model_calls"] == 0
+    assert "PLACED" in tracked["assistant_message"]
+    cancelled = send(client, u, "Order cancel kar do").json()
+    assert cancelled["pending_approval"]["kind"] == "cancel"
+    assert (
+        decide(client, u, cancelled["pending_approval"]).json()["status"] == "cancelled"
+    )
+
+
 def test_history(client, monkeypatch):
     user = fresh(client)
     h, path = user

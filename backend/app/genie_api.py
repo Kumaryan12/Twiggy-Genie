@@ -188,8 +188,16 @@ async def execute(auth, uid, cid, body, work):
             version=cart["version"],
             constraints=cart["constraints"],
         )
+    localized_error = {
+        "ambiguous_item": "which_item",
+        "budget_exceeded": "budget",
+        "allergen_conflict": "allergy",
+        "unknown_restriction": "restriction",
+    }.get(code)
     answer = guidance(code) if code else agent.answer
-    if code and agent and agent.actions:
+    if localized_error and agent:
+        answer = agent.saying(localized_error, answer)
+    if code and agent and agent.actions and agent.language == "en":
         answer += " Completed steps include " + ", ".join(agent.actions) + "."
     status = "stopped" if code else agent.status
     if code in {

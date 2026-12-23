@@ -12,7 +12,8 @@ from ..db import settings
 from . import model
 from .client import MODEL, PRIVATE, WRITES, Stop
 from .events import LABELS
-from .policy import authorize, match, relaxation, restrictions
+from .language import consent, evidence, language, line
+from .policy import authorize, match, relaxation, restrictions, validate_local_edit
 
 
 class State(TypedDict):
@@ -97,7 +98,9 @@ class Agent:
 
     def __init__(self, commerce, text, turn, history, memory, metrics):
         self.commerce = commerce
-        self.text = text
+        self.original = text
+        self.language = language(text)
+        self.text = evidence(text)
         self.turn = turn
         self.history = history
         self.memory = memory.copy()
@@ -161,6 +164,12 @@ class Agent:
         if self.text.casefold() == "review my basket for checkout":
             self.proposal = ("preview_order", {})
             return {"next_step": "execute"}
+        if match(
+            r"^(?:order preview dikhao|basket review karo|ऑर्डर की समीक्षा करो)\s*[.!?।]*$",
+            self.original,
+        ):
+            await self.preview()
+            return {"next_step": "finish"}
         command = re.fullmatch(
             r"/(preview|cart|add D[0-9]{4}(?: [1-9][0-9]?)?)", self.text
         )
@@ -179,14 +188,17 @@ class Agent:
                     },
                 )
             return {"next_step": "execute"}
-        if self.text.lower().strip(" .!?") in {
+        if consent(self.original) or self.text.lower().strip(" .!?") in {
             "yes",
             "approve",
             "no",
             "confirmed",
             "place it",
         }:
-            self.answer = "Use the decision buttons on the exact preview. Request a new preview if needed."
+            self.answer = self.saying(
+                "decision",
+                "Use the decision buttons on the exact preview. Request a new preview if needed.",
+            )
             self.status = "clarification"
             return {"next_step": "finish"}
         if match(
@@ -209,14 +221,91 @@ class Agent:
             await self.mutate("update_cart_constraints", self.patch)
             if self.cart["items"] and not self.cart["valid"]:
                 return {"next_step": "finish"}
+        if self.language != "en":
+            if match(
+                r"^(?:mera |मेरा )?(?:budget \d+(?: hai| है)?)\s*[.!?।]*$", self.text
+            ):
+                self.answer = line("saved", self.language)
+                return {"next_step": "finish"}
+            if quantity := match(
+                r"^make it (\d+)(?: from (\d+))?\s*[.!?।]*$", self.text
+            ):
+                if len(self.cart["items"]) != 1:
+                    raise Stop("ambiguous_item")
+                item = self.cart["items"][0]
+                if quantity[2] and int(quantity[2]) != item["quantity"]:
+                    raise Stop("ambiguous_item")
+                if not 1 <= int(quantity[1]) <= 20:
+                    raise Stop("intent_required")
+                self.proposal = (
+                    "update_cart_item",
+                    {
+                        "item_id": item["item_id"],
+                        "quantity": int(quantity[1]),
+                    },
+                )
+                return {"next_step": "execute"}
+            if match(r"^(?:track|cancel) order\s*[.!?।]*$", self.text):
+                data = await self.call("list_orders", page_size=5)
+                self.memory["orders"] = [
+                    {
+                        key: row["fulfilment"][key]
+                        for key in ("order_id", "reference", "status")
+                    }
+                    for row in data["items"]
+                ]
+                if len(data["items"]) != 1:
+                    self.answer = line("which_order", self.language)
+                    self.status = "clarification"
+                    return {"next_step": "finish"}
+                order = data["items"][0]["fulfilment"]
+                self.proposal = (
+                    "cancel_order" if self.text.startswith("cancel") else "track_order",
+                    {"order_id": order["order_id"]},
+                )
+                return {"next_step": "execute"}
+            if match(
+                r"^(?:bhai\s+)?(?:(?:under|within) \d+\s+)?(?:kuch |कुछ )?"
+                r"spicy\s+(?:(?:veg|vegetarian|jain)\s+)?(?:khana|food|खाना)"
+                r"(?:\s+(?:chahiye|चाहिए))?\s*[.!?।]*$",
+                self.text,
+            ):
+                filters = {"min_spice": 3, "page_size": 5}
+                strict = match(r"\bunder (\d+)\b", self.text)
+                if strict and int(strict[1]) > 1:
+                    filters["max_total"] = int(strict[1]) - 1
+                data = await self.call("search_restaurants", **filters)
+                self.show_choices(
+                    data,
+                    line("choices", self.language),
+                    line("no_choices", self.language),
+                )
+                return {"next_step": "finish"}
         if await self.history_or_grounded_request():
             return {"next_step": "finish"}
         if not settings.groq_api_key.get_secret_value():
             raise Stop("model_unavailable")
         return {"next_step": "plan"}
 
+    def saying(self, key, english, **values):
+        return english if self.language == "en" else line(key, self.language, **values)
+
+    async def preview(self):
+        preview = await self.call(
+            "preview_order", expected_version=self.cart["version"]
+        )
+        self.approval = ("purchase", preview)
+        total = amount(preview["total_paise"])
+        self.answer = self.saying(
+            "preview",
+            f"Review the order for {total} and explicitly approve or reject it.",
+            total=total,
+        )
+
     async def history_or_grounded_request(self):
         text = self.text.strip().rstrip(".!?")
+        if self.language != "en":
+            text = re.split(r",\s*without\b", text, maxsplit=1)[0]
         usual = match(r"^(?:please )?(?:reorder|order) my usual (.{2,120})$", text)
         if usual or match(
             r"^(?:please )?(?:reorder (?:my )?last (?:meal|order)|order the same thing as last time)$",
@@ -302,10 +391,16 @@ class Agent:
                     )
                     self.show_choices(
                         result,
-                        explanation
-                        + " Here are compatible alternatives under your current restrictions.",
-                        explanation
-                        + " I found no compatible alternatives under your current restrictions.",
+                        self.saying(
+                            "choices",
+                            explanation
+                            + " Here are compatible alternatives under your current restrictions.",
+                        ),
+                        self.saying(
+                            "no_choices",
+                            explanation
+                            + " I found no compatible alternatives under your current restrictions.",
+                        ),
                     )
                     return True
         return False
@@ -324,13 +419,15 @@ class Agent:
             raise Stop("model_limit")
         self.metrics["model_calls"] += 1
         context = {
-            "request": self.text,
+            "request": self.original,
             "history": self.history,
             "current_cart": compact(self.cart),
             "references": self.memory,
             "executed": self.actions,
             "last_result": self.answer[:700],
         }
+        if self.language != "en":
+            context["explicit_language_evidence"] = self.text
         while (
             len(json.dumps(context).encode()) > settings.genie_max_history_tokens
             and context["history"]
@@ -423,6 +520,10 @@ class Agent:
             | set(re.findall(r"\bD\d{4}\b", self.text))
         )
         authorize(name, args, self.text, self.cart, known)
+        if self.language != "en":
+            validate_local_edit(
+                name, args, self.text, self.cart, self.memory.get("choices", [])
+            )
         if name == "update_cart_constraints":
             if args != self.patch or not self.patch:
                 raise Stop("ungrounded_constraint")
@@ -449,10 +550,10 @@ class Agent:
                 r"\b(and|then|checkout|preview)\b", self.text
             ):
                 return {"next_step": "plan"}
+            if self.language != "en" and self.cart["valid"]:
+                self.answer = line("updated", self.language)
         elif name == "preview_order":
-            preview = await self.call(name, expected_version=self.cart["version"])
-            self.approval = ("purchase", preview)
-            self.answer = f"Review the order for {amount(preview['total_paise'])} and explicitly approve or reject it."
+            await self.preview()
         elif name == "clear_cart":
             self.approval = ("clear", self.cart)
             self.answer = (
@@ -466,11 +567,12 @@ class Agent:
             self.answer = f"{order['reference']} is {order['status']}. Original ETA about {order['original_eta_minutes']} min."
             if order["remaining_wall_seconds"] is not None:
                 self.answer += f" About {order['remaining_wall_seconds']} seconds left in this simulation."
+            self.answer = self.saying("tracking", self.answer, status=order["status"])
             if name == "cancel_order":
                 if not order["can_cancel"]:
                     raise Stop("cancellation_closed")
                 self.approval = ("cancel", self.memory["orders"][0])
-                self.answer += " Cancel this order?"
+                self.answer += " " + self.saying("cancel", "Cancel this order?")
         elif name == "view_cart":
             self.answer = cart_text(self.cart)
         elif name == "list_orders":
@@ -537,6 +639,8 @@ class Agent:
                     )
                     self.memory["choices"] = rows[:1]
                 self.recommendations = self.memory["choices"]
+                if self.language != "en":
+                    self.answer = line("choices", self.language) + "\n" + self.answer
                 self.actions.append(name)
                 if match(
                     r"\b(add|order|swap|replace|get me|put|instead|buy)\b"
@@ -545,6 +649,8 @@ class Agent:
                     self.text,
                 ):
                     return {"next_step": "plan"}
+            elif self.language != "en":
+                self.answer = line("no_choices", self.language)
         return {"next_step": "finish"}
 
     async def run(self):
