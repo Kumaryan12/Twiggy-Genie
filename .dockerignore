@@ -11,6 +11,8 @@
 !scripts/bootstrap_catalogue.py
 !scripts/inspect_dataset.py
 !scripts/seed_database.py
+!deploy/
+!deploy/render_start.py
 !data/
 !data/processed/
 !data/processed/dataset_summary.json

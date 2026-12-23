@@ -1,5 +1,22 @@
 # Deployment runbook for the authorized release
 
+## Render backend only
+
+Connect the private `main` branch to a Free Docker Web Service named `twiggy-genie-api`. Leave the root and Docker context at repository root, set Dockerfile Path to `./backend/Dockerfile`, Docker Command to `python render_start.py`, and Health Check Path to `/ready`. Select the same region as the fresh Free PostgreSQL 17 service `twiggy-genie-db`. Remove database external IP allowlist entries and use the internal connection URL in `DATABASE_URL`.
+
+Set `ENVIRONMENT=production`, `ORDER_SIMULATION_SPEED=1`, independent `JWT_SECRET` and persistent Fernet `GENIE_APPROVAL_KEY` as runtime settings. Set `GROQ_MODEL=openai/gpt-oss-120b` and supply the separately approved key through Render's environment settings. Render provides `PORT` and `RENDER_EXTERNAL_HOSTNAME`. Startup allows that exact hostname and the loopback MCP endpoint. CORS and browser MCP origins default to empty lists for the backend-only release. Once the frontend is deployed, set the API's `CORS_ORIGINS` to its exact HTTPS origin and use the actual API HTTPS origin for the frontend's `NEXT_PUBLIC_API_URL` and `TWIGGY_API_URL`. Set `TWIGGY_WEB_ORIGIN` to the frontend's exact HTTPS origin.
+
+Startup serializes Alembic and catalogue initialization in PostgreSQL before opening the server port. It fetches and validates the official archive only when catalogue counts need initialization or repair. Render can pass environment values to the Docker build, so the Dockerfile does not declare secret arguments or access secrets during build. Confirm the workspace has free instance hours, build minutes and bandwidth before deploying.
+
+```sh
+PYTHONPATH=backend backend/.venv/bin/python -m scripts.smoke_release \
+  --backend "$TWIGGY_RENDER_ORIGIN" --backend-only --confirm-simulated-orders
+```
+
+Free web instances have 512 MB and 0.1 CPU and sleep after 15 idle minutes. Background work pauses while asleep. Free PostgreSQL expires after 30 days. Hobby includes 500 pipeline minutes monthly, and the HTTP response cap is 100 minutes. Verify SSE and actual usage on the deployed service. [Free limits](https://render.com/docs/free) · [Build usage](https://render.com/docs/build-pipeline) · [HTTP limit](https://render.com/articles/why-does-my-render-app-time-out-after-30-seconds).
+
+## Railway reference
+
 Keep the repository private. Confirm separate approvals for provisioning, spend, production credentials, catalogue exposure and live inference before each action. Check the authenticated Railway workspace and record the plan, approved maximum cost and hosting duration. [Current preflight](HOSTED_DEPLOYMENT_RESULTS.md) · [Release checklist](RELEASE_CHECKLIST.md).
 
 1. Create a private Railway project with PostgreSQL 17 in the chosen deployment region. Attach persistent storage at the image's PostgreSQL data directory and remove the public TCP proxy. Record the service name and private connection reference. Initialize a **new** database. Do not copy development JWTs, user tables, approval rows or order data.

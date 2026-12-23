@@ -189,6 +189,23 @@ def web_checks(http, base, checks, restart=None):
     check(
         "No fabricated history", read("/api/preferences")["eligible_order_count"] == 0
     )
+    approval_checks(http, web, checks, restart)
+    post("/api/auth/logout", {})
+    check(
+        "Logout clears browser session",
+        http.get("/api/auth/me", headers=web).status_code == 401,
+    )
+
+
+def approval_checks(http, headers, checks, restart=None):
+    check = checks.check
+
+    def post(path, data):
+        return http.post(path, json=data, headers=headers).raise_for_status().json()
+
+    def read(path):
+        return http.get(path, headers=headers).raise_for_status().json()
+
     conversation = (
         "/api/genie/conversations/"
         + post("/api/genie/conversations", {})["conversation_id"]
@@ -200,7 +217,9 @@ def web_checks(http, base, checks, restart=None):
     check(
         "Dev command blocked",
         http.post(
-            conversation + "/turns", headers=web, json=request | {"message": "/preview"}
+            conversation + "/turns",
+            headers=headers,
+            json=request | {"message": "/preview"},
         ).status_code
         == 422,
     )
@@ -210,7 +229,7 @@ def web_checks(http, base, checks, restart=None):
     def events(extra, first=False):
         frames = []
         with http.stream(
-            "GET", conversation + f"/turns/{turn}/events", headers=web | extra
+            "GET", conversation + f"/turns/{turn}/events", headers=headers | extra
         ) as response:
             response.raise_for_status()
             assert response.headers["content-type"].startswith("text/event-stream")
@@ -237,7 +256,7 @@ def web_checks(http, base, checks, restart=None):
     )
     approval = read(conversation)["pending_approval"]
     check(
-        "No purchase before browser approval",
+        "No purchase before first approval",
         approval["kind"] == "purchase" and not read("/api/orders")["items"],
     )
     child = post(
@@ -265,17 +284,14 @@ def web_checks(http, base, checks, restart=None):
         "Approved purchase exactly once",
         final["status"] == "order_placed" and len(read("/api/orders")["items"]) == 1,
     )
-    post("/api/auth/logout", {})
-    check(
-        "Logout clears browser session",
-        http.get("/api/auth/me", headers=web).status_code == 401,
-    )
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--backend", required=True)
-    p.add_argument("--frontend", required=True)
+    target = p.add_mutually_exclusive_group(required=True)
+    target.add_argument("--frontend")
+    target.add_argument("--backend-only", action="store_true")
     p.add_argument("--local-ca", type=Path)
     p.add_argument(
         "--rehearsal-env",
@@ -286,10 +302,12 @@ def main():
     p.add_argument("--confirm-simulated-orders", action="store_true", required=True)
     args = p.parse_args()
     logging.disable(logging.CRITICAL)
-    backend, frontend = origin(args.backend, False), origin(args.frontend, False)
+    backend = origin(args.backend, False)
+    frontend = origin(args.frontend, False) if args.frontend else None
     if args.local_ca and any(
         urlsplit(x).hostname not in {"localhost", "127.0.0.1", "::1"}
         for x in (backend, frontend)
+        if x
     ):
         p.error("A private rehearsal CA can only be used with loopback targets")
     verify = (
@@ -340,11 +358,23 @@ def main():
                 "Backend readiness", http.get("/ready").json() == {"status": "ready"}
             )
             asyncio.run(mcp_checks(http, backend, verify, checks))
-        with httpx.Client(
-            base_url=frontend, verify=verify, trust_env=False, timeout=75
-        ) as http:
-            checks.check("Frontend developer page", http.get("/developers").is_success)
-            web_checks(http, frontend, checks, restart if args.rehearsal_env else None)
+            if args.backend_only:
+                token = (
+                    http.post("/api/eval/token", json=PROFILE | {"budget": 5000})
+                    .raise_for_status()
+                    .json()["token"]
+                )
+                approval_checks(http, {"Authorization": "Bearer " + token}, checks)
+        if frontend:
+            with httpx.Client(
+                base_url=frontend, verify=verify, trust_env=False, timeout=75
+            ) as http:
+                checks.check(
+                    "Frontend developer page", http.get("/developers").is_success
+                )
+                web_checks(
+                    http, frontend, checks, restart if args.rehearsal_env else None
+                )
     except Exception as error:  # noqa: BLE001 - never expose deployment exception bodies
         # Provider or deployment exceptions can contain private request metadata.
         p.exit(

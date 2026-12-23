@@ -12,6 +12,21 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from . import db
 
+CATALOGUE_COUNTS = (120, 3000, 7, 3133)
+
+
+def catalogue_counts(connection):
+    return tuple(
+        connection.execute(
+            text("""
+        SELECT (SELECT count(*) FROM restaurants),
+               (SELECT count(*) FROM dishes),
+               (SELECT count(*) FROM allergens),
+               (SELECT count(*) FROM dish_allergens)
+    """)
+        ).one()
+    )
+
 
 @lru_cache(maxsize=1)
 def expected_revision():
@@ -29,19 +44,8 @@ def ready(request: Request):
                     .scalars()
                     .all()
                 )
-                counts = connection.execute(
-                    text("""
-                    SELECT (SELECT count(*) FROM restaurants),
-                           (SELECT count(*) FROM dishes),
-                           (SELECT count(*) FROM allergens),
-                           (SELECT count(*) FROM dish_allergens)
-                """)
-                ).one()
-                if revision == [expected_revision()] and tuple(counts) == (
-                    120,
-                    3000,
-                    7,
-                    3133,
+                if revision == [expected_revision()] and (
+                    catalogue_counts(connection) == CATALOGUE_COUNTS
                 ):
                     return JSONResponse(
                         {"status": "ready"}, headers={"Cache-Control": "no-store"}

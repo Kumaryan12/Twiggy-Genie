@@ -28,6 +28,19 @@ def download(path):
                 target.write(chunk)
 
 
+def bootstrap(bind, archive=None):
+    with TemporaryDirectory() as tmp:
+        path = archive or Path(tmp) / "twiggy.zip"
+        if archive is None:
+            download(path)
+        if (
+            path.stat().st_size > LIMIT
+            or hashlib.sha256(path.read_bytes()).hexdigest() != DIGEST
+        ):
+            raise ValueError("Official archive checksum mismatch")
+        return seed(bind, path)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     source = parser.add_mutually_exclusive_group(required=True)
@@ -36,16 +49,7 @@ def main():
     args = parser.parse_args()
     if engine is None:
         parser.error("Configure DATABASE_URL")
-    with TemporaryDirectory() as tmp:
-        path = args.archive or Path(tmp) / "twiggy.zip"
-        if args.download_official:
-            download(path)
-        if (
-            path.stat().st_size > LIMIT
-            or hashlib.sha256(path.read_bytes()).hexdigest() != DIGEST
-        ):
-            raise ValueError("Official archive checksum mismatch")
-        print(json.dumps(seed(engine, path)))
+    print(json.dumps(bootstrap(engine, args.archive)))
 
 
 if __name__ == "__main__":
