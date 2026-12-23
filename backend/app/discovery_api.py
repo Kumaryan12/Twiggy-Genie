@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 
 from .catalogue import (
     Criteria,
@@ -32,9 +32,9 @@ Service = Annotated[Discovery, Depends(service)]
 
 
 @router.get("/restaurants/search")
-def search(filters: Params, discovery: Service) -> Results:
+def search(request: Request, filters: Params, discovery: Service) -> Results:
     """Best single matching dish per restaurant. Prices are returned in paise."""
-    return discovery.discover(filters)
+    return discovery.discover(filters, explicit_sort="sort" in request.query_params)
 
 
 @router.get("/restaurants/{restaurant_id}")

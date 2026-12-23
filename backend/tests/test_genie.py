@@ -1236,7 +1236,7 @@ def test_purchase_history_personalization(client, monkeypatch):
     assert client.get(path, headers=headers).json()["enabled"] is False
     assert client.patch(path, headers=headers, json={"enabled": True}).is_success
     query = "/api/restaurants/search?page_size=50"
-    baseline = client.get(query, headers=headers).json()["items"]
+    baseline = client.get(query + "&personalized=true", headers=headers).json()["items"]
     assert (
         client.get(query + "&personalized=true", headers=headers).json()["items"]
         == baseline

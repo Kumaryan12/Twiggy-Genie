@@ -1,11 +1,20 @@
-from datetime import datetime
+from datetime import UTC, datetime
 
+import httpx
 import pytest
 from app.catalogue import DiscoveryError, Filters, destination
+from app.db import settings
 from app.delivery import IST, now
 from app.main import app
-from app.models import Dish, Profile, Restaurant
-from sqlalchemy import select, update
+from app.models import Dish, DishAllergen, Profile, Restaurant
+from app.recommendations import (
+    CITY_POINTS,
+    WEATHER_URL,
+    CityWeather,
+    context_score,
+    meal_period,
+)
+from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
 SEARCH = "/api/restaurants/search"
@@ -247,6 +256,134 @@ def controlled(client, seeded):
     uid = UUID(get(client, headers, "/api/auth/me")["id"])
     with Session(seeded) as db:
         yield Discovery(db, db.get(User, uid), datetime(2026, 1, 2, 19, tzinfo=IST))
+
+
+@pytest.mark.parametrize(
+    ("hour", "minute", "period", "dish"),
+    [
+        (0, 30, "breakfast", "Idli"),
+        (5, 30, "lunch", "Vegetable Thali"),
+        (10, 30, "evening snacks", "Samosa"),
+        (13, 30, "dinner", "Paneer Curry"),
+        (17, 30, "late-night", "Vegetable Soup"),
+    ],
+)
+def test_time_recommendations_are_ist(hour, minute, period, dish):
+    assert meal_period(datetime(2026, 1, 2, hour, minute, tzinfo=UTC)) == period
+    assert context_score(dish, period, None) == (False, True)
+
+
+@pytest.fixture
+def recommendation_menu(controlled):
+    menu = {
+        "D0001": ("Paneer Curry", 20000, "veg"),
+        "D0002": ("Tomato Soup", 24000, "veg"),
+        "D0003": ("Rose Lassi", 23000, "veg"),
+        "D0004": ("Peanut Soup", 12000, "veg"),
+        "D0005": ("Special Soup", 90000, "veg"),
+        "D0006": ("Chicken Soup", 14000, "nonveg"),
+        "D0007": ("Idli", 22000, "veg"),
+    }
+    db = controlled.db
+    db.execute(delete(DishAllergen).where(DishAllergen.dish_id.in_(menu)))
+    for dish, (name, price, diet) in menu.items():
+        db.execute(
+            update(Dish)
+            .where(Dish.id == dish)
+            .values(
+                name=name,
+                price_paise=price,
+                veg_type=diet,
+                allergens_known=True,
+                rating=5,
+            )
+        )
+    db.add(DishAllergen(dish_id="D0004", allergen="peanut"))
+    db.flush()
+    return controlled
+
+
+def first_at_r001(result):
+    return next(item.dish.name for item in result.items if item.restaurant.id == "R001")
+
+
+def test_time_ranking_respects_real_opening_hours(recommendation_menu):
+    shop = recommendation_menu
+    query = Filters(personalized=True, page_size=50)
+    assert first_at_r001(shop.discover(query)) == "Paneer Curry"
+    shop.instant = datetime(2026, 1, 2, 10, 30, tzinfo=IST)
+    assert first_at_r001(shop.discover(query)) == "Idli"
+    shop.instant = datetime(2026, 1, 2, 4, tzinfo=IST)
+    assert shop.discover(query).items == []
+    closed = shop.discover(query.model_copy(update={"availability": "all"}))
+    assert closed.items and all(not item.dish.eligible for item in closed.items)
+
+
+@pytest.mark.parametrize(
+    ("code", "temperature", "expected"),
+    [(61, 35, "Tomato Soup"), (0, 14, "Tomato Soup"), (0, 37, "Rose Lassi")],
+)
+def test_mocked_weather_ranks_only_eligible_dishes(
+    recommendation_menu, monkeypatch, code, temperature, expected
+):
+    calls = []
+
+    def fetch(url, *, params, timeout, **options):
+        calls.append((url, params["latitude"], params["longitude"]))
+        assert timeout.connect == 0.8
+        assert not options["follow_redirects"]
+        return httpx.Response(
+            200,
+            request=httpx.Request("GET", url),
+            json={
+                "current": {
+                    "weather_code": code,
+                    "temperature_2m": temperature,
+                    "time": datetime.now(UTC).isoformat(),
+                }
+            },
+        )
+
+    monkeypatch.setattr("app.recommendations.httpx.get", fetch)
+    monkeypatch.setattr("app.catalogue.city_weather", CityWeather())
+    monkeypatch.setattr(settings, "weather_recommendations_enabled", True)
+    shop = recommendation_menu
+    query = Filters(personalized=True, page_size=50, latitude=13.1, longitude=77.8)
+    assert first_at_r001(shop.discover(query)) == expected
+    assert first_at_r001(shop.discover(query)) == expected
+    assert (
+        first_at_r001(shop.discover(query.model_copy(update={"sort": "rating"})))
+        == "Paneer Curry"
+    )
+    assert (
+        first_at_r001(shop.discover(query.model_copy(update={"q": "Paneer Curry"})))
+        == "Paneer Curry"
+    )
+    tightened = shop.discover(query.model_copy(update={"max_total": 220}))
+    assert all(
+        item.dish.eligible and item.dish.price.total_paise <= 22000
+        for item in tightened.items
+    )
+    assert calls == [(WEATHER_URL, *CITY_POINTS["bengaluru"])]
+
+
+def test_weather_timeout_uses_time_ranking_and_caches_failure(
+    recommendation_menu, monkeypatch
+):
+    calls = []
+
+    def unavailable(*args, **kwargs):
+        calls.append(True)
+        raise httpx.ReadTimeout("mocked")
+
+    monkeypatch.setattr("app.recommendations.httpx.get", unavailable)
+    monkeypatch.setattr("app.catalogue.city_weather", CityWeather())
+    monkeypatch.setattr(settings, "weather_recommendations_enabled", True)
+    shop = recommendation_menu
+    query = Filters(personalized=True, page_size=50)
+    assert first_at_r001(shop.discover(query)) == "Paneer Curry"
+    assert first_at_r001(shop.discover(query)) == "Paneer Curry"
+    assert calls == [True]
 
 
 @pytest.mark.parametrize(

@@ -16,6 +16,7 @@ import { type Change } from "./ui";
 import { VoiceControls } from "./voice";
 const prompts = [
   ["Find something spicy under ₹300", Flame],
+  ["What should I eat now?", Clock],
   ["Suggest a vegetarian dinner", Leaf],
   ["Find Jain-friendly food", Flower2],
   ["Show food arriving within 30 minutes", Clock],

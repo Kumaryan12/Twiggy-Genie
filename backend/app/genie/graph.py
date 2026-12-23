@@ -338,7 +338,7 @@ class Agent:
             )
             return True
         if match(
-            r"^(?:what should i eat today|recommend something i might like|find my usual meal|suggest something similar to my last order|what do i normally order|recommend food for me)$",
+            r"^(?:what should i eat (?:today|now)|recommend something i might like|find my usual meal|suggest something similar to my last order|what do i normally order|recommend food for me)$",
             text,
         ):
             data = await self.call("search_restaurants", personalized=True, page_size=5)

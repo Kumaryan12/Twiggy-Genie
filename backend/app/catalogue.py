@@ -12,6 +12,7 @@ from pydantic_core import PydanticCustomError
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, defer
 
+from .db import settings
 from .delivery import Estimate, Point, Price, Source, available, estimate, quote
 from .models import (
     Allergen,
@@ -27,6 +28,7 @@ from .models import (
 )
 from .policy import ceiling, compatible, diet_ok, intersection
 from .preferences import history
+from .recommendations import city_weather, context_score, meal_period
 from .schemas import Diet, Input, Name, Tags
 
 Sort = Literal["rating", "price", "fastest"]
@@ -430,8 +432,11 @@ class Discovery:
         did: str | None = None,
         venue_name: str | None = None,
         dish_name: str | None = None,
+        explicit_sort: bool | None = None,
     ) -> Results | Menu | Match:
         start = perf_counter()
+        if explicit_sort is None:
+            explicit_sort = "sort" in f.model_fields_set
         if did is not None:
             if not re.fullmatch(r"D[0-9]{4}", did):
                 raise DiscoveryError("invalid_dish_id", 404)
@@ -538,18 +543,41 @@ class Discovery:
             history(self.db, self.profile)
             if f.personalized
             and f.sort == "rating"
+            and not explicit_sort
             and not f.q
             and not rid
             and not venue_name
             else None
         )
-        matches.sort(
-            key=lambda m: (
+        contextual = (
+            f.personalized
+            and f.sort == "rating"
+            and not explicit_sort
+            and not any((f.q, f.cuisine, rid, venue_name, dish_name))
+            and any(m.dish.eligible for m in matches)
+        )
+        period = meal_period(self.instant) if contextual else None
+        weather = (
+            city_weather.condition(city)
+            if contextual and settings.weather_recommendations_enabled
+            else None
+        )
+
+        def recommendation_rank(m):
+            weather_match, meal_match = (
+                context_score(m.dish.name, period, weather)
+                if period and m.dish.eligible
+                else (False, False)
+            )
+            return (
                 not m.dish.eligible,
                 -learned.score(m) if learned else 0,
+                -weather_match,
+                -meal_match,
                 *rank(m, f.sort),
             )
-        )
+
+        matches.sort(key=recommendation_rank)
         if learned:
             for match in matches:
                 if match.dish.eligible:

@@ -31,6 +31,7 @@ class Settings(BaseSettings):
     genie_approval_key: SecretStr = SecretStr("")
 
     port: int = Field(8000, ge=1, le=65535)
+    weather_recommendations_enabled: bool = False
     db_pool_size: int = Field(5, ge=1, le=20)
     db_max_overflow: int = Field(5, ge=0, le=20)
 

@@ -18,6 +18,8 @@ The official evaluation improved from **31/40 to 38/40 (95%)** on GPT-OSS 120B, 
 
 Opt in from Settings to rank eligible dishes using delivered purchase history. Genie and Explore can show grounded recommendation reasons. Use **Reorder last delivered meal** in Genie to copy a compatible meal into an empty basket, then review and approve its current price. [Preference architecture](docs/PREFERENCE_ARCHITECTURE.md) · [Measured recommendation checks](docs/PERSONALIZATION_EVALUATION.md).
 
+Ask **What should I eat now?** in Genie or choose **Recommended for you** in Explore for IST-aware ranking. Optional weather ranking uses fixed catalogue city centres and is enabled locally with `WEATHER_RECOMMENDATIONS_ENABLED=true`. It uses forecast data from [Open-Meteo](https://open-meteo.com/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), grouped into rain, hot, cold and neutral conditions. The free API is for noncommercial use. [Database continuity preflight](docs/NEON_CONTINUITY_RUNBOOK.md).
+
 ## Phase 11 local quick start
 
 Genie streams real tool activity through the authenticated browser gateway. Order detail follows committed delivery events and falls back to status reads when disconnected. For protocol and recovery see [streaming architecture](docs/STREAMING_ARCHITECTURE.md), [SSE event reference](docs/SSE_EVENT_REFERENCE.md), [security](docs/STREAMING_SECURITY.md), [verification](docs/STREAMING_TESTING.md) and [agent reliability](docs/AGENT_RELIABILITY.md). Apply the forward migration before starting the updated API. Use one persistent private approval key across restarts.

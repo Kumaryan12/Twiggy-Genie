@@ -37,6 +37,12 @@ export default function Guide() {
           work locally.
         </p>
         <Example text={url + "/mcp"} />
+        <p>
+          When enabled, recommendation ranking groups city-level forecasts from{" "}
+          <a href="https://open-meteo.com/">Open-Meteo</a> into simple weather
+          categories. Forecast data is licensed under{" "}
+          <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
+        </p>
         <h2>1. Provision a fresh evaluation account</h2>
         <p>
           The response contains a private token. Use a secure client, keep it
