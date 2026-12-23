@@ -431,3 +431,109 @@ class Approval(Timestamps, Base):
         ),
         Check("(status='completed')=(result IS NOT NULL)"),
     )
+
+
+class GroupOrder(Timestamps, Base):
+    __tablename__ = "group_orders"
+    id: Mapped[UUID] = column(primary_key=True, default=uuid4)
+    host_id: Mapped[UUID] = column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    restaurant_id: Mapped[str | None] = column(
+        ForeignKey("restaurants.id", ondelete="RESTRICT")
+    )
+    city: Mapped[str]
+    status: Mapped[str] = column(server_default="open")
+    version: Mapped[int] = column(BigInteger, server_default="0")
+    invite_token_digest: Mapped[str | None] = column(unique=True)
+    invite_expires_at: Mapped[datetime] = column(DateTime(timezone=True))
+    invite_revoked_at: Mapped[datetime | None] = column(DateTime(timezone=True))
+    finalized_cart_id: Mapped[UUID | None] = column(
+        ForeignKey("carts.id", ondelete="SET NULL"), unique=True
+    )
+    order_id: Mapped[UUID | None] = column(
+        ForeignKey("orders.id", ondelete="RESTRICT"), unique=True
+    )
+    __table_args__ = (
+        Check("status IN ('open','locked','ordered','cancelled')"),
+        Check("version >= 0"),
+        Check("invite_token_digest IS NULL OR length(invite_token_digest)=64"),
+        Check("invite_revoked_at IS NULL OR invite_token_digest IS NULL"),
+        Check("status <> 'ordered' OR order_id IS NOT NULL"),
+    )
+
+
+class GroupParticipant(Base):
+    __tablename__ = "group_participants"
+    group_id: Mapped[UUID] = column(
+        ForeignKey("group_orders.id", ondelete="CASCADE"), primary_key=True
+    )
+    user_id: Mapped[UUID] = column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True, index=True
+    )
+    role: Mapped[str]
+    display_name: Mapped[str]
+    joined_at: Mapped[datetime] = column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    __table_args__ = (
+        Check("role IN ('host','member')"),
+        Check("length(trim(display_name)) BETWEEN 1 AND 80"),
+        Index(
+            "uq_group_host",
+            "group_id",
+            unique=True,
+            postgresql_where=text("role = 'host'"),
+        ),
+    )
+
+
+class GroupItem(Timestamps, Base):
+    __tablename__ = "group_items"
+    id: Mapped[UUID] = column(primary_key=True, default=uuid4)
+    group_id: Mapped[UUID] = column(index=True)
+    owner_id: Mapped[UUID] = column(index=True)
+    dish_id: Mapped[str] = column(
+        ForeignKey("dishes.id", ondelete="RESTRICT"), index=True
+    )
+    quantity: Mapped[int]
+    shared: Mapped[bool] = column(server_default=text("false"))
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["group_id", "owner_id"],
+            ["group_participants.group_id", "group_participants.user_id"],
+            ondelete="CASCADE",
+        ),
+        UniqueConstraint("group_id", "owner_id", "dish_id", "shared"),
+        Check("quantity BETWEEN 1 AND 20"),
+    )
+
+
+class GroupApproval(Timestamps, Base):
+    __tablename__ = "group_approvals"
+    id: Mapped[UUID] = column(primary_key=True, default=uuid4)
+    group_id: Mapped[UUID] = column(
+        ForeignKey("group_orders.id", ondelete="CASCADE"), index=True
+    )
+    host_id: Mapped[UUID] = column(ForeignKey("users.id", ondelete="CASCADE"))
+    kind: Mapped[str]
+    status: Mapped[str] = column(server_default="pending")
+    summary: Mapped[dict] = column(JSONB)
+    protected: Mapped[bytes | None]
+    execution_key: Mapped[UUID] = column(default=uuid4, unique=True)
+    expires_at: Mapped[datetime] = column(DateTime(timezone=True))
+    result: Mapped[dict | None] = column(JSONB)
+    __table_args__ = (
+        Index(
+            "uq_group_pending_approval",
+            "group_id",
+            unique=True,
+            postgresql_where=text("status='pending'"),
+        ),
+        Check("kind IN ('purchase','additional')"),
+        Check(
+            "status IN ('pending','completed','expired','rejected','failed','invalidated')"
+        ),
+        Check("(protected IS NOT NULL) = (status='pending')"),
+        Check("(status='completed')=(result IS NOT NULL)"),
+    )

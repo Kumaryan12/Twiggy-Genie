@@ -63,7 +63,10 @@ class RequestLimits:
                     and set(params) == {"after"}
                 )
                 and not (path == "/api/orders" and request.method == "GET")
-                and not (path.startswith("/api/cart") and request.method == "DELETE")
+                and not (
+                    (path.startswith("/api/cart") or path.startswith("/api/groups/"))
+                    and request.method == "DELETE"
+                )
             ):
                 return await reject(422, "invalid_input")
             if any(

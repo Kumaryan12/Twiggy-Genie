@@ -8,6 +8,7 @@ import {
   ShoppingBag,
   Settings2,
   Compass,
+  Users,
   MessagesSquare,
   Package,
   Plus,
@@ -35,6 +36,7 @@ import { ChatView } from "./chat";
 import { Brand } from "./brand";
 import { Bill, Basket, Review, Dialog, Loader, type Change } from "./ui";
 import { Catalogue } from "./catalogue";
+import { Groups } from "./groups";
 import { Orders } from "./orders";
 
 export default function Workspace() {
@@ -42,7 +44,7 @@ export default function Workspace() {
   if (path === "/signup" || path === "/login")
     return <Auth signup={path === "/signup"} />;
   if (
-    !/^\/(genie|explore|orders(\/[a-f0-9-]{36})?|restaurants\/R\d{3}|settings)$/.test(
+    !/^\/(genie|explore|groups(\/(join|[a-f0-9-]{36}))?|orders(\/[a-f0-9-]{36})?|restaurants\/R\d{3}|settings)$/.test(
       path,
     )
   )
@@ -464,6 +466,7 @@ function Private({ path }: { path: string }) {
         {[
           ["/genie", "Genie", MessagesSquare],
           ["/explore", "Explore", Compass],
+          ["/groups", "Groups", Users],
           ["/orders", "Orders", Package],
           ["/settings", "Settings", Settings2],
         ].map(([url, text, Icon]) => (
@@ -705,6 +708,8 @@ function Private({ path }: { path: string }) {
               />
             ) : path.startsWith("/orders") ? (
               <Orders id={id} session={session} />
+            ) : path.startsWith("/groups") ? (
+              <Groups path={path} session={session} />
             ) : (
               <Catalogue
                 id={id}

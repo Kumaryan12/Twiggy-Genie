@@ -16,6 +16,7 @@ from .catalogue import DiscoveryError
 from .db import settings
 from .discovery_api import router as catalogue_router
 from .genie_api import router as genie_router
+from .group_api import router as group_router
 from .mcp_server import ProtocolBoundary, lifespan
 from .order_api import router as order_router
 from .readiness import ready
@@ -43,6 +44,7 @@ app.include_router(router)
 app.include_router(genie_router)
 app.include_router(cart_router)
 app.include_router(order_router)
+app.include_router(group_router)
 app.include_router(catalogue_router)
 logger = logging.getLogger("twiggy")
 logger.setLevel(logging.INFO)
