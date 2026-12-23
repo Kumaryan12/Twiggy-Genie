@@ -17,6 +17,8 @@ services:
         value: "1"
       - key: GROQ_MODEL
         value: openai/gpt-oss-120b
+      - key: CORS_ORIGINS
+        value: '["https://twiggy-genie-ochre-seven.vercel.app"]'
       - key: DATABASE_URL
         sync: false
       - key: JWT_SECRET
