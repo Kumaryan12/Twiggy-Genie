@@ -1,0 +1,5 @@
+# Hosted MCP verification
+
+Hosted verification awaits an authorized public backend domain and organizer permission to expose the seeded catalogue through the app. The public frontend, backend and exact MCP endpoint have yet to be assigned. All 30 release smoke assertions reported so far ran on the isolated local TLS rehearsal. [Local evidence](PRODUCTION_REHEARSAL.md).
+
+After deployment, run the documented smoke runner from an external network with standard TLS verification. Check the exact `/mcp` path without redirects, first obtaining a fresh passwordless evaluation bearer from `POST /api/eval/token`. Verify both protocol eras, the 16 tools including the eight required names, ownership and policy denials, independent ordinary and high-value decisions, tracking and cancellation. Repeat tool discovery with Inspector where available. Save only sanitized outcomes, the verified endpoint, test timestamps and the release SHA. The smoke runner creates evaluation accounts and simulated orders. [Smoke commands](DEPLOYMENT_RUNBOOK.md) · [Inspector and token contract](MCP_CLIENT_SETUP.md).

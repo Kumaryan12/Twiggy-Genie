@@ -1,0 +1,7 @@
+# Hosted streaming verification
+
+Hosted browser, SSE and API restart checks are pending deployment. There are no hosted latency samples or verification URLs. The local TLS rehearsal observed incremental order events, replay and a pending high-value approval surviving a deliberate API restart. [Local evidence](PRODUCTION_REHEARSAL.md).
+
+From the authorized hosted origin, record time to first event, incremental tool arrival, heartbeats, replay after disconnect and reload, terminal delivery events and polling fallback. Collect browser evidence through the production Next.js gateway on desktop and mobile. Use fresh evaluation identities and verify the final cart and order counts to detect re-execution. A browser test using live Groq needs separate inference authorization. Railway publishes an HTTP transfer limit of 15 minutes with ongoing data and a five-minute inactivity bound. Verify the actual edge behavior with the deployed services. [Railway network limits](https://docs.railway.com/networking/public-networking/specs-and-limits) · [Streaming protocol](STREAMING_ARCHITECTURE.md).
+
+With separate restart authorization, exercise only the intended API service. Preserve its PostgreSQL volume and approval key. Check that the first high-value decision leaves no order before restarting, then recover the child approval within its original expiry and submit the second decision separately. Confirm exactly one resulting order. [Approval protocol](GENIE_APPROVAL_PROTOCOL.md).

@@ -27,6 +27,8 @@ Set values through service secrets. Use independent production credentials once 
 
 There is no separate session encryption or signing secret in Next. The gateway stores the API-signed JWT in a Secure, HttpOnly, SameSite=Strict cookie and checks a session fingerprint. It forwards the bearer over server-side preconfigured URLs. The frontend receives no database, Groq or approval keys.
 
+For each hosted release, record variable names, owning services and validation outcomes. Verify the approval key persists across an authorized redeploy. Keep key values out of deployment reports and use the hosted preflight to track approval for credential creation and Groq reuse. [Hosted deployment status](HOSTED_DEPLOYMENT_RESULTS.md).
+
 Rate windows use constants of 20 sign-ups, 30 logins and 180 evaluation tokens per minute per directly observed peer. Forwarded peer claims are deliberately ignored. Behind a proxy the peer may be shared. SSE admits 6 active streams per owner and 96 per process. Synchronous and background turns share 8 process-local slots. These bounds are application constants with no environment knobs.
 
 `TEST_DATABASE_URL` is used only by local and CI database tests. `REHEARSAL_*` in the Compose file are local ephemeral inputs. `TWIGGY_E2E`, `TWIGGY_STREAM`, `TWIGGY_FAST`, `TWIGGY_CAPTURE`, `TWIGGY_GROQ`, `TWIGGY_PREFERENCES` and `GENIE_VERIFY_INSPECTOR` are test or audit switches. The deployment image does not carry test fixtures, test servers, fixed-clock injection or local credentials.

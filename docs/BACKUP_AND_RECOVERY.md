@@ -20,3 +20,5 @@ pg_restore --exit-on-error --single-transaction --no-owner --no-privileges \
 ```
 
 Check migration revision, row counts, order receipts and fulfilment deadlines. Start a compatible API with the matching secrets but inference disabled. Verify read-only tracking and a fresh evaluation session before accepting writes. Treat externally lost approvals or expired tokens conservatively. Reconcile completed records before rebuilding baskets. Production restore or key rotation requires explicit authorization and a maintenance window. Never restore over the current database as a test.
+
+Record the actual Railway service and build IDs, deployed commit, schema revision and last successful restore. A Railway rollback can restore historical variables along with the image. Check revision and approval-key compatibility before using it. Keep restored database copies private. [Railway backups](https://docs.railway.com/volumes/backups) · [Image retention and rollback](https://docs.railway.com/pricing/plans).

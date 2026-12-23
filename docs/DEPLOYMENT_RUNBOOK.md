@@ -1,6 +1,6 @@
 # Deployment runbook for the authorized release
 
-Keep the repository private. The following cloud actions are reserved for Phase 16B. Review the [release checklist](RELEASE_CHECKLIST.md) before authorizing any production expense.
+Keep the repository private. Confirm separate approvals for provisioning, spend, production credentials, catalogue exposure and live inference before each action. Check the authenticated Railway workspace and record the plan, approved maximum cost and hosting duration. [Current preflight](HOSTED_DEPLOYMENT_RESULTS.md) · [Release checklist](RELEASE_CHECKLIST.md).
 
 1. Create a private Railway project with PostgreSQL 17 in the chosen deployment region. Attach persistent storage at the image's PostgreSQL data directory and remove the public TCP proxy. Record the service name and private connection reference. Initialize a **new** database. Do not copy development JWTs, user tables, approval rows or order data.
 2. Connect the authorized private GitHub branch to two services. Use one API instance and one frontend instance. Leave autosuspension off. Do not configure multiple workers or replicas.

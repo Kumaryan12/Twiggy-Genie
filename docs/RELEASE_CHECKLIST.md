@@ -22,6 +22,8 @@ Stop before pushing if the remote-only count is nonzero or any scan fails. Check
 
 ## Before an authorized cloud release
 
+Track the separate approvals and actual verification state in the [hosted release report](HOSTED_DEPLOYMENT_RESULTS.md). Get a spending maximum and hosting duration before provisioning. Review shared workspace workloads before setting an authorized compute alert or hard limit.
+
 - Approve the platform, expected plan usage and spending cap. Confirm Groq plan and funded quotas before setting the inference key.
 - Verify organizer permission for catalogue hosting. Confirm the release image and migration SHA.
 - Create independent production variables and a fresh PostgreSQL 17 volume with no TCP proxy.

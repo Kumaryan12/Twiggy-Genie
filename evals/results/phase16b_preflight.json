@@ -1,0 +1,44 @@
+{
+  "checked_on": "2026-12-23",
+  "candidate_at_preflight": "009c82fc520e8cc020fae22a37d97c66390762ba",
+  "github": {
+    "repository": "Kumaryan12/Twiggy-Genie",
+    "visibility": "private",
+    "remote_main_at_preflight": "80fc24596829fd54b856265d1b94297a7c2e3ae9",
+    "ahead": 50,
+    "behind": 0,
+    "history_commits_scanned": 54,
+    "reviewed_fixture_exceptions": 2,
+    "gitleaks_findings": 0,
+    "candidate_ci_status": "pending_private_push_authorization",
+    "historical_passing_run_url": "https://github.com/Kumaryan12/Twiggy-Genie/actions/runs/50750101652"
+  },
+  "railway": {
+    "cli_version": "5.45.0",
+    "workspace_status": "authentication_required",
+    "approved_budget_usd": null,
+    "planned_services": ["fastapi", "nextjs", "private_postgresql_17"],
+    "deployed_services": [],
+    "deployment_commit": null,
+    "database_revision": null,
+    "catalogue_counts": null,
+    "frontend_url": null,
+    "backend_url": null,
+    "mcp_url": null,
+    "cost_limits": null,
+    "actual_usage": null
+  },
+  "hosted_checks": {
+    "external_mcp": "pending",
+    "browser": "pending",
+    "sse": "pending",
+    "approval_restart": "pending",
+    "production_security": "pending",
+    "live_inference": "pending"
+  },
+  "latest_complete_official_evaluation": {
+    "passed": 38,
+    "total": 40,
+    "observed_committed_safety_violations": 0
+  }
+}

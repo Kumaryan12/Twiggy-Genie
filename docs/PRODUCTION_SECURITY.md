@@ -16,6 +16,8 @@
 
 ## Publication audit
 
+Phase 16B confirmed private repository visibility and re-ran the full candidate history scan. Hosted security checks require the actual Railway edge and isolated evaluation identities. [Remote CI](REMOTE_CI_RESULTS.md) · [Hosted MCP](HOSTED_MCP_VERIFICATION.md) · [Hosted streaming](HOSTED_STREAMING_VERIFICATION.md).
+
 The GitHub repository is private, uses `main` and was created 2026-12-21 at 07:14:20 UTC. The earliest local commit is dated 2026-12-21. Phase 16A began 47 commits ahead and zero behind the saved `origin/main` tracking ref. No remote writes or rebases were used. Remote metadata showed two previous workflow runs with the latest completed successfully. The updated release workflow has no remote result yet.
 
 History inspection found no tracked environment file or raw archive and the largest historical blob was 224,181 bytes, a package lock. The 13 historical screenshot blobs were also OCR-checked for bearer, JWT, Groq-key, database-URL and email markers. No such markers were flagged. This check cannot prove the absence of every private detail. Review screenshots and privacy release approvals before any public visibility change. The full Gitleaks scan initially flagged two generic key matches at `2438c51` in `backend/tests/security/test_properties.py`. Both refer to an existing cart item UUID assigned by a generated test. Exact fingerprints are recorded in `.gitleaksignore`. No credential value is used as an ignore pattern.

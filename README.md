@@ -2,9 +2,9 @@
 
 Twiggy Genie combines conversational ordering, restaurant discovery and a shared basket with independent checkout approval and simulated tracking. FastAPI, PostgreSQL and the authenticated MCP endpoint enforce commerce policy. No real payment or delivery occurs.
 
-## Phase 16A release preparation
+## Release preparation and Phase 16B status
 
-The Railway candidate setup has one persistent API worker, one persistent Next.js service and a private PostgreSQL 17 database. The local TLS rehearsal passed 30 smoke assertions, with unchanged organizer evaluation results. Public deployment and release CI are pending explicit authorization. [Deployment runbook](docs/DEPLOYMENT_RUNBOOK.md) · [Configuration](docs/PRODUCTION_CONFIGURATION.md) · [Local evidence](docs/PRODUCTION_REHEARSAL.md) · [Release checklist](docs/RELEASE_CHECKLIST.md).
+The Railway candidate setup has one persistent API worker, one persistent Next.js service and a private PostgreSQL 17 database. The local TLS rehearsal passed 30 smoke assertions. [Hosted status and cost model](docs/HOSTED_DEPLOYMENT_RESULTS.md) · [Remote CI status](docs/REMOTE_CI_RESULTS.md) · [Deployment runbook](docs/DEPLOYMENT_RUNBOOK.md) · [Local evidence](docs/PRODUCTION_REHEARSAL.md).
 
 ## EVALUATION RESULTS
 
