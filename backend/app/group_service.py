@@ -72,8 +72,8 @@ class ParticipantView(BaseModel):
     display_name: str
     role: Literal["host", "member"]
     is_you: bool
-    diet: str
-    allergens: list[str]
+    diet: str | None = None
+    allergens: list[str] | None = None
 
 
 class GroupLineView(BaseModel):
@@ -137,8 +137,7 @@ class GroupView(BaseModel):
     participants: list[ParticipantView]
     items: list[GroupLineView]
     participant_totals: list[ParticipantTotal]
-    shared_diet: str
-    shared_allergens: list[str]
+    has_shared_restrictions: bool
     subtotal_paise: int
     delivery_paise: int
     fees_paise: int
@@ -407,8 +406,10 @@ def _evaluate_group(
                 display_name=p.display_name,
                 role=p.role,
                 is_you=p.user_id == caller_id,
-                diet=profiles[p.user_id].diet,
-                allergens=sorted(allergens[p.user_id]),
+                diet=profiles[p.user_id].diet if p.user_id == caller_id else None,
+                allergens=sorted(allergens[p.user_id])
+                if p.user_id == caller_id
+                else None,
             )
             for p in participants
         ],
@@ -423,8 +424,7 @@ def _evaluate_group(
             )
             for p in participants
         ],
-        shared_diet=shared_diet,
-        shared_allergens=shared_allergens,
+        has_shared_restrictions=bool(shared_allergens) or shared_diet != "nonveg",
         subtotal_paise=money["subtotal_paise"],
         delivery_paise=money["delivery_paise"],
         fees_paise=money["fees_paise"],
@@ -718,7 +718,8 @@ class GroupService:
             instant = self.clock()
             group.invite_token_digest = None
             group.invite_revoked_at = instant
-            group.version += 1
+            if group.status == "open":
+                group.version += 1
             group.updated_at = func.clock_timestamp()
             db.commit()
             return GroupInvite(
@@ -1007,6 +1008,9 @@ class GroupService:
             instant = self.clock()
             self._retire_approvals(group.id)
             if group.finalized_cart_id:
+                db.get(
+                    Profile, self.uid, with_for_update=True, populate_existing=True
+                )
                 self._retire_confirmations(group.finalized_cart_id, instant)
                 cart = db.scalar(
                     select(Cart)
@@ -1052,6 +1056,9 @@ class GroupService:
             instant = self.clock()
             self._retire_approvals(group.id)
             if group.finalized_cart_id:
+                db.get(
+                    Profile, self.uid, with_for_update=True, populate_existing=True
+                )
                 self._retire_confirmations(group.finalized_cart_id, instant)
                 cart = db.scalar(
                     select(Cart)
@@ -1126,7 +1133,7 @@ class GroupService:
         checkout.replayed = False
         checkout.validation_ms = None
         checkout.superseded = False
-        result = checkout._resolve(host_profile, token, key, None)
+        result = checkout._resolve(host_profile, token, key, None, allow_group=True)
         return checkout, result
 
     def preview_order(self, gid: UUID, expected_version: int | None = None) -> tuple[Checkout, Preview]:
@@ -1177,6 +1184,7 @@ class GroupService:
     def _store_approval(self, group: GroupOrder, kind: str, preview: Preview) -> GroupApprovalView:
         self._retire_approvals(group.id)
         summary = preview.model_dump(mode="json", exclude={"confirmation_id"})
+        summary["group_version"] = group.version
         row = GroupApproval(
             group_id=group.id,
             host_id=self.uid,
@@ -1255,6 +1263,19 @@ class GroupService:
                 return GroupDecisionResult(
                     status="expired",
                     message="Confirmation expired. Request a fresh review.",
+                )
+            expected_group_version = row.summary.get("group_version")
+            if (
+                expected_group_version is not None
+                and expected_group_version != group.version
+            ):
+                row.status = "invalidated"
+                row.protected = None
+                db.commit()
+                return GroupDecisionResult(
+                    status="failed",
+                    error_code="group_version_conflict",
+                    message="Group changed since preview. Request a fresh review.",
                 )
             try:
                 raw_token = vault.decrypt(row.protected).decode()

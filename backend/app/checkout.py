@@ -17,7 +17,16 @@ from .cart_service import digest, locked_contents
 from .db import settings
 from .delivery import Estimate, available, now
 from .fulfilment import initialize
-from .models import Cart, CartConstraints, Confirmation, Order, OrderItem, Profile, User
+from .models import (
+    Cart,
+    CartConstraints,
+    Confirmation,
+    GroupOrder,
+    Order,
+    OrderItem,
+    Profile,
+    User,
+)
 
 
 class Summary(BaseModel):
@@ -148,7 +157,7 @@ class Checkout:
             raise result
         return result
 
-    def _resolve(self, profile, token, key, version):
+    def _resolve(self, profile, token, key, version, allow_group=False):
         db = self.db
         start = perf_counter()
         receipt = None
@@ -194,6 +203,15 @@ class Checkout:
             raise CartError("confirmation_cart_changed", next_action="preview_order")
         if not cart:
             raise CartError("empty_cart")
+        if not allow_group:
+            bound = db.scalar(
+                select(GroupOrder.id).where(
+                    GroupOrder.finalized_cart_id == cart.id,
+                    GroupOrder.status == "locked",
+                )
+            )
+            if bound is not None:
+                raise CartError("group_checkout_required")
         if version is not None and version != cart.version:
             raise CartError("cart_version_conflict", current_version=cart.version)
         rules = db.get(CartConstraints, cart.id, populate_existing=True)

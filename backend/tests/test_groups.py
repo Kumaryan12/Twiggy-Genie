@@ -446,8 +446,26 @@ def test_stale_cart_reopen_and_rest_checkout(client, seeded):
     preview = client.post(f"/api/groups/{gid}/preview", headers=host, json={}).json()
     conf = preview["confirmation_id"]
 
-    # Altering host's cart directly blocks placement (stale/modified cart).
-    client.post("/api/cart/items", headers=host, json={"dish_id": dish_id, "quantity": 1})
+    # Ordinary cart mutations on a finalized group cart are blocked.
+    cart_item = client.get("/api/cart", headers=host).json()["items"][0]
+    assert client.post(
+        "/api/cart/items", headers=host, json={"dish_id": dish_id, "quantity": 1}
+    ).json()["error"]["code"] == "group_cart_locked"
+    assert client.patch(
+        f"/api/cart/items/{cart_item['item_id']}", headers=host, json={"quantity": 2}
+    ).json()["error"]["code"] == "group_cart_locked"
+    assert client.delete("/api/cart", headers=host).json()["error"]["code"] == "group_cart_locked"
+    assert client.patch(
+        "/api/cart/constraints", headers=host, json={"max_total": 400}
+    ).json()["error"]["code"] == "group_cart_locked"
+
+    # Even if a finalized cart is tampered with directly in DB, placement rejects it.
+    from app.models import CartItem
+
+    with Session(seeded) as db:
+        ci = db.get(CartItem, UUID(cart_item["item_id"]))
+        ci.quantity = 2
+        db.commit()
     stale = client.post(
         f"/api/groups/{gid}/place",
         headers=host,
@@ -559,3 +577,243 @@ def test_concurrent_modifications_and_duplicate_checkout(seeded, monkeypatch):
     with Session(seeded) as db:
         order_count = db.scalar(select(func.count()).select_from(Order).where(Order.user_id == host_id))
         assert order_count == 1
+
+
+def _mcp_call(client, headers, name, **args):
+    res = client.post(
+        "http://127.0.0.1:8000/mcp",
+        headers=headers
+        | {
+            "Accept": "application/json, text/event-stream",
+            "MCP-Protocol-Version": "2025-11-25",
+        },
+        json={
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "tools/call",
+            "params": {"name": name, "arguments": args},
+        },
+    )
+    assert res.status_code == 200
+    return res.json()["result"]["structuredContent"]
+
+
+def test_alternate_checkout_paths_blocked_for_finalized_group(client, seeded, monkeypatch, fixed_clock):
+    from app.checkout import Checkout
+
+    monkeypatch.setattr("app.mcp_tools.now", lambda: fixed_clock[0])
+    monkeypatch.setattr("app.order_api.Checkout", lambda db, user: Checkout(db, user, clock=lambda: fixed_clock[0]))
+    dish_id, _, _, _ = pick_dishes(seeded, veg_type="veg", max_price=40000, count=1)[0]
+    host = auth(client, diet="veg", budget=5000)
+    guest = auth(client, diet="veg", budget=5000)
+    g = client.post("/api/groups", headers=host, json={}).json()
+    gid = g["group_id"]
+    client.post("/api/groups/join", headers=guest, json={"token": g["invite_token"]})
+    client.post(f"/api/groups/{gid}/items", headers=host, json={"dish_id": dish_id, "quantity": 1, "shared": True})
+    client.post(f"/api/groups/{gid}/finalize", headers=host, json={})
+    conf = client.post(f"/api/groups/{gid}/preview", headers=host, json={}).json()["confirmation_id"]
+
+    # 1. Ordinary REST preview & place blocked.
+    rest_prev = client.post("/api/orders/preview", headers=host, json={})
+    assert rest_prev.status_code == 409
+    assert rest_prev.json()["error"]["code"] == "group_checkout_required"
+    rest_place = client.post("/api/orders/place", headers=host, json={"confirmation_id": conf})
+    assert rest_place.status_code == 409
+    assert rest_place.json()["error"]["code"] == "group_checkout_required"
+
+    # 2. Alternate MCP preview, place, and cart mutation blocked.
+    mcp_prev = _mcp_call(client, host, "preview_order")
+    assert mcp_prev["outcome"] == "error"
+    assert mcp_prev["error"]["code"] == "group_checkout_required"
+    mcp_place = _mcp_call(client, host, "place_order", confirmation_id=conf)
+    assert mcp_place["outcome"] == "error"
+    assert mcp_place["error"]["code"] == "group_checkout_required"
+    mcp_add = _mcp_call(client, host, "add_to_cart", dish_id=dish_id, quantity=1)
+    assert mcp_add["outcome"] == "error"
+    assert mcp_add["error"]["code"] == "group_cart_locked"
+    mcp_clear = _mcp_call(client, host, "clear_cart")
+    assert mcp_clear["outcome"] == "error"
+    assert mcp_clear["error"]["code"] == "group_cart_locked"
+
+    # 3. Genie checkout attempt through /preview is blocked and creates no purchase approval.
+    from unittest.mock import AsyncMock
+
+    from app.genie import client as genie_client
+
+    conv = client.post("/api/genie/conversations", headers=host, json={}).json()["conversation_id"]
+
+    class _Ctx:
+        def __init__(self, _):
+            pass
+
+        async def __aenter__(self):
+            class _Commerce:
+                call = AsyncMock(side_effect=lambda name, args: _mcp_call(client, host, name, **args))
+
+            return _Commerce()
+
+        async def __aexit__(self, *args):
+            return False
+
+    monkeypatch.setattr(genie_client, "connect", _Ctx)
+    turn = client.post(
+        f"/api/genie/conversations/{conv}/messages",
+        headers=host,
+        json={"message": "/preview", "client_message_id": "grp-genie-1"},
+    )
+    assert turn.status_code == 200
+    assert turn.json()["pending_approval"] is None
+    assert turn.json()["status"] == "stopped"
+
+    # Verify group is still locked and no order exists.
+    assert client.get(f"/api/groups/{gid}", headers=host).json()["status"] == "locked"
+    assert client.get("/api/orders", headers=host).json()["items"] == []
+
+
+def test_participant_allergy_and_diet_changes_after_finalize_preview_and_high_value(client, seeded):
+    dairy_dish = pick_dishes(seeded, veg_type="veg", require_allergen="dairy", max_price=50000, count=1)[0]
+    veg_non_jain = pick_dishes(seeded, veg_type="veg", jain=False, max_price=50000, count=1)[0]
+
+    # A. Allergy change AFTER finalization blocks preview & place.
+    host = auth(client, diet="veg", allergens=[], budget=5000)
+    guest = auth(client, diet="veg", allergens=[], budget=5000)
+    g = client.post("/api/groups", headers=host, json={}).json()
+    gid = g["group_id"]
+    client.post("/api/groups/join", headers=guest, json={"token": g["invite_token"]})
+    client.post(f"/api/groups/{gid}/items", headers=host, json={"dish_id": dairy_dish[0], "quantity": 1, "shared": True})
+    assert client.post(f"/api/groups/{gid}/finalize", headers=host, json={}).status_code == 200
+
+    # Guest adds dairy allergy after finalization.
+    assert client.patch("/api/profile", headers=guest, json={"allergens": ["dairy"]}).status_code == 200
+    prev = client.post(f"/api/groups/{gid}/preview", headers=host, json={})
+    assert prev.status_code == 409
+    assert prev.json()["error"]["code"] == "allergen_conflict"
+
+    # B. Privacy: neither host nor guest sees the other's exact diet or allergens.
+    host_view = client.get(f"/api/groups/{gid}", headers=host).json()
+    guest_entry = next(p for p in host_view["participants"] if not p["is_you"])
+    assert guest_entry["diet"] is None
+    assert guest_entry["allergens"] is None
+    assert "dairy" not in str(host_view["participants"])
+
+    # C. Dietary change AFTER preview blocks group placement.
+    host2 = auth(client, diet="veg", allergens=[], budget=5000)
+    guest2 = auth(client, diet="veg", allergens=[], budget=5000)
+    g2 = client.post("/api/groups", headers=host2, json={}).json()
+    gid2 = g2["group_id"]
+    client.post("/api/groups/join", headers=guest2, json={"token": g2["invite_token"]})
+    client.post(f"/api/groups/{gid2}/items", headers=host2, json={"dish_id": veg_non_jain[0], "quantity": 1, "shared": True})
+    assert client.post(f"/api/groups/{gid2}/finalize", headers=host2, json={}).status_code == 200
+    conf2 = client.post(f"/api/groups/{gid2}/preview", headers=host2, json={}).json()["confirmation_id"]
+    assert client.patch("/api/profile", headers=guest2, json={"diet": "jain"}).status_code == 200
+    blocked2 = client.post(f"/api/groups/{gid2}/place", headers=host2, json={"confirmation_id": conf2})
+    assert blocked2.status_code == 409
+    assert blocked2.json()["error"]["code"] == "diet_violation"
+    assert client.get("/api/orders", headers=host2).json()["items"] == []
+
+    # D. High-value second approval blocked when participant changes restriction between approvals.
+    price = dairy_dish[2]
+    qty_high = (200000 // price) + 1
+    assert qty_high <= 20
+    host3 = auth(client, diet="veg", allergens=[], budget=10000)
+    guest3 = auth(client, diet="veg", allergens=[], budget=5000)
+    g3 = client.post("/api/groups", headers=host3, json={}).json()
+    gid3 = g3["group_id"]
+    client.post("/api/groups/join", headers=guest3, json={"token": g3["invite_token"]})
+    client.post(f"/api/groups/{gid3}/items", headers=host3, json={"dish_id": dairy_dish[0], "quantity": qty_high, "shared": True})
+    reviewed = client.post(f"/api/groups/{gid3}/review", headers=host3, json={}).json()
+    aid = reviewed["pending_approval"]["approval_id"]
+    d1 = client.post(f"/api/groups/{gid3}/approvals/{aid}/decision", headers=host3, json={"decision": "approve"}).json()
+    assert d1["status"] == "awaiting_additional_approval"
+    child_id = d1["pending_approval"]["approval_id"]
+
+    # Guest adds dairy allergy BEFORE host grants second approval.
+    assert client.patch("/api/profile", headers=guest3, json={"allergens": ["dairy"]}).status_code == 200
+    d2 = client.post(f"/api/groups/{gid3}/approvals/{child_id}/decision", headers=host3, json={"decision": "approve"}).json()
+    assert d2["status"] == "failed"
+    assert d2["error_code"] == "allergen_conflict"
+    assert d2["order_id"] is None
+    assert client.get("/api/orders", headers=host3).json()["items"] == []
+
+
+def test_concurrent_profile_update_and_group_checkout(seeded, monkeypatch):
+    from app.db import settings
+    from app.group_service import GroupItemAdd, GroupService
+    from app.models import Profile, User, UserAllergen
+    from pydantic import SecretStr
+
+    monkeypatch.setattr(settings, "jwt_secret", SecretStr("x" * 64))
+    dairy_dish = pick_dishes(seeded, veg_type="veg", require_allergen="dairy", max_price=40000, count=1)[0]
+
+    with Session(seeded) as db:
+        host_u = User(email=f"{uuid4().hex}@eval.example.org", account_type="evaluation")
+        guest_u = User(email=f"{uuid4().hex}@eval.example.org", account_type="evaluation")
+        db.add_all([host_u, guest_u])
+        db.flush()
+        db.add_all(
+            [
+                Profile(user_id=host_u.id, diet="veg", budget_paise=500000, city="Bengaluru"),
+                Profile(user_id=guest_u.id, diet="veg", budget_paise=500000, city="Bengaluru"),
+            ]
+        )
+        db.commit()
+        host_id, guest_id = host_u.id, guest_u.id
+
+    with Session(seeded) as db:
+        g = GroupService(db, db.get(User, host_id)).create_group()
+        gid, token = g.group_id, g.invite_token
+    with Session(seeded) as db:
+        GroupService(db, db.get(User, guest_id)).join_group(token)
+    with Session(seeded) as db:
+        GroupService(db, db.get(User, host_id)).add_item(
+            gid, GroupItemAdd(dish_id=dairy_dish[0], quantity=1, shared=True)
+        )
+    with Session(seeded) as db:
+        GroupService(db, db.get(User, host_id)).finalize(gid)
+    with Session(seeded) as db:
+        _, preview = GroupService(db, db.get(User, host_id)).preview_order(gid)
+        conf_id = preview.confirmation_id
+
+    def update_guest():
+        with Session(seeded) as db:
+            p = db.get(Profile, guest_id, with_for_update=True)
+            db.add(UserAllergen(user_id=guest_id, allergen="dairy"))
+            p.updated_at = func.now()
+            db.commit()
+            return "profile_updated"
+
+    def place_group():
+        with Session(seeded) as db:
+            try:
+                GroupService(db, db.get(User, host_id)).place_order(gid, conf_id, "race-prof-1")
+                return "placed"
+            except Exception as exc:
+                return getattr(exc, "code", type(exc).__name__)
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        f1 = pool.submit(update_guest)
+        f2 = pool.submit(place_group)
+        r1, r2 = f1.result(), f2.result()
+
+    assert r1 == "profile_updated"
+    assert r2 in ("placed", "allergen_conflict")
+    # Regardless of commit order, no deadlock occurred and DB has at most 1 order.
+    with Session(seeded) as db:
+        cnt = db.scalar(select(func.count()).select_from(Order).where(Order.user_id == host_id))
+        assert cnt == (1 if r2 == "placed" else 0)
+
+
+def test_ordinary_standalone_checkout_unchanged(client, seeded):
+    dish_id, _, price, _ = pick_dishes(seeded, veg_type="veg", max_price=40000, count=1)[0]
+    user = auth(client, diet="veg", budget=5000)
+    assert client.post("/api/cart/items", headers=user, json={"dish_id": dish_id, "quantity": 1}).status_code == 200
+    prev = client.post("/api/orders/preview", headers=user, json={})
+    assert prev.status_code == 200
+    placed = client.post(
+        "/api/orders/place",
+        headers=user | {"Idempotency-Key": "solo-1"},
+        json={"confirmation_id": prev.json()["confirmation_id"]},
+    )
+    assert placed.status_code == 200
+    assert placed.json()["status"] == "PLACED"
+    assert placed.json()["total_paise"] == price

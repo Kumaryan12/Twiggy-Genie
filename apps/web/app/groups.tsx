@@ -37,8 +37,8 @@ type Participant = {
   display_name: string;
   role: "host" | "member";
   is_you: boolean;
-  diet: string;
-  allergens: string[];
+  diet: string | null;
+  allergens: string[] | null;
 };
 type GroupLine = {
   item_id: string;
@@ -89,8 +89,7 @@ type GroupView = {
   participants: Participant[];
   items: GroupLine[];
   participant_totals: ParticipantTotal[];
-  shared_diet: string;
-  shared_allergens: string[];
+  has_shared_restrictions: boolean;
   subtotal_paise: number;
   delivery_paise: number;
   fees_paise: number;
@@ -385,8 +384,9 @@ function JoinGroup({ session }: { session: string }) {
       <span className="eyebrow">Group invitation</span>
       <h1>Join group order</h1>
       <p>
-        Joining shares your display name, diet, and listed allergen exclusions
-        with the group so shared dishes stay safe.
+        Joining shares your display name. Your diet and listed allergen
+        exclusions are checked privately on the server and are not shown to
+        other participants.
       </p>
       {error && (
         <p role="alert" className="warn">
@@ -654,22 +654,24 @@ function GroupDetail({ id, session }: { id: string; session: string }) {
                 {p.is_you ? " (You)" : ""}
               </strong>{" "}
               · {p.role === "host" ? "Host" : "Guest"}
-              <small className="block">
-                {diets[p.diet] || p.diet}
-                {p.allergens.length
-                  ? " · Excludes " + p.allergens.map(label).join(", ")
-                  : " · No listed exclusions"}
-              </small>
+              {p.is_you && p.diet && (
+                <small className="block">
+                  {diets[p.diet] || p.diet}
+                  {p.allergens && p.allergens.length
+                    ? " · Excludes " + p.allergens.map(label).join(", ")
+                    : " · No listed exclusions"}
+                </small>
+              )}
             </div>
           ))}
         </div>
         <small>
-          Shared dishes must satisfy{" "}
-          <strong>{diets[group.shared_diet] || group.shared_diet}</strong>
-          {group.shared_allergens.length
-            ? " and exclude " + group.shared_allergens.map(label).join(", ")
+          {group.has_shared_restrictions
+            ? "Active dietary or allergen restrictions apply to shared dishes. "
             : ""}
-          . Individual items must satisfy both your restrictions and the
+          Shared dishes are automatically checked against every
+          participant&apos;s restrictions without revealing private profile
+          details. Individual items must satisfy both your restrictions and the
           host&apos;s order restrictions.
         </small>
       </div>

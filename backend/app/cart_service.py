@@ -26,6 +26,7 @@ from .models import (
     CartItem,
     CartRetry,
     Dish,
+    GroupOrder,
     OrderItem,
     Profile,
     User,
@@ -285,6 +286,15 @@ class CartService:
                 self.replayed = True
                 return CartView.model_validate(receipt.response)
         cart, c = self._active()
+        if op != "view":
+            bound = db.scalar(
+                select(GroupOrder.id).where(
+                    GroupOrder.finalized_cart_id == cart.id,
+                    GroupOrder.status == "locked",
+                )
+            )
+            if bound is not None:
+                raise CartError("group_cart_locked")
         if data.expected_version is not None and data.expected_version != cart.version:
             raise CartError("cart_version_conflict", current_version=cart.version)
         self._authorized_change(key, cart, c, profile, data, op)

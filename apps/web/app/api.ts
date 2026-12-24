@@ -197,6 +197,10 @@ export const errors: Record<string, string> = {
   group_invite_revoked: "This invite link has been revoked.",
   group_invite_expired: "This invite link has expired.",
   group_locked: "This group order is locked for checkout.",
+  group_cart_locked:
+    "This basket is bound to a finalized group order. Reopen or cancel the group before editing it.",
+  group_checkout_required:
+    "Complete checkout from the group order page so participant restrictions are rechecked.",
   group_closed: "This group order is closed.",
   group_version_conflict: "The group changed elsewhere. Review the latest items.",
   group_cart_modified: "The host basket changed outside this group. Reopen to review again.",
