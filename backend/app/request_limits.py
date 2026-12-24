@@ -64,7 +64,7 @@ class RequestLimits:
                 )
                 and not (path == "/api/orders" and request.method == "GET")
                 and not (
-                    (path.startswith("/api/cart") or path.startswith("/api/groups/"))
+                    path.startswith(("/api/cart", "/api/groups/"))
                     and request.method == "DELETE"
                 )
             ):

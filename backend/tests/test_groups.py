@@ -6,6 +6,7 @@ from hashlib import sha256
 from uuid import UUID, uuid4
 
 import pytest
+from app.cart import CartError
 from app.delivery import IST
 from app.models import (
     Dish,
@@ -425,7 +426,7 @@ def test_host_checkout_reuses_confirmation_and_high_value(client, seeded):
 
 
 def test_stale_cart_reopen_and_rest_checkout(client, seeded):
-    dish_id, _, price, _ = pick_dishes(seeded, veg_type="veg", max_price=40000, count=1)[0]
+    dish_id, _, _, _ = pick_dishes(seeded, veg_type="veg", max_price=40000, count=1)[0]
     host = auth(client, diet="veg", budget=5000)
     guest = auth(client, diet="veg", budget=5000)
     g = client.post("/api/groups", headers=host, json={}).json()
@@ -511,7 +512,7 @@ def test_concurrent_modifications_and_duplicate_checkout(seeded, monkeypatch):
     from pydantic import SecretStr
 
     monkeypatch.setattr(settings, "jwt_secret", SecretStr("x" * 64))
-    dish_id, _, price, _ = pick_dishes(seeded, veg_type="veg", max_price=40000, count=1)[0]
+    dish_id, _, _, _ = pick_dishes(seeded, veg_type="veg", max_price=40000, count=1)[0]
 
     with Session(seeded) as db:
         host_u = User(email=f"{uuid4().hex}@eval.example.org", account_type="evaluation")
@@ -542,8 +543,8 @@ def test_concurrent_modifications_and_duplicate_checkout(seeded, monkeypatch):
                     gid, GroupItemAdd(dish_id=dish_id, quantity=1, expected_version=version)
                 )
                 return "ok"
-            except Exception as exc:
-                return getattr(exc, "code", type(exc).__name__)
+            except CartError as exc:
+                return exc.code
 
     with ThreadPoolExecutor(max_workers=2) as pool:
         outcomes = list(pool.map(race_add, [host_id, guest_id]))
@@ -562,8 +563,8 @@ def test_concurrent_modifications_and_duplicate_checkout(seeded, monkeypatch):
             try:
                 _, res = GroupService(db, db.get(User, host_id)).place_order(gid, conf_id, key)
                 return ("placed", str(res.order_id))
-            except Exception as exc:
-                return ("err", getattr(exc, "code", type(exc).__name__))
+            except CartError as exc:
+                return ("err", exc.code)
 
     with ThreadPoolExecutor(max_workers=2) as pool:
         place_outcomes = list(pool.map(race_place, ["k1", "k2"]))
@@ -787,8 +788,8 @@ def test_concurrent_profile_update_and_group_checkout(seeded, monkeypatch):
             try:
                 GroupService(db, db.get(User, host_id)).place_order(gid, conf_id, "race-prof-1")
                 return "placed"
-            except Exception as exc:
-                return getattr(exc, "code", type(exc).__name__)
+            except CartError as exc:
+                return exc.code
 
     with ThreadPoolExecutor(max_workers=2) as pool:
         f1 = pool.submit(update_guest)

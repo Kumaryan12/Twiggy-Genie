@@ -261,7 +261,7 @@ def _evaluate_group(
     host_profile = profiles[group.host_id]
     host_diet = host_profile.diet
     host_allergens = allergens[group.host_id]
-    budget, host_cart, host_rules = _host_budget(db, host_profile)
+    budget, _host_cart, host_rules = _host_budget(db, host_profile)
     # Only expose finalized cart info if it actually belongs to this group.
     finalized_cart = None
     if group.finalized_cart_id:
