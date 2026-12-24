@@ -18,7 +18,12 @@ ARCHIVE = ROOT / "data/raw/twiggy.zip"
 def catalogue(path):
     audit = analyze(path)
     baseline = json.loads((ROOT / "data/processed/dataset_summary.json").read_text())
-    changed = [key for key in audit if audit[key] != baseline.get(key)]
+    changed = [
+        key
+        for key in audit
+        if (key != "expected_by_intent" or key in baseline)
+        and audit[key] != baseline.get(key)
+    ]
     if (
         changed
         or audit["archive"]["sha256"]

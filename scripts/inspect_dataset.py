@@ -160,12 +160,20 @@ def analyze(path):
     }
 
 
-def write(summary):
+def write(summary, include_expectations=False):
     docs = ROOT/"docs"
     processed = ROOT/"data/processed"
-    for folder in (docs, processed):
+    local = processed/"local"
+    for folder in (docs, processed, local):
         folder.mkdir(parents=True, exist_ok=True)
-    (processed/"dataset_summary.json").write_text(json.dumps(summary, indent=2, sort_keys=True)+"\n")
+    if "expected_by_intent" in summary:
+        (local/"expected_by_intent.json").write_text(
+            json.dumps(summary["expected_by_intent"], indent=2, sort_keys=True)+"\n"
+        )
+    public = summary if include_expectations else {
+        k: v for k, v in summary.items() if k != "expected_by_intent"
+    }
+    (processed/"dataset_summary.json").write_text(json.dumps(public, indent=2, sort_keys=True)+"\n")
     dictionary = """# Twiggy v1 data dictionary
 
 JSON types use Python names. CSV cells are strings. Missing counts include absent keys,
@@ -199,7 +207,7 @@ Issue counts cover required fields, references, dietary metadata and the documen
 Intent expectations are supplied criteria, not executed evaluations.
 
 """
-    for key, value in summary.items():
+    for key, value in public.items():
         if key in ("issues_by_record", "fields"):
             continue
         report += f"## {key.replace('_',' ').capitalize()}\n\n    " + json.dumps(value, indent=2).replace("\n","\n    ")+"\n\n"
@@ -209,9 +217,11 @@ Intent expectations are supplied criteria, not executed evaluations.
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("archive", nargs="?", type=Path, default=ROOT/"data/raw/twiggy.zip")
+    parser.add_argument("--include-expectations", action="store_true")
+    args = parser.parse_args()
     try:
-        summary = analyze(parser.parse_args().archive)
-        write(summary)
+        summary = analyze(args.archive)
+        write(summary, include_expectations=args.include_expectations)
         print(summary["records"], summary["issue_counts"])
     except (ValueError, OSError, zipfile.BadZipFile, csv.Error, KeyError, TypeError, RuntimeError) as error:
         parser.error(f"dataset inspection failed: {error}")

@@ -132,7 +132,7 @@ def repeatability(reports):
     ]
 
 
-def report(ids):
+def report(ids, include_expectations=False):
     if len(set(ids)) != len(ids):
         raise ValueError("duplicate run")
     runs = [read(k) for k in ids]
@@ -150,17 +150,19 @@ def report(ids):
     groups = {}
     for case in official():
         group = groups.setdefault(case.messages[0], len(groups) + 1)
-        result["official_inventory"][case.id] = {
+        entry = {
             "text_group": group,
             "category": case.category,
             "city": case.profile.city,
             "budget": case.profile.budget,
             "default_budget": "budget" not in case.original["profile"],
-            "source_expect": case.expect,
             "candidates": len(candidates(case))
             if case.category not in {"clarify", "conflict"}
             else None,
         }
+        if include_expectations:
+            entry["source_expect"] = case.expect
+        result["official_inventory"][case.id] = entry
     return result
 
 
@@ -188,8 +190,9 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("ids", nargs="+")
     p.add_argument("--output", type=Path, required=True)
+    p.add_argument("--include-expectations", action="store_true")
     args = p.parse_args()
-    result = report(args.ids)
+    result = report(args.ids, include_expectations=args.include_expectations)
     args.output.mkdir(parents=True, exist_ok=True)
     for name, body in (
         ("evaluation_summary.json", json.dumps(result, indent=2) + "\n"),

@@ -14,4 +14,6 @@ next-env.d.ts
 test-results/
 playwright-report/
 data/raw/*
+data/processed/local/
+evals/results/local/
 .hypothesis/
