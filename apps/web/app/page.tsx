@@ -1,81 +1,111 @@
 import Image from "next/image";
 import Link from "next/link";
-import {
-  ArrowRight,
-  ArrowUpRight,
-  Check,
-  Compass,
-  ShieldCheck,
-  UtensilsCrossed,
-  Wallet,
-} from "lucide-react";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 import heroThali from "../public/images/hero-thali.jpg";
 import editorialSpread from "../public/images/editorial-spread.jpg";
 import { Brand, Mark } from "./brand";
+import ProductDemo from "./product-demo";
 import Status from "./status";
 
-const capabilities = [
+const discoveryLenses = [
   {
-    icon: Compass,
-    title: "Personalised recommendations",
-    body: "Time-of-day and weather-aware suggestions ranked only from eligible dishes. Opt in to include patterns from your own delivered receipts.",
+    label: "Vegetarian & Jain",
+    detail: "Filtered at the dish level before recommendations are ranked.",
   },
   {
-    icon: UtensilsCrossed,
-    title: "Diet & allergen exclusions",
-    body: "Vegetarian, Jain, eggetarian, and nonvegetarian rules applied alongside listed allergens. Missing allergen data is surfaced openly—never guessed safe.",
+    label: "Allergen exclusions",
+    detail: "Listed allergens excluded; missing tags stay flagged openly.",
   },
   {
-    icon: Wallet,
-    title: "Budget-aware ordering",
-    body: "Your saved spending limit and any tighter session cap stay visible as the basket updates, including simulated delivery and fees.",
+    label: "Total-aware budget",
+    detail: "Includes simulated delivery and fees alongside your spending cap.",
   },
   {
-    icon: ShieldCheck,
-    title: "Order review & approval",
-    body: "Nothing is placed from a chat reply. Every order requires a live review and separate approval click, with a second check on high-value totals.",
-  },
-];
-
-const steps = [
-  {
-    num: "01",
-    title: "Tell Genie what you want",
-    body: "Ask naturally in English or Hinglish, dictate with your browser microphone, or start directly from Explore or a shared group order.",
+    label: "Cravings & spice",
+    detail: "Comforting, spicy, light, or quick options in English or Hinglish.",
   },
   {
-    num: "02",
-    title: "Discover suitable dishes",
-    body: "Genie filters the supplied city catalogue against your diet, allergens, spice range, ETA, and spending limit before presenting options.",
-  },
-  {
-    num: "03",
-    title: "Review and approve",
-    body: "Inspect the restaurant, line items, fees, and expiry timestamp. Place the simulated order with an explicit click, then follow live status updates.",
+    label: "Indian categories",
+    detail: "Tiffins, thalis, biryanis, curries, breads, and regional sweets.",
   },
 ];
 
-const controls = [
+const safeguards = [
   {
-    label: "Dietary constraints",
-    detail:
-      "Shared backend validation runs on every search, basket change, group contribution, and checkout attempt—not only inside model prompts.",
+    index: "01",
+    title: "Dietary & allergen rules",
+    body: "Shared backend checks run on search, basket edits, group items, and checkout—never relying only on prompt instructions.",
   },
   {
-    label: "Spending limits",
-    detail:
-      "Saved profile caps remain binding across standalone and group orders. Temporary session limits can only tighten unless you approve an update.",
+    index: "02",
+    title: "Unknown tags stay visible",
+    body: "Dish names and missing allergen fields are never treated as proof of safety. Unknown allergen information is surfaced openly.",
   },
   {
-    label: "Privacy & separation",
-    detail:
-      "Browser tokens remain in HttpOnly sessions. Group participants see eligibility status without revealing each other’s specific diets or allergens.",
+    index: "03",
+    title: "Binding spending limits",
+    body: "Saved profile caps apply to standalone and group baskets. Temporary session limits tighten freely and require approval to raise.",
   },
   {
-    label: "Independent approval",
-    detail:
-      "Confirming a simulated order requires a separate user action against the live basket total and version. High-value orders require a second decision.",
+    index: "04",
+    title: "Group participant privacy",
+    body: "Participants join with unguessable invite links and see eligibility results without exposing each other’s diets or allergens.",
   },
+  {
+    index: "05",
+    title: "Independent approval",
+    body: "Nothing is placed from a model reply. Every order requires a separate user click against the live total, version, and expiry.",
+  },
+  {
+    index: "06",
+    title: "High-value second check",
+    body: "Orders above ₹2,000 return an incomplete challenge and require a second explicit decision before a receipt can be confirmed.",
+  },
+];
+
+const journey = [
+  {
+    step: "Request",
+    caption: "English, Hinglish, or browser voice input.",
+  },
+  {
+    step: "Policy check",
+    caption: "Diet, allergens, and caps enforced in backend code.",
+  },
+  {
+    step: "Eligible dishes",
+    caption: "Ranked options with explicit allergen notes.",
+  },
+  {
+    step: "Basket review",
+    caption: "Live total, fees, remaining budget, and expiry.",
+  },
+  {
+    step: "Your decision",
+    caption: "Independent approval click and live tracking.",
+  },
+];
+
+const coreTools = [
+  "search_restaurants",
+  "get_menu",
+  "add_to_cart",
+  "view_cart",
+  "preview_order",
+  "place_order",
+  "track_order",
+  "cancel_order",
+];
+
+const supportingTools = [
+  "get_dish",
+  "update_cart_item",
+  "remove_cart_item",
+  "swap_cart_item",
+  "clear_cart",
+  "update_cart_constraints",
+  "list_orders",
+  "reorder_last",
 ];
 
 const footerLinks = [
@@ -95,10 +125,10 @@ export default function Home() {
         <div className="lp-container lp-nav">
           <Brand />
           <nav aria-label="Primary navigation">
-            <Link href="/explore">Explore</Link>
-            <a className="lp-nav-optional" href="#how-it-works">
-              How it works
+            <a className="lp-nav-optional" href="#demo">
+              Walkthrough
             </a>
+            <Link href="/explore">Explore</Link>
             <Link href="/developers">Developers</Link>
             <Link className="lp-nav-login" href="/login">
               Log in
@@ -108,50 +138,57 @@ export default function Home() {
       </header>
 
       <main>
-        {/* B. Asymmetrical Editorial Hero */}
+        {/* A. Asymmetric Editorial Hero */}
         <section className="lp-hero-band" aria-labelledby="hero-heading">
           <div className="lp-container">
             <div className="lp-masthead">
               <span>Editorial Food Commerce · English &amp; Hinglish</span>
-              <span>Simulated Ordering Environment</span>
+              <span>Simulated Ordering · No Real Payments</span>
             </div>
 
             <div className="lp-hero-grid">
               <div className="lp-hero-copy">
                 <p className="lp-kicker">Twiggy Genie</p>
                 <h1 id="hero-heading">
-                  <em>Dinner, decided</em>
-                  <span>with every limit respected.</span>
+                  <em>Order in plain words,</em>
+                  <span>keep every rule intact.</span>
                 </h1>
                 <p className="lp-hero-lead">
-                  Tell Genie what you feel like eating, what you need to avoid,
-                  and what you want to spend. Browse eligible dishes, order
-                  alone or with a group, and approve every order yourself.
+                  Describe what you want to eat in English or Hinglish. Your
+                  diet, listed allergen exclusions, and spending limit shape
+                  every suggestion—and nothing is placed without your explicit
+                  approval.
                 </p>
 
                 <div className="lp-hero-actions">
                   <Link className="lp-cta" href="/genie">
                     Start ordering <ArrowRight size={17} strokeWidth={2} />
                   </Link>
-                  <Link className="lp-link-quiet" href="/explore">
-                    Explore catalogue <ArrowUpRight size={15} strokeWidth={2} />
-                  </Link>
+                  <a className="lp-link-quiet" href="#demo">
+                    Try the walkthrough{" "}
+                    <ArrowRight size={15} strokeWidth={2} />
+                  </a>
                 </div>
 
                 <dl className="lp-hero-notes">
                   <div>
-                    <dt>Languages</dt>
-                    <dd>English &amp; Hinglish</dd>
+                    <dt>Speak or type</dt>
+                    <dd>English, Hinglish &amp; voice</dd>
                   </div>
                   <div>
-                    <dt>Guardrails</dt>
-                    <dd>Diet, allergen &amp; cap checks</dd>
+                    <dt>Filter first</dt>
+                    <dd>Diet, listed allergens &amp; caps</dd>
                   </div>
                   <div>
-                    <dt>Checkout</dt>
-                    <dd>Explicit human approval</dd>
+                    <dt>Approve last</dt>
+                    <dd>Explicit human decision</dd>
                   </div>
                 </dl>
+
+                <p className="lp-hero-disclosure">
+                  Simulated evaluation catalogue only. Missing allergen tags are
+                  flagged openly and are never treated as a safety guarantee.
+                </p>
               </div>
 
               <figure className="lp-hero-figure">
@@ -160,247 +197,238 @@ export default function Home() {
                     src={heroThali}
                     alt="Overhead view of a vegetarian Indian thali with flatbread, curries, basmati rice, papad, raita, pickle, and gulab jamun on a warm wooden table"
                     priority
-                    sizes="(max-width: 900px) 92vw, 38vw"
+                    sizes="(max-width: 960px) 92vw, 39vw"
                     className="lp-photo"
                   />
                 </div>
                 <figcaption>
                   Editorial photograph · Vegetarian thali by Gursher Gill via
-                  Pexels. Not a catalogue listing.
+                  Pexels. Not a catalogue dish.
                 </figcaption>
               </figure>
             </div>
           </div>
         </section>
 
-        {/* C. Product Introduction */}
-        <section className="lp-band lp-band-tinted" aria-labelledby="intro-heading">
-          <div className="lp-container lp-split-intro">
-            <div className="lp-section-lead">
-              <p className="lp-kicker">The product</p>
-              <h2 id="intro-heading">
-                Built around the rules you actually eat by.
-              </h2>
+        {/* B. Interactive 3-State Product Demonstration */}
+        <section
+          id="demo"
+          className="lp-band lp-band-tinted"
+          aria-labelledby="demo-heading"
+        >
+          <div className="lp-container">
+            <div className="lp-demo-head">
+              <div>
+                <p className="lp-kicker">Product walkthrough</p>
+                <h2 id="demo-heading">
+                  From craving to review, in three connected states.
+                </h2>
+              </div>
               <p>
-                Most assistants optimize for the fastest reply. Twiggy Genie
-                checks dietary fit, allergen clarity, and budget before
-                suggesting a single dish.
+                Switch steps, toggle illustrative dishes, or adjust quantities
+                to see how dietary notes, fees, and spending limits behave
+                before approval. Runs locally with zero live API calls.
               </p>
             </div>
 
-            <div className="lp-cap-grid">
-              {capabilities.map(({ icon: Icon, title, body }) => (
-                <article className="lp-cap-item" key={title}>
-                  <Icon size={18} strokeWidth={1.8} aria-hidden />
-                  <h3>{title}</h3>
-                  <p>{body}</p>
+            <ProductDemo />
+          </div>
+        </section>
+
+        {/* C. Food Discovery Editorial Composition */}
+        <section className="lp-band" aria-labelledby="discovery-heading">
+          <div className="lp-container">
+            <div className="lp-discovery-head">
+              <div>
+                <p className="lp-kicker">Food discovery</p>
+                <h2 id="discovery-heading">
+                  Food comes first. Filters stay quietly in control.
+                </h2>
+              </div>
+              <Link className="lp-link-quiet" href="/explore">
+                Open Explore catalogue{" "}
+                <ArrowUpRight size={15} strokeWidth={2} />
+              </Link>
+            </div>
+
+            <div className="lp-discovery-composition">
+              <figure className="lp-disc-primary">
+                <div className="lp-photo-frame lp-photo-wide">
+                  <Image
+                    src={editorialSpread}
+                    alt="Warm side-lit traditional Indian thali meal with flatbread, rice, and curries on a dark wooden table"
+                    sizes="(max-width: 960px) 92vw, 56vw"
+                    className="lp-photo"
+                  />
+                </div>
+                <figcaption>
+                  Editorial photography for atmosphere only · Indian thali by
+                  Eyes2Soul / George Mathew via Pexels. Images do not represent
+                  actual catalogue dishes.
+                </figcaption>
+              </figure>
+
+              <div className="lp-disc-side">
+                <div className="lp-photo-frame lp-photo-detail">
+                  <Image
+                    src={heroThali}
+                    alt="Close-up editorial detail crop of warm naan, crispy papad, and vegetable curries on a traditional steel thali"
+                    sizes="(max-width: 960px) 92vw, 32vw"
+                    className="lp-photo lp-photo-crop-detail"
+                  />
+                </div>
+
+                <dl className="lp-lens-list">
+                  {discoveryLenses.map((lens) => (
+                    <div key={lens.label}>
+                      <dt>{lens.label}</dt>
+                      <dd>{lens.detail}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* D. Trust & User Control — Statement + Open 3x2 Rule Grid */}
+        <section
+          className="lp-band lp-band-tinted"
+          aria-labelledby="trust-heading"
+        >
+          <div className="lp-container">
+            <div className="lp-trust-statement">
+              <p className="lp-kicker">Trust &amp; user control</p>
+              <h2 id="trust-heading">
+                Built so an assistant can suggest—never overrule.
+              </h2>
+              <p>
+                Every safeguard below runs in shared backend code across the web
+                app, group ordering sessions, and the authenticated MCP server.
+              </p>
+            </div>
+
+            <div className="lp-safeguard-grid">
+              {safeguards.map((item) => (
+                <article className="lp-safeguard-item" key={item.index}>
+                  <span className="lp-safeguard-num num" aria-hidden>
+                    {item.index}
+                  </span>
+                  <h3>{item.title}</h3>
+                  <p>{item.body}</p>
                 </article>
               ))}
             </div>
           </div>
         </section>
 
-        {/* D. How It Works */}
+        {/* E. Connected Visual Journey Strip */}
         <section
           id="how-it-works"
           className="lp-band"
-          aria-labelledby="steps-heading"
+          aria-labelledby="journey-heading"
         >
           <div className="lp-container">
-            <div className="lp-section-head">
-              <p className="lp-kicker">How it works</p>
-              <h2 id="steps-heading">
-                Three calm steps from craving to confirmation.
+            <div className="lp-journey-head">
+              <p className="lp-kicker">How it connects</p>
+              <h2 id="journey-heading">
+                One verifiable path from prompt to simulated receipt.
               </h2>
             </div>
 
-            <ol className="lp-steps-grid">
-              {steps.map((step) => (
-                <li className="lp-step-item" key={step.num}>
-                  <span className="lp-step-num" aria-hidden>
-                    {step.num}
-                  </span>
-                  <h3>{step.title}</h3>
-                  <p>{step.body}</p>
+            <ol className="lp-journey-track">
+              {journey.map((node, idx) => (
+                <li className="lp-journey-node" key={node.step}>
+                  <div className="lp-journey-marker">
+                    <span className="lp-journey-dot num">{idx + 1}</span>
+                    {idx < journey.length - 1 && (
+                      <ArrowRight
+                        className="lp-journey-arrow"
+                        size={16}
+                        strokeWidth={1.7}
+                        aria-hidden
+                      />
+                    )}
+                  </div>
+                  <h3>{node.step}</h3>
+                  <p>{node.caption}</p>
                 </li>
               ))}
             </ol>
           </div>
         </section>
 
-        {/* E. Honest Product Showcase */}
-        <section
-          className="lp-band lp-band-tinted"
-          aria-labelledby="showcase-heading"
-        >
-          <div className="lp-container lp-showcase-grid">
-            <div className="lp-showcase-copy">
-              <p className="lp-kicker">Inside the workspace</p>
-              <h2 id="showcase-heading">
-                A conversation grounded in live policy, not guesswork.
-              </h2>
-              <p>
-                Every reply shows the eligible options that passed your active
-                filters, surfaces unknown allergen tags openly, and keeps your
-                basket total beside the thread—whether you are ordering solo or
-                coordinating a shared group session.
-              </p>
-
-              <figure className="lp-spread-figure">
-                <div className="lp-photo-frame lp-photo-wide">
-                  <Image
-                    src={editorialSpread}
-                    alt="Warm close-up of a traditional Indian thali meal with flatbread, rice, and curries served in metal bowls on dark wood"
-                    sizes="(max-width: 900px) 92vw, 44vw"
-                    className="lp-photo"
-                  />
-                </div>
-                <figcaption>
-                  Editorial photograph · Indian thali via Pexels (Eyes2Soul /
-                  George Mathew).
-                </figcaption>
-              </figure>
-            </div>
-
-            <div className="lp-preview-column">
-              <div
-                className="lp-workflow"
-                aria-label="Representative workflow diagram of a Genie turn and review step"
-              >
-                <div className="lp-workflow-bar">
-                  <span>Workflow preview</span>
-                  <span>Representative sample</span>
-                </div>
-
-                <div className="lp-wf-prompt">
-                  <span className="lp-wf-label">You ask</span>
-                  <p>
-                    “Kuch light vegetarian dinner dikhao, peanut-free and under
-                    my limit.”
-                  </p>
-                </div>
-
-                <div className="lp-wf-checks">
-                  <span className="lp-wf-label">Shared checks applied</span>
-                  <ul>
-                    <li>
-                      <Check size={14} strokeWidth={2.4} aria-hidden />
-                      <span>Active diet &amp; excluded allergens enforced</span>
-                    </li>
-                    <li>
-                      <Check size={14} strokeWidth={2.4} aria-hidden />
-                      <span>Unknown allergen tags surfaced explicitly</span>
-                    </li>
-                    <li>
-                      <Check size={14} strokeWidth={2.4} aria-hidden />
-                      <span>Delivery, fees &amp; spending cap verified</span>
-                    </li>
-                  </ul>
-                </div>
-
-                <div className="lp-wf-review">
-                  <div className="lp-wf-review-head">
-                    <strong>Order review</strong>
-                    <span className="lp-wf-tag">Simulated</span>
-                  </div>
-                  <div className="lp-wf-line">
-                    <span>Selected restaurant &amp; eligible dishes</span>
-                    <span className="num">Live total</span>
-                  </div>
-                  <div className="lp-wf-line lp-wf-line-muted">
-                    <span>Expires automatically before stale confirmation</span>
-                    <span>Version-bound</span>
-                  </div>
-                  <div className="lp-wf-actions" aria-hidden>
-                    <span className="lp-wf-btn">Reject</span>
-                    <span className="lp-wf-btn lp-wf-btn-primary">Approve</span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="lp-showcase-foot">
+        {/* F. Product-Oriented Developer & MCP Showcase */}
+        <section className="lp-dev-band" aria-labelledby="dev-heading">
+          <div className="lp-container">
+            <div className="lp-dev-top">
+              <div className="lp-dev-copy">
+                <p className="lp-dev-kicker">Developer &amp; MCP experience</p>
+                <h2 id="dev-heading">
+                  The same commerce guardrails, exposed over authenticated MCP.
+                </h2>
                 <p>
-                  Includes shared group ordering with unguessable invite links,
-                  participant restriction checks, and live SSE order tracking.
+                  Connect external assistants over Streamable HTTP at{" "}
+                  <code>/mcp</code> with a per-request bearer subject. Clients
+                  preview exact totals, collect independent human approval, and
+                  handle the second challenge above ₹2,000 before{" "}
+                  <code>place_order</code> confirms a simulated receipt.
                 </p>
-                <Link className="lp-link-quiet" href="/genie">
-                  Open Genie workspace{" "}
-                  <ArrowRight size={15} strokeWidth={2} />
+                <Link className="lp-dev-link" href="/developers">
+                  Read MCP developer guide{" "}
+                  <ArrowUpRight size={16} strokeWidth={2} />
                 </Link>
               </div>
-            </div>
-          </div>
-        </section>
 
-        {/* F. Trust & Control */}
-        <section className="lp-band" aria-labelledby="trust-heading">
-          <div className="lp-container lp-trust-grid">
-            <div className="lp-section-lead">
-              <p className="lp-kicker">Trust &amp; control</p>
-              <h2 id="trust-heading">
-                Guardrails live in code, never just in prose.
-              </h2>
-              <p>
-                Natural-language messages and tool responses can suggest an
-                option—they can never override your saved rules or approve a
-                checkout.
-              </p>
-            </div>
-
-            <dl className="lp-control-list">
-              {controls.map((item) => (
-                <div className="lp-control-row" key={item.label}>
-                  <dt>{item.label}</dt>
-                  <dd>{item.detail}</dd>
+              <dl className="lp-dev-facts" aria-label="MCP transport facts">
+                <div>
+                  <dt>Endpoint</dt>
+                  <dd>
+                    <code>/mcp</code>
+                  </dd>
                 </div>
-              ))}
-            </dl>
-          </div>
-        </section>
-
-        {/* G. Developer / MCP Section */}
-        <section className="lp-dev-band" aria-labelledby="dev-heading">
-          <div className="lp-container lp-dev-grid">
-            <div className="lp-dev-copy">
-              <p className="lp-dev-kicker">For developers</p>
-              <h2 id="dev-heading">
-                Connect your own assistant over authenticated MCP.
-              </h2>
-              <p>
-                Twiggy Genie exposes a Streamable HTTP endpoint at{" "}
-                <code>/mcp</code> with 16 typed, static-schema tools covering
-                discovery, basket edits, and simulated order tracking. Placement
-                remains behind independent human approval.
-              </p>
-              <Link className="lp-dev-link" href="/developers">
-                Read developer documentation{" "}
-                <ArrowUpRight size={16} strokeWidth={2} />
-              </Link>
+                <div>
+                  <dt>Transport</dt>
+                  <dd>Streamable HTTP</dd>
+                </div>
+                <div>
+                  <dt>Tool contracts</dt>
+                  <dd className="num">16 typed tools</dd>
+                </div>
+                <div>
+                  <dt>Approval boundary</dt>
+                  <dd>Independent decision</dd>
+                </div>
+              </dl>
             </div>
 
-            <div className="lp-dev-spec" aria-label="MCP endpoint summary">
-              <div className="lp-dev-spec-row">
-                <span>Endpoint</span>
-                <code>/mcp</code>
+            <div className="lp-tool-groups">
+              <div>
+                <p className="lp-tool-group-label">8 core tools</p>
+                <ul className="lp-tool-list">
+                  {coreTools.map((tool) => (
+                    <li key={tool}>
+                      <code>{tool}</code>
+                    </li>
+                  ))}
+                </ul>
               </div>
-              <div className="lp-dev-spec-row">
-                <span>Transport</span>
-                <code>Streamable HTTP</code>
-              </div>
-              <div className="lp-dev-spec-row">
-                <span>Tool contracts</span>
-                <code className="num">16 typed tools</code>
-              </div>
-              <div className="lp-dev-spec-row">
-                <span>Authorization</span>
-                <code>Per-request subject</code>
+              <div>
+                <p className="lp-tool-group-label">8 supporting tools</p>
+                <ul className="lp-tool-list">
+                  {supportingTools.map((tool) => (
+                    <li key={tool}>
+                      <code>{tool}</code>
+                    </li>
+                  ))}
+                </ul>
               </div>
             </div>
           </div>
         </section>
       </main>
 
-      {/* H. Editorial Footer */}
+      {/* G. Compact Editorial Footer */}
       <footer className="lp-footer">
         <div className="lp-container">
           <div className="lp-footer-top">
@@ -410,8 +438,8 @@ export default function Home() {
                 Twiggy Genie
               </Link>
               <p>
-                Editorial food discovery and constraint-checked ordering built
-                on a local-first simulation catalogue.
+                Food discovery and constraint-checked ordering built on a
+                simulated evaluation catalogue.
               </p>
             </div>
 
@@ -432,7 +460,7 @@ export default function Home() {
               >
                 Pexels License
               </a>
-              . Images do not represent catalogue listings.
+              . Images do not depict actual catalogue dishes.
             </p>
           </div>
 
