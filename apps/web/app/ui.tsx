@@ -19,6 +19,7 @@ import {
   tags,
   explain,
 } from "./api";
+
 export function Dialog({
   title,
   close,
@@ -57,6 +58,7 @@ export function Dialog({
     </dialog>
   );
 }
+
 export function Tags({ values = [] }: { values?: string[] }) {
   return (
     <fieldset>
@@ -77,6 +79,7 @@ export function Tags({ values = [] }: { values?: string[] }) {
     </fieldset>
   );
 }
+
 export function Diet({
   value,
   optional = false,
@@ -100,6 +103,7 @@ export function Diet({
     </label>
   );
 }
+
 export function Empty({ children }: { children: ReactNode }) {
   return (
     <div className="empty">
@@ -108,6 +112,7 @@ export function Empty({ children }: { children: ReactNode }) {
     </div>
   );
 }
+
 export function Loader() {
   return (
     <div role="status" className="skeleton">
@@ -115,6 +120,7 @@ export function Loader() {
     </div>
   );
 }
+
 export function Pager({
   page,
   next,
@@ -126,17 +132,23 @@ export function Pager({
 }) {
   return (
     <div className="row pages">
-      <button disabled={page === 1} onClick={() => set(page - 1)}>
+      <button
+        className="pill"
+        disabled={page === 1}
+        onClick={() => set(page - 1)}
+      >
         Previous
-      </button>{" "}
-      Page {page}
-      <button disabled={!next} onClick={() => set(page + 1)}>
+      </button>
+      <small className="num">Page {page}</small>
+      <button className="pill" disabled={!next} onClick={() => set(page + 1)}>
         Next
       </button>
     </div>
   );
 }
+
 export type Change = (path: string, method: string, data?: object) => void;
+
 export function Quantity({ line: l, change }: { line: Line; change: Change }) {
   const path = "/items/" + l.item_id;
   function set(quantity: number) {
@@ -177,17 +189,18 @@ export function Quantity({ line: l, change }: { line: Line; change: Change }) {
     </div>
   );
 }
+
 export function Bill({ s, change }: { s: Summary; change?: Change }) {
   return (
     <div className="bill">
-      <h3>{s.restaurant_name}</h3>
+      {s.restaurant_name && <h3>{s.restaurant_name}</h3>}
       {s.items?.map((l) => (
         <div key={l.item_id} className="line">
           <div className="between">
             <strong>{l.name}</strong>
-            {money(l.subtotal_paise)}
+            <span className="num">{money(l.subtotal_paise)}</span>
           </div>
-          <small>
+          <small className="num">
             {l.quantity} × {money(l.unit_price_paise)} · {l.dish_id}
           </small>
           {l.reasons?.map((r) => (
@@ -200,22 +213,27 @@ export function Bill({ s, change }: { s: Summary; change?: Change }) {
       ))}
       {s.subtotal_paise != null && (
         <>
-          <div className="between">
+          <div className="bill-row">
             Subtotal<span>{money(s.subtotal_paise)}</span>
           </div>
-          <div className="between">
+          <div className="bill-row">
             Delivery<span>{money(s.delivery_paise)}</span>
           </div>
-          <div className="between">
+          <div className="bill-row">
             Other fees<span>{money(s.fees_paise)}</span>
           </div>
         </>
       )}
       <div className="between total">
-        Total <b>{money(s.total_paise)}</b>
+        <span>Total</span>
+        <b className="num">{money(s.total_paise)}</b>
       </div>
-      {s.city && <p>{[s.address, s.city].filter(Boolean).join(", ")}</p>}
-      {s.delivery && <p>Estimated {s.delivery.eta_minutes} min · simulated</p>}
+      {s.city && <small>{[s.address, s.city].filter(Boolean).join(", ")}</small>}
+      {s.delivery && (
+        <small className="num">
+          Estimated {s.delivery.eta_minutes} min · simulated
+        </small>
+      )}
       {s.constraints && (
         <div className="note">
           {diets[s.effective_diet]} · Limit {money(s.effective_budget_paise)}
@@ -230,6 +248,7 @@ export function Bill({ s, change }: { s: Summary; change?: Change }) {
     </div>
   );
 }
+
 export function Basket({
   cart: c,
   budget,
@@ -244,22 +263,32 @@ export function Basket({
   busy: boolean;
 }) {
   const [clear, setClear] = useState(false);
+  const ratio =
+    c.effective_budget_paise > 0
+      ? c.total_paise / c.effective_budget_paise
+      : 0;
   return (
     <fieldset disabled={busy} className="stack">
-      <div className="between">
-        <strong>Order limit</strong>
-        {money(c.effective_budget_paise)}
+      <div className="budget-meter">
+        <div className="between">
+          <strong>Order limit</strong>
+          <span className="num">{money(c.effective_budget_paise)}</span>
+        </div>
+        <progress
+          aria-label="Spending"
+          className={ratio > 1 ? "over" : ratio >= 0.8 ? "warn-limit" : ""}
+          max={c.effective_budget_paise}
+          value={Math.min(c.total_paise, c.effective_budget_paise)}
+        />
+        <small className="num">
+          {money(c.remaining_budget_paise)} left · Saved ₹{budget}
+        </small>
       </div>
-      <progress
-        aria-label="Spending"
-        max={c.effective_budget_paise}
-        value={c.total_paise}
-      />
-      <small>
-        {money(c.remaining_budget_paise)} left · Saved ₹{budget}
-      </small>
       {!c.items.length && (
-        <Empty>Your basket is empty. Add a dish or ask Genie for ideas.</Empty>
+        <div className="basket-empty">
+          <ShoppingBag />
+          <p>Your basket is empty. Add a dish or ask Genie for ideas.</p>
+        </div>
       )}
       <Bill s={c} change={change} />
       {!c.valid && (
@@ -268,34 +297,40 @@ export function Basket({
         </div>
       )}
       {!!c.items.length && (
-        <>
+        <div className="stack">
           <button className="btn" disabled={!c.valid} onClick={review}>
             Review order
           </button>
           <button className="danger" onClick={() => setClear(true)}>
             Clear basket
           </button>
-        </>
+        </div>
       )}
       {clear && (
         <Dialog title="Clear basket?" close={() => setClear(false)}>
           <p>
             All items will be removed. Temporary restrictions stay in place.
           </p>
-          <button
-            className="danger"
-            onClick={() => {
-              setClear(false);
-              change("", "DELETE");
-            }}
-          >
-            Remove all items
-          </button>
+          <div className="approval-actions">
+            <button className="outline" onClick={() => setClear(false)}>
+              Cancel
+            </button>
+            <button
+              className="danger"
+              onClick={() => {
+                setClear(false);
+                change("", "DELETE");
+              }}
+            >
+              Remove all items
+            </button>
+          </div>
         </Dialog>
       )}
     </fieldset>
   );
 }
+
 export function Review({
   a,
   busy,
@@ -346,7 +381,7 @@ export function Review({
         </p>
       )}
       {a.kind === "preference" ? (
-        <p>
+        <p className="num">
           {
             (
               {
@@ -360,13 +395,16 @@ export function Review({
           · {s.previous} → {s.proposed}
         </p>
       ) : a.kind === "cancel" ? (
-        <p>
+        <p className="num">
           {s.reference} · {s.status}
         </p>
       ) : (
         <Bill s={s} />
       )}
-      <p>Expires {date(a.expires_at)}</p>
+      <div className="approval-meta">
+        <span>Expires {date(a.expires_at)}</span>
+        <span className="badge badge-neutral">Simulated</span>
+      </div>
       {recover ? (
         <p>
           Outcome unknown. Reconcile the same approved request before taking
@@ -379,7 +417,7 @@ export function Review({
           </p>
         )
       )}
-      <div className="row wrap">
+      <div className="approval-actions">
         {!recover && (
           <button
             disabled={busy}

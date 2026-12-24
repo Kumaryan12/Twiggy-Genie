@@ -484,7 +484,7 @@ function Private({ path }: { path: string }) {
       {chatPage && (
         <>
           <button
-            className="outline"
+            className="outline rail-new"
             disabled={busy || !!retry}
             onClick={() =>
               run(async () => {
@@ -495,7 +495,7 @@ function Private({ path }: { path: string }) {
             <Plus />
             New conversation
           </button>
-          <small>Recent conversations</small>
+          <span className="rail-section-label">Recent conversations</span>
           <div className="history">
             {all.map((v, i) => (
               <button
@@ -556,7 +556,7 @@ function Private({ path }: { path: string }) {
           >
             <Menu />
           </button>
-          <div>
+          <div className="bar-title">
             <strong>{profile.city}</strong>
             <small>
               {evaluation ? "Evaluation · " : ""}
@@ -579,12 +579,12 @@ function Private({ path }: { path: string }) {
               <RefreshCw />
             </button>
             <button
-              className="mobileCart"
+              className="mobileCart pill"
               aria-label={"Basket " + c.items.length}
               onClick={() => open("basket")}
             >
               <ShoppingBag />
-              {c.items.length}
+              <span className="num">{c.items.length}</span>
             </button>
           </div>
         </header>
@@ -603,21 +603,79 @@ function Private({ path }: { path: string }) {
             )}
           </div>
         )}
-        {last?.execution === "interrupted" && (
-          <p role="alert">
-            Interrupted turn. Check the basket and orders before continuing.
-          </p>
-        )}
-        {error && (
-          <div className="warn between" role="alert">
-            {error}
-            <button
-              className="icon"
-              aria-label="Dismiss error"
-              onClick={() => fail("")}
-            >
-              <X />
-            </button>
+        {(last?.execution === "interrupted" ||
+          error ||
+          (retry && !busy) ||
+          a ||
+          receipt) && (
+          <div className="status-banners">
+            {last?.execution === "interrupted" && (
+              <p role="alert">
+                Interrupted turn. Check the basket and orders before continuing.
+              </p>
+            )}
+            {error && (
+              <div className="warn between" role="alert">
+                <span>{error}</span>
+                <button
+                  className="icon"
+                  aria-label="Dismiss error"
+                  onClick={() => fail("")}
+                >
+                  <X />
+                </button>
+              </div>
+            )}
+            {retry && !busy && (
+              <div className="note row wrap">
+                <span>Delivery unclear. Check the basket and conversation.</span>
+                <button className="pill" onClick={() => send(retry)}>
+                  Retry same message
+                </button>
+                <button className="pill" onClick={() => retain(undefined)}>
+                  Dismiss retry
+                </button>
+              </div>
+            )}
+            {a && (
+              <div className="decision-banner">
+                <span>A decision is waiting for your review.</span>
+                <button
+                  className="btn"
+                  disabled={busy}
+                  onClick={() => show(true)}
+                >
+                  Review pending decision
+                </button>
+              </div>
+            )}
+            {receipt && (
+              <div className="note" role="status">
+                {receipt.assistant_message}{" "}
+                {receipt.status === "order_placed" && receipt.order && (
+                  <>
+                    <strong className="num">
+                      {receipt.order.replayed ? "Existing receipt" : "Placed"} ·{" "}
+                      {receipt.order.reference} ·{" "}
+                      {money(receipt.order.total_paise)}
+                    </strong>{" "}
+                    <a
+                      className="textlink"
+                      href={
+                        "/orders/" + encodeURIComponent(receipt.order.order_id)
+                      }
+                    >
+                      Track order
+                    </a>
+                    <Purchase
+                      key={receipt.order.order_id}
+                      id={receipt.order.order_id}
+                      session={session}
+                    />
+                  </>
+                )}
+              </div>
+            )}
           </div>
         )}
         {toast && (
@@ -625,53 +683,17 @@ function Private({ path }: { path: string }) {
             {toast}
           </div>
         )}
-        {retry && !busy && (
-          <div className="note row wrap">
-            Delivery unclear. Check the basket and conversation.
-            <button onClick={() => send(retry)}>Retry same message</button>
-            <button onClick={() => retain(undefined)}>Dismiss retry</button>
-          </div>
-        )}
-        {a && (
-          <button className="btn" disabled={busy} onClick={() => show(true)}>
-            Review pending decision
-          </button>
-        )}
-        {receipt && (
-          <div className="note" role="status">
-            {receipt.assistant_message}{" "}
-            {receipt.status === "order_placed" && receipt.order && (
-              <>
-                <strong>
-                  {receipt.order.replayed ? "Existing receipt" : "Placed"} ·{" "}
-                  {receipt.order.reference} · {money(receipt.order.total_paise)}
-                </strong>{" "}
-                <a
-                  className="textlink"
-                  href={"/orders/" + encodeURIComponent(receipt.order.order_id)}
-                >
-                  Track order
-                </a>
-                <Purchase
-                  key={receipt.order.order_id}
-                  id={receipt.order.order_id}
-                  session={session}
-                />
-              </>
-            )}
-          </div>
-        )}
         {chatPage && (
-          <div className="row wrap">
+          <div className="shortcut-row">
             <button
-              className="outline"
+              className="pill"
               disabled={busy || !!retry || !!a}
               onClick={() => submit("Recommend food for me")}
             >
               Recommend for me
             </button>
             <button
-              className="outline"
+              className="pill"
               disabled={busy || !!retry || !!a}
               onClick={() => submit("Reorder my last meal")}
             >
@@ -722,9 +744,14 @@ function Private({ path }: { path: string }) {
         )}
       </main>
       <aside className="right">
-        <h2>
-          <ShoppingBag /> Your basket
-        </h2>
+        <div className="right-head">
+          <h2>
+            <ShoppingBag /> Your basket
+          </h2>
+          {c.items.length > 0 && (
+            <span className="badge badge-brand num">{c.items.length}</span>
+          )}
+        </div>
         {basket}
       </aside>
       {drawer && (

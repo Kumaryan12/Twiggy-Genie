@@ -1,13 +1,14 @@
 import Link from "next/link";
-import { Soup, Sparkle } from "lucide-react";
+import { Soup } from "lucide-react";
+
 export function Mark() {
   return (
     <span className="mark" aria-hidden>
-      <Soup size={28} />
-      <Sparkle size={13} fill="currentColor" />
+      <Soup size={20} strokeWidth={2.2} />
     </span>
   );
 }
+
 export function Brand() {
   return (
     <Link className="brand" href="/">
@@ -16,6 +17,7 @@ export function Brand() {
     </Link>
   );
 }
+
 export function Header() {
   return (
     <header className="top">

@@ -14,6 +14,7 @@ import { type Message, type Cart, explain } from "./api";
 import { Food } from "./catalogue";
 import { type Change } from "./ui";
 import { VoiceControls } from "./voice";
+
 const prompts = [
   ["Find something spicy under ₹300", Flame],
   ["What should I eat now?", Clock],
@@ -23,6 +24,7 @@ const prompts = [
   ["What is in my cart?", ShoppingBag],
   ["Track my latest order", Receipt],
 ] as const;
+
 export function ChatView({
   messages,
   busy,
@@ -53,7 +55,10 @@ export function ChatView({
           <div className="welcome">
             <Mark />
             <h1>What are you craving?</h1>
-            <p>Tell me your budget, tastes or a dish you have in mind.</p>
+            <p>
+              Tell me your budget, dietary needs, or a dish you have in mind.
+              English and Hinglish both work.
+            </p>
             <div className="grid2">
               {prompts.map(([s, Icon]) => (
                 <button
@@ -64,7 +69,7 @@ export function ChatView({
                   }}
                 >
                   <Icon />
-                  {s}
+                  <span>{s}</span>
                 </button>
               ))}
             </div>
@@ -76,9 +81,14 @@ export function ChatView({
             <div className="reply">
               <Mark />
               <div className="stack">
-                <strong>
-                  {m.status === "clarification" ? "One more detail" : "Genie"}
-                </strong>
+                <div className="reply-head">
+                  <strong>
+                    {m.status === "clarification" ? "One more detail" : "Genie"}
+                  </strong>
+                  {m.status === "clarification" && (
+                    <span className="badge badge-amber">Needs detail</span>
+                  )}
+                </div>
                 <p>
                   {m.execution === "running"
                     ? "Working on your request…"
@@ -88,26 +98,33 @@ export function ChatView({
                 {m.error_code && (
                   <p className="warn">{explain(m.error_code)}</p>
                 )}
-                {m.recommendations?.map((d) => (
-                  <div className="panel" key={d.dish_id}>
-                    <Food d={d} change={change} cart={cart} />
+                {!!m.recommendations?.length && (
+                  <div className="chat-dishes">
+                    {m.recommendations.map((d) => (
+                      <div className="chat-dish-row" key={d.dish_id}>
+                        <Food d={d} change={change} cart={cart} />
+                      </div>
+                    ))}
                   </div>
-                ))}
+                )}
                 {!!m.tool_trace?.length && (
                   <details>
-                    <summary>
+                    <summary className="tool-summary num">
                       {m.tool_trace.length} tool steps{" "}
                       {m.duration_ms != null &&
                         "· " + m.duration_ms + " ms total"}
                     </summary>
-                    {m.tool_trace.map((t, i) => (
-                      <small className="block" key={i}>
-                        {t.label} · {t.outcome}{" "}
-                        {t.duration_ms != null && " · " + t.duration_ms + " ms"}{" "}
-                        <code>{t.tool}</code>{" "}
-                        {t.error_code && explain(t.error_code)}
-                      </small>
-                    ))}
+                    <div className="trace-list">
+                      {m.tool_trace.map((t, i) => (
+                        <small className="block num" key={i}>
+                          {t.label} · {t.outcome}{" "}
+                          {t.duration_ms != null &&
+                            " · " + t.duration_ms + " ms"}{" "}
+                          <code>{t.tool}</code>{" "}
+                          {t.error_code && explain(t.error_code)}
+                        </small>
+                      ))}
+                    </div>
                   </details>
                 )}
               </div>
@@ -127,39 +144,44 @@ export function ChatView({
           }
         }}
       >
-        <div className="row">
-          <input
-            id="message"
-            placeholder="Ask Genie about food…"
-            aria-label="Message"
-            disabled={busy || blocked}
-            maxLength={2000}
-            value={text}
-            onChange={(e) => set(e.target.value)}
+        <div className="composer-dock">
+          <div className="composer-row">
+            <input
+              id="message"
+              placeholder="Ask Genie about food…"
+              aria-label="Message"
+              disabled={busy || blocked}
+              maxLength={2000}
+              value={text}
+              onChange={(e) => set(e.target.value)}
+            />
+            <button
+              className="btn"
+              disabled={busy || blocked || !text.trim()}
+            >
+              <ArrowUp />
+              Send
+            </button>
+          </div>
+          <VoiceControls
+            disabled={busy}
+            finalReply={
+              latest?.execution === "running" ? null : latest?.assistant_message
+            }
+            onTranscript={(transcript) => {
+              set((draft) =>
+                [draft.trimEnd(), transcript]
+                  .filter(Boolean)
+                  .join(" ")
+                  .slice(0, 2000),
+              );
+              document.getElementById("message")?.focus();
+            }}
           />
-          <button className="btn" disabled={busy || blocked || !text.trim()}>
-            <ArrowUp />
-            Send
-          </button>
         </div>
-        <VoiceControls
-          disabled={busy}
-          finalReply={
-            latest?.execution === "running" ? null : latest?.assistant_message
-          }
-          onTranscript={(transcript) => {
-            set((draft) =>
-              [draft.trimEnd(), transcript]
-                .filter(Boolean)
-                .join(" ")
-                .slice(0, 2000),
-            );
-            document.getElementById("message")?.focus();
-          }}
-        />
-        <small>
+        <small className="composer-disclaimer">
           {evaluation
-            ? "Evaluation · Commands /cart, /preview, /add D0001 1"
+            ? "Evaluation · Commands /cart, /preview, /add D0001 1 ·"
             : "Genie can make mistakes. Check restrictions and totals."}{" "}
           Chat may be sent to Groq.
         </small>

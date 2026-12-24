@@ -60,42 +60,46 @@ export function Food({
   active?: boolean;
 }) {
   const line = cart.items.find((l) => l.dish_id === d.dish_id);
+  const dotClass =
+    d.diet === "nonveg" ? "nonveg" : d.diet === "egg" ? "egg" : "";
+  const allergenKnown = Boolean(d.allergens_known && d.allergens);
   return (
     <article className="food stack">
       <div className="between">
-        <strong>{d.name}</strong>
-        <b>{money(d.price_paise)}</b>
+        <strong className="food-title">{d.name}</strong>
+        <b className="num">{money(d.price_paise)}</b>
       </div>
-      <div className="row wrap tiny">
+      <div className="food-meta">
         <span>
+          <i className={`diet-dot ${dotClass}`} aria-hidden />
           {Object.hasOwn(diets, d.diet) ? diets[d.diet] : "Diet unknown"}
           {d.jain_friendly ? " · Jain" : ""}
         </span>
-        <span>Spice {d.spice ?? "unknown"}/5</span>
-        <span>
+        <span className="num">Spice {d.spice ?? "unknown"}/5</span>
+        <span className="num">
           <Star /> {d.rating}
         </span>
-        <span>
+        <span className="num">
           <Clock /> ~{d.eta_minutes} min
         </span>
       </div>
-      <small>
-        {d.allergens_known && d.allergens
+      <small className={allergenKnown ? "food-allergens" : "food-allergens unknown"}>
+        {allergenKnown
           ? "Listed allergens · " +
-            (d.allergens.map(label).join(", ") || "none listed")
+            (d.allergens!.map(label).join(", ") || "none listed")
           : "Allergen details unknown"}
       </small>
       {active && d.recommendation_reason && (
-        <small>
+        <span className="badge badge-brand" style={{ width: "fit-content" }}>
           {d.recommendation_reason === "ordered_before"
             ? "Ordered more than once in your delivered meals"
             : "Cuisine associated with multiple delivered meals"}
-        </small>
+        </span>
       )}
       {!!reasons.length && (
         <small className="warn">{reasons.map(explain).join(" ")}</small>
       )}
-      <div className="between">
+      <div className="food-foot">
         <a
           href={"/restaurants/" + encodeURIComponent(d.restaurant_id)}
           className="textlink"
@@ -106,7 +110,7 @@ export function Food({
           <Quantity line={line} change={change} />
         ) : (
           <button
-            className="outline"
+            className="outline food-add"
             disabled={!active}
             onClick={() =>
               change("/items", "POST", { dish_id: d.dish_id, quantity: 1 })
@@ -117,7 +121,7 @@ export function Food({
         )}
       </div>
       {active && cart.items.length > 0 && (
-        <details>
+        <details className="food-swap">
           <summary>Replace a basket line</summary>
           {cart.items
             .filter((l) => l.dish_id !== d.dish_id)
