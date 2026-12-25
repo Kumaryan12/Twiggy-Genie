@@ -1,8 +1,19 @@
 "use client";
 import { useEffect, useState } from "react";
+import Link from "next/link";
+import { ArrowLeft, RefreshCw } from "lucide-react";
 import { api, type Details, money, label, date, explain } from "./api";
 import { subscribe } from "./stream";
 import { Pager, Loader, Bill, Dialog, Empty } from "./ui";
+
+function statusTone(status: string) {
+  const s = status.toLowerCase();
+  if (s === "delivered") return "badge-leaf";
+  if (s === "cancelled" || s === "canceled" || s === "failed")
+    return "badge-neutral";
+  return "badge-brand";
+}
+
 export function Orders({ session, id }: { session: string; id?: string }) {
   const [data, set] = useState<{ items: Details[]; has_more: boolean }>(),
     [error, fail] = useState(""),
@@ -12,6 +23,7 @@ export function Orders({ session, id }: { session: string; id?: string }) {
     [busy, lock] = useState(false);
   const [network, connection] = useState("");
   const path = "/orders/" + id;
+
   useEffect(() => {
     const ctrl = new AbortController();
     let live = true,
@@ -75,6 +87,7 @@ export function Orders({ session, id }: { session: string; id?: string }) {
       clearTimeout(timer);
     };
   }, [path, page, session, id, revision]);
+
   async function confirm() {
     if (busy) return;
     lock(true);
@@ -89,84 +102,155 @@ export function Orders({ session, id }: { session: string; id?: string }) {
       refresh((x) => x + 1);
     }
   }
+
   return (
-    <section className="stack narrow">
-      <span className="eyebrow">Simulated delivery</span>
-      <div className="between">
-        <h1>{id ? "Track order" : "Your orders"}</h1>
+    <section className="ord-page">
+      <header className="ord-head">
+        <div>
+          {id && (
+            <Link className="grp-back" href="/orders">
+              <ArrowLeft size={14} strokeWidth={2} aria-hidden /> Back to orders
+            </Link>
+          )}
+          <span className="ord-kicker">Simulated delivery</span>
+          <h1 className="ord-title">{id ? "Track order" : "Your orders"}</h1>
+          <p className="ord-lead">
+            {id
+              ? "Verified order status updates appear in chronological order alongside simulated delivery estimates."
+              : "Chronological history of your simulated orders and immutable purchase receipts."}
+          </p>
+        </div>
         <button
+          type="button"
+          className="outline"
           onClick={() => {
             fail("");
             refresh(revision + 1);
           }}
         >
-          Refresh
+          <RefreshCw size={15} aria-hidden /> Refresh
         </button>
-      </div>
-      {network && <small role="status">{network}</small>}
-      {error && <p role="alert">{error}</p>}
+      </header>
+
+      {network && (
+        <p role="status" className="ord-live-bar">
+          <span
+            className={`ord-live-dot${network.includes("connected") ? " is-live" : ""}`}
+            aria-hidden
+          />
+          {network}
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="warn grp-alert">
+          {error}
+        </p>
+      )}
       {!data && !error && <Loader />}
       {data && !data.items.length && (
         <Empty>Placed orders will appear here.</Empty>
       )}
-      {data?.items.map(({ purchase: p, fulfilment: t }) => (
-        <article key={t.order_id} className="panel stack">
-          <div className="between">
-            <strong>{t.reference}</strong>
-            <span role="status" className="badge">
-              {label(t.status)}
-            </span>
-          </div>
-          <small>{date(t.placed_at)}</small>
-          {!id ? (
-            <>
-              <h2>{p.restaurant_name}</h2>
-              <p>
+
+      {data && data.items.length > 0 && !id && (
+        <div className="ord-ledger">
+          {data.items.map(({ purchase: p, fulfilment: t }) => (
+            <article key={t.order_id} className="ord-row">
+              <div className="ord-row-top">
+                <div>
+                  <span className="ord-ref num">{t.reference}</span>
+                  <h2>{p.restaurant_name}</h2>
+                </div>
+                <span role="status" className={`badge ${statusTone(t.status)}`}>
+                  {label(t.status)}
+                </span>
+              </div>
+              <p className="ord-items">
                 {p.items.map((i) => i.quantity + " × " + i.name).join(", ")}
               </p>
-              <div className="between">
-                <b>{money(p.total_paise)}</b>
-                <a
-                  href={"/orders/" + encodeURIComponent(t.order_id)}
-                  className="textlink"
-                >
-                  Track & view details →
-                </a>
+              <div className="ord-row-foot">
+                <small className="ord-date num">{date(t.placed_at)}</small>
+                <div className="ord-foot-right">
+                  <b className="num">{money(p.total_paise)}</b>
+                  <a
+                    href={"/orders/" + encodeURIComponent(t.order_id)}
+                    className="ord-detail-link"
+                  >
+                    Track &amp; view details →
+                  </a>
+                </div>
               </div>
-            </>
-          ) : (
-            <>
-              <p>
-                Original ETA {t.original_eta_minutes} min · {t.simulation_speed}
-                × simulation
-              </p>
-              {t.remaining_wall_seconds != null && (
-                <p>
-                  About {Math.ceil(t.remaining_wall_seconds / 60)} min remaining
-                  at last update
-                </p>
-              )}
-              <ol className="timeline">
-                {t.timeline.map((event) => (
-                  <li key={event.sequence}>
-                    <strong>{label(event.status)}</strong>
-                    <small>{date(event.effective_at)}</small>
-                  </li>
-                ))}
-              </ol>
-              {t.can_cancel ? (
-                <button className="danger" onClick={() => ask(true)}>
-                  Cancel order
-                </button>
-              ) : (
-                <small>Cancellation unavailable</small>
-              )}
-              <h2>Original purchase</h2>
-              <Bill s={p} />
-            </>
-          )}
-        </article>
-      ))}
+            </article>
+          ))}
+        </div>
+      )}
+
+      {data &&
+        data.items.length > 0 &&
+        id &&
+        data.items.map(({ purchase: p, fulfilment: t }) => (
+          <article key={t.order_id} className="ord-detail">
+            <div className="ord-detail-top">
+              <div>
+                <span className="ord-ref num">{t.reference}</span>
+                <h2>{p.restaurant_name}</h2>
+                <small className="ord-date num">Placed {date(t.placed_at)}</small>
+              </div>
+              <span role="status" className={`badge ${statusTone(t.status)}`}>
+                {label(t.status)}
+              </span>
+            </div>
+
+            <div className="ord-detail-grid">
+              <section className="ord-timeline-col" aria-label="Order activity">
+                <h3>Verified status timeline</h3>
+                <ol className="timeline ord-timeline">
+                  {t.timeline.map((event) => (
+                    <li key={event.sequence}>
+                      <strong>{label(event.status)}</strong>
+                      <small className="num">{date(event.effective_at)}</small>
+                    </li>
+                  ))}
+                </ol>
+
+                <div className="ord-estimate-box">
+                  <p className="ord-est-kicker">Simulated estimate</p>
+                  <p className="num">
+                    Original ETA {t.original_eta_minutes} min ·{" "}
+                    {t.simulation_speed}× simulation
+                  </p>
+                  {t.remaining_wall_seconds != null && (
+                    <small className="num">
+                      About {Math.ceil(t.remaining_wall_seconds / 60)} min
+                      remaining at last update
+                    </small>
+                  )}
+                </div>
+
+                <div className="ord-cancel-row">
+                  {t.can_cancel ? (
+                    <button
+                      type="button"
+                      className="danger"
+                      onClick={() => ask(true)}
+                    >
+                      Cancel order
+                    </button>
+                  ) : (
+                    <small className="grp-muted-copy">
+                      Cancellation unavailable
+                    </small>
+                  )}
+                </div>
+              </section>
+
+              <section className="ord-receipt-col" aria-label="Purchase receipt">
+                <h3>Original purchase</h3>
+                <Bill s={p} />
+              </section>
+            </div>
+          </article>
+        ))}
+
       {!id && !!data?.items.length && (
         <Pager
           page={page}
@@ -177,19 +261,30 @@ export function Orders({ session, id }: { session: string; id?: string }) {
           }}
         />
       )}
+
       {cancel && (
         <Dialog title="Cancel this order?" close={() => ask(false)}>
           <p>
             Cancellation depends on the current preparation status. No real
             payment was taken.
           </p>
-          <button
-            className="danger"
-            disabled={busy || !data?.items[0]?.fulfilment.can_cancel}
-            onClick={confirm}
-          >
-            Confirm cancellation
-          </button>
+          <div className="approval-actions">
+            <button
+              type="button"
+              className="outline"
+              onClick={() => ask(false)}
+            >
+              Keep order
+            </button>
+            <button
+              type="button"
+              className="danger"
+              disabled={busy || !data?.items[0]?.fulfilment.can_cancel}
+              onClick={confirm}
+            >
+              Confirm cancellation
+            </button>
+          </div>
         </Dialog>
       )}
     </section>
