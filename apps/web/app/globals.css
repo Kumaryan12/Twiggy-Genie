@@ -4371,7 +4371,13 @@ dialog::backdrop {
   gap: 14px;
 }
 
-.acct-pw-label > span:first-child {
+.acct-pw-label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.acct-pw-label > label {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: baseline;

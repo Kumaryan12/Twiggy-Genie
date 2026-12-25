@@ -22,15 +22,16 @@ function profileData(f: FormData) {
 function PasswordField({ signup }: { signup: boolean }) {
   const [visible, setVisible] = useState(false);
   return (
-    <label className="acct-pw-label">
-      <span>
+    <div className="acct-pw-label">
+      <label htmlFor="auth-password">
         Password
         {signup && (
           <small className="acct-hint"> · 15 characters minimum</small>
         )}
-      </span>
-      <span className="acct-pw-wrap">
+      </label>
+      <div className="acct-pw-wrap">
         <input
+          id="auth-password"
           name="password"
           type={visible ? "text" : "password"}
           autoComplete={signup ? "new-password" : "current-password"}
@@ -41,7 +42,8 @@ function PasswordField({ signup }: { signup: boolean }) {
         <button
           type="button"
           className="acct-pw-toggle"
-          aria-label={visible ? "Hide password" : "Show password"}
+          aria-label={visible ? "Hide characters" : "Reveal characters"}
+          title={visible ? "Hide password" : "Show password"}
           aria-pressed={visible}
           onClick={() => setVisible((v) => !v)}
         >
@@ -51,8 +53,8 @@ function PasswordField({ signup }: { signup: boolean }) {
             <Eye size={17} strokeWidth={1.9} aria-hidden />
           )}
         </button>
-      </span>
-    </label>
+      </div>
+    </div>
   );
 }
 
