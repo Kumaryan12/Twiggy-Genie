@@ -8,15 +8,16 @@ No real payments, real deliveries, or medical allergy guarantees occur. Every co
 
 LLM ordering assistants often fail silently on real-world constraints: leaking dietary or allergen violations, trusting prompt-injection text inside catalogue descriptions, submitting stale carts, duplicating orders on retry, or treating model-generated text as user approval. Twiggy Genie separates **planning** (LangGraph + Groq) from **enforcement and execution** (deterministic domain services behind authenticated MCP and REST) so untrusted model outputs and catalogue text can never bypass ownership, diet, allergen, budget, availability, or approval checks.
 
-## Live deployment URLs (currently at commit `8e1ea8e`)
+## Live deployment URLs
 
 | Surface | URL |
 |---|---|
 | Frontend (Vercel) | https://twiggy-genie-ochre-seven.vercel.app |
 | Backend API & Readiness (Render) | https://twiggy-genie-api-6mtk.onrender.com (`/health`, `/ready`) |
-| MCP Streamable HTTP Endpoint (Render) | https://twiggy-genie-api-6mtk.onrender.com/mcp |
+| MCP Streamable HTTP endpoint (Render) | https://twiggy-genie-api-6mtk.onrender.com/mcp |
+| Evaluation token (Render, POST) | https://twiggy-genie-api-6mtk.onrender.com/api/eval/token |
 
-> **Release status**: Production is currently deployed at **`8e1ea8e`**. Local `main` is at **`294dcf8`** (feature development frozen) and includes Hinglish/voice controls (`908ac1a`), IST/weather ranking (`a574ce8`), and shared group ordering with group-cart locking (`674153c`, `294dcf8`). Pushing and deploying the newer release remain gated on dataset redistribution permission and release checklist sign-off ([release checklist](docs/RELEASE_CHECKLIST.md)).
+> **26 December 2026 release.** Vercel frontend `f165f5b84e570df39e999795b2f78053e203556e`. Render backend `1b35b213e714e0736c7ae43a3702013697cd0cb2`. The release updated only the frontend. The repository remains private pending dataset redistribution clearance. See the [release checklist](docs/RELEASE_CHECKLIST.md).
 
 ## Verified screenshots
 
@@ -43,15 +44,15 @@ Existing screenshots captured from the local Playwright verification suites (no 
 | **Mandatory** | Simulated delivery lifecycle & cancellation cutoff | `backend/app/orders.py`, `backend/app/fulfilment.py`, `backend/app/simulator.py` | `backend/tests/checkout/test_fulfilment.py`, `test_simulator.py`, `test_tracking.py` | Verified locally & hosted (`8e1ea8e`) |
 | **Mandatory** | Authenticated Streamable HTTP MCP server (`/mcp`, 16 tools) | `backend/app/mcp_server.py`, `backend/app/mcp_tools.py` | `backend/tests/test_mcp.py`, `scripts/run_mcp_audit.py` | Verified locally & hosted (`8e1ea8e`); contracts unchanged at `294dcf8` |
 | **Mandatory** | LangGraph Genie agent using MCP + independent approval controller | `backend/app/genie/`, `backend/app/genie_api.py` | `backend/tests/test_genie.py`, `backend/tests/test_genie_http.py`, `apps/web/genie.spec.ts` | Verified locally & hosted (`8e1ea8e`) |
-| **Good-to-have** | Official 40-case evaluation suite & safety checks | `evals/`, `scripts/run_evals.py`, `docs/EVALUATION_RESULTS.md` | `evals/results/runs/official13/` | **38/40 (95%)** baseline (Phase 13, GPT-OSS 120B; not rerun on `294dcf8`) |
+| **Good-to-have** | Official 40-case evaluation suite & safety checks | `evals/`, `scripts/run_evals.py`, `docs/EVALUATION_RESULTS.md` | `evals/results/runs/official13/` | **38/40 (95%)** baseline (historical Phase 13, GPT-OSS 120B) |
 | **Good-to-have** | Prompt-injection exclusion (catalogue descriptions dropped from discovery/model) | `backend/app/cart.py`, `backend/app/catalogue.py`, `evals/direct.py` | `backend/tests/security/test_boundaries.py`, `apps/web/commerce.spec.ts` | Verified locally |
 | **Good-to-have** | Responsive accessible UI & developer guide | `apps/web/app/`, `apps/web/app/developers/page.tsx` | `apps/web/commerce.spec.ts`, `apps/web/landing.spec.ts` | Verified locally (320–1440 px) |
 | **Bonus 1** | Opt-in purchase-history preference ranking & empty-cart reorder | `backend/app/preferences.py`, `backend/app/catalogue.py`, `backend/app/cart_service.py` | `backend/tests/test_discovery.py`, `apps/web/preferences.spec.ts` | Verified locally & hosted (`8e1ea8e`) |
 | **Bonus 2** | Real-time SSE turn streaming, replay & delivery event tracking | `backend/app/streams.py`, `backend/app/genie/events.py`, `apps/web/app/stream.ts` | `backend/tests/test_genie_http.py`, `apps/web/stream.spec.ts` | Verified locally & hosted (`8e1ea8e`) |
-| **Bonus 3** | Hinglish natural-language intent & response support | `backend/app/genie/language.py`, `backend/app/genie/graph.py`, `backend/app/genie/policy.py` | `backend/tests/test_genie.py` (deterministic/mocked; no live hosted Hinglish Groq eval) | Verified locally (`908ac1a`, not yet deployed) |
-| **Bonus 4** | Browser voice input & spoken reply controls (Web Speech API) | `apps/web/app/voice.tsx`, `apps/web/app/chat.tsx` | `apps/web/voice.spec.ts` (mocked browser speech APIs) | Verified locally (`908ac1a`, not yet deployed) |
-| **Bonus 5** | IST time-of-day & optional Open-Meteo weather recommendation ranking | `backend/app/recommendations.py`, `backend/app/catalogue.py`, `backend/app/discovery_api.py` | `backend/tests/test_discovery.py` (mocked forecast; feature flag defaults `false`) | Verified locally (`a574ce8`, not yet deployed) |
-| **Bonus 6** | Minimal shared group ordering with invite security, privacy & group-cart locking | `backend/app/group_service.py`, `backend/app/group_api.py`, `backend/app/cart_service.py`, `backend/app/checkout.py`, `apps/web/app/groups.tsx` | `backend/tests/test_groups.py`, `apps/web/groups.spec.ts` (incl. live `TWIGGY_E2E=1`) | Verified locally (`294dcf8`, not yet deployed) |
+| **Bonus 3** | Hinglish natural-language intent & response support | `backend/app/genie/language.py`, `backend/app/genie/graph.py`, `backend/app/genie/policy.py` | `backend/tests/test_genie.py` (deterministic/mocked; no live hosted Hinglish Groq eval) | Deployed. Deterministic local verification. Hosted multilingual inference and native speech recognition remain unverified. |
+| **Bonus 4** | Browser voice input & spoken reply controls (Web Speech API) | `apps/web/app/voice.tsx`, `apps/web/app/chat.tsx` | `apps/web/voice.spec.ts` (mocked browser speech APIs) | Deployed. Deterministic local verification. Hosted multilingual inference and native speech recognition remain unverified. |
+| **Bonus 5** | IST time-of-day & optional Open-Meteo weather recommendation ranking | `backend/app/recommendations.py`, `backend/app/catalogue.py`, `backend/app/discovery_api.py` | `backend/tests/test_discovery.py` (mocked forecast; feature flag defaults `false`) | Deployed. IST and mocked weather tests passed locally. Weather defaults off. Production enablement is unverified. |
+| **Bonus 6** | Minimal shared group ordering with invite security, privacy & group-cart locking | `backend/app/group_service.py`, `backend/app/group_api.py`, `backend/app/cart_service.py`, `backend/app/checkout.py`, `apps/web/app/groups.tsx` | `backend/tests/test_groups.py`, `apps/web/groups.spec.ts` (incl. live `TWIGGY_E2E=1`) | Deployed. Local two-account coverage. Hosted sign-in gate verified during this release. |
 
 ## Key safety & feature details
 
@@ -89,23 +90,17 @@ Existing screenshots captured from the local Playwright verification suites (no 
 
 Remaining Phase 13 failures: case 5 (₹400 budget contradiction) and case 36 (unknown cuisine search). Neither created an order. Methodology and run artifacts: [docs/EVALUATION_RESULTS.md](docs/EVALUATION_RESULTS.md) · [docs/EVALUATION_METHODOLOGY.md](docs/EVALUATION_METHODOLOGY.md).
 
-## Final verification results (local commit `294dcf8`)
+## Verification results
 
-| Check | Result |
+| Scope | Result |
 |---|---|
-| `backend/.venv/bin/python -m pip check` | Passed (`No broken requirements found.`) |
-| `docker compose exec -T api pip check` | Passed (`No broken requirements found.`) |
-| `alembic current / heads / check` | Passed (`c92d4e81f307 (head)`, no drift, 24 tables, full downgrade/upgrade round-trip in tests) |
-| `backend/.venv/bin/python -m pytest -q` (disposable `twiggy_test`) | **559 passed in 49.89s** (0 failed) |
-| MCP contract diff (`8e1ea8e..294dcf8`) | Byte-for-byte unchanged (16 tools) |
-| `apps/web`: `npm run lint` / `npm run typecheck` / `npm run build` | Passed (0 errors, 0 warnings) |
-| `apps/web`: `npm test` (default, mocked) | **10 passed, 23 skipped** (2.7 s) |
-| `apps/web`: `TWIGGY_E2E=1 npm test` (live loopback, no Groq) | **27 passed, 6 skipped** (21.2 s) |
-| Secret & forbidden-file scan on tracked files | 0 matches |
-| Official archive SHA-256 (`data/raw/twiggy.zip`) | `OK` |
-| `ruff` | Unavailable in local shell `PATH` |
+| Local seeded integration | **37/37 passed**, no Groq inference, recorded before the release |
+| Local responsive and accessibility suites | **144/144 responsive checks** and **24/24 axe scans**, recorded before the release |
+| [Main CI on `f165f5b`](https://github.com/Kumaryan12/Twiggy-Genie/actions/runs/51902956496) | **559 Python tests passed**. **35 Playwright tests passed**, with two opt-in tests skipped. Lint, pre-build typecheck, production build, Alembic consistency, archive digest, and secret scan passed. |
+| Production frontend smoke | **30/30 checks passed** across desktop light mode (1440 px), mobile dark mode (390 px), and HTTP probes. Landing, demo, forms, developer MCP URL, images, fonts, gateway, sign-in enforcement, origin rejection, and raw checkout protection passed. |
+| Production backend smoke | Render `/health` and `/ready` returned HTTP 200. The gateway reached Render and relayed its invalid-session rejection. |
 
-Mocked/deterministic tests (`voice.spec.ts`, `genie.spec.ts`, `test_groups.py`, `test_discovery.py` weather mocks, `TWIGGY_E2E=1`) are strictly separate from live provider evaluations (`official13`).
+The hosted smoke used signed-out browser sessions. Authenticated Genie, Explore, Groups, Orders, Settings, token issuance, and checkout flows were outside the hosted test scope. The historical 38/40 live evaluation remains separate. This release used no hosted inference.
 
 ## Deployment architecture
 
@@ -178,8 +173,8 @@ See [.env.example](.env.example) and [docs/PRODUCTION_CONFIGURATION.md](docs/PRO
 - **Simulation only**: No real payments, real delivery dispatch, or verified medical allergen safety. Missing allergen tags block restricted users rather than assuming safety.
 - **Evaluation scope**: The 38/40 official evaluation baseline predates Hinglish/voice, IST/weather ranking, and group ordering. Case 5 (budget contradiction) and case 36 (unknown cuisine) remain open.
 - **Group ordering**: No split payments, no group chat, manual refresh only (no live group SSE push), and individual items must satisfy the host's diet/allergens as well as the contributor's.
-- **Render free tier**: Web service sleeps on idle (warm `/ready` before demos), and free Render PostgreSQL instances have an expiry window (recorded as `2027-01-22T08:26:54Z` in local preflight notes).
-- **Publication gate**: Dataset redistribution permission remains unresolved, so the repository remains private and production remains on `8e1ea8e`.
+- **Render free tier**: Web service sleeps on idle (warm `/ready` before demos), and the current Free PostgreSQL instance expires on 22 January 2027 at 1:56 PM IST. The live link must remain available through 31 January 2027. See the [database continuity runbook](docs/NEON_CONTINUITY_RUNBOOK.md).
+- **Publication gate**: Dataset redistribution permission remains unresolved. Older commits contain individual expectations. The repository remains private.
 
 ## Additional documentation
 
