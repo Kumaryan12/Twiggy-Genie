@@ -23,6 +23,11 @@ test("warm-up retries unready responses and opens the original deep link", async
 
   await page.goto("/orders?from=demo");
   await expect(page.getByRole("status")).toHaveText("Warming up the kitchen…");
+  await expect(page.getByText(/backend runs on Render/)).toBeVisible();
+  await page.getByRole("button", { name: "Next feature" }).click();
+  await expect(page.getByText("Set your food rules")).toBeVisible();
+  await page.getByRole("button", { name: "Previous feature" }).click();
+  await expect(page.getByText("Order in your own words")).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Twiggy Genie" }),
   ).toBeVisible();
@@ -33,6 +38,7 @@ test("warm-up retries unready responses and opens the original deep link", async
   const scan = await new AxeBuilder({ page }).analyze();
   expect(scan.violations.map((v) => v.id)).toEqual([]);
   await expect.poll(() => probes).toBeGreaterThanOrEqual(2);
+  await expect(page.getByRole("timer")).toHaveText(/^[1-9]\d*s elapsed$/);
   expect(authRequests).toBe(0);
   ready = true;
   await expect(
