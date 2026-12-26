@@ -2,8 +2,7 @@
 
 Twiggy Genie separates untrusted natural-language planning from deterministic commerce enforcement. Every state-changing ordering operation passes through authenticated domain services backed by PostgreSQL 17.
 
-- **Current local revision**: `294dcf8` (Alembic head `c92d4e81f307`, **24** application tables)
-- **Current production revision**: `8e1ea8e` (Render + Vercel)
+The [release checklist](docs/RELEASE_CHECKLIST.md) records the deployed frontend and backend revisions. Alembic head `c92d4e81f307` defines 24 application tables.
 
 ## System architecture
 
@@ -30,7 +29,8 @@ flowchart LR
     MCP --> Services
     API --> Services
     API --> Approval
-    Approval -->|"Decrypts confirmation server-side"| Services
+    Approval -->|"Genie placement after approval"| MCP
+    Approval -->|"Group checkout after approval"| Services
     Services --> PG
     Services -.->|"If WEATHER_RECOMMENDATIONS_ENABLED=true"| Weather
 ```
@@ -120,7 +120,7 @@ sequenceDiagram
         API-->>Web: order_placed (order_id, reference)
     else Total > INR 2,000 (first approval)
         DB-->>MCP: Consume parent, issue child confirmation (original expiry)
-        MCP-->>API: HTTP 202 / additional_confirmation_required
+        MCP-->>API: additional_confirmation_required
         API->>Vault: Encrypt child into new pending approval
         API-->>Web: awaiting_additional_approval (no order yet)
         User->>Web: Second independent click: Approve
