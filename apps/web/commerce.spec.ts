@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { randomUUID } from "node:crypto";
+import { mockReadiness } from "./mock-readiness";
 
 const button = (p: Page, name: string) =>
   p.getByRole("button", { name, exact: true });
@@ -39,7 +40,9 @@ async function fit(p: Page) {
   ).toBeTruthy();
 }
 test("landing keyboard and accessibility", async ({ page: p }) => {
+  await mockReadiness(p);
   await p.goto("/");
+  await expect(p.locator(".brand")).toBeVisible();
   await p.keyboard.press("Tab");
   await expect(p.locator(".brand")).toBeFocused();
   await scan(p);
@@ -422,6 +425,7 @@ test.describe("local recovery and safety", () => {
 test("developer guide includes all tools and resists framing", async ({
   page,
 }) => {
+  await mockReadiness(page);
   const response = await page.goto("/developers");
   expect(response?.headers()["x-frame-options"]).toBe("DENY");
   await expect(page.getByText(/Eight required tools/)).toBeVisible();

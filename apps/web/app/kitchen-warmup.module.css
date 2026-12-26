@@ -1,0 +1,308 @@
+.splash {
+  --trim: color-mix(in srgb, var(--brand) 32%, transparent);
+  --inset: clamp(10px, 2vw, 26px);
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  justify-items: center;
+  align-items: center;
+  min-height: 100svh;
+  padding: calc(var(--inset) + clamp(20px, 3.2vh, 44px)) 24px;
+  text-align: center;
+  background:
+    radial-gradient(
+      ellipse at 50% 30%,
+      color-mix(in srgb, var(--brand-mark) 6%, transparent),
+      transparent 58%
+    ),
+    var(--bg);
+}
+
+.splash::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: var(--inset);
+  border: 1px solid var(--trim);
+  border-radius: 3px;
+  outline: 1px solid color-mix(in srgb, var(--trim) 45%, transparent);
+  outline-offset: -6px;
+}
+
+.event,
+.metrics dt {
+  text-transform: uppercase;
+  font-size: 0.69rem;
+  font-weight: 560;
+  letter-spacing: 0.15em;
+  color: var(--ink-muted);
+}
+
+.event {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  color: var(--brand-ink);
+}
+
+.event::before,
+.event::after {
+  content: "";
+  width: 5px;
+  height: 5px;
+  background: currentColor;
+  transform: rotate(45deg);
+}
+
+.intro {
+  padding-block: clamp(36px, 6vh, 84px);
+}
+
+.emblem {
+  position: relative;
+  height: 112px;
+  width: 112px;
+  margin: 0 auto 24px;
+  display: grid;
+  place-items: center;
+}
+
+.emblem::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: repeating-conic-gradient(
+    from 2deg,
+    var(--trim) 0deg 1deg,
+    transparent 1deg 9deg
+  );
+  mask-image: radial-gradient(circle, transparent 57%, black 58%);
+}
+
+.emblem :global(.mark) {
+  width: 66px;
+  height: 66px;
+  border-radius: 20px;
+}
+
+.emblem svg {
+  width: 40px;
+  height: 40px;
+  stroke-width: 1.7;
+  overflow: visible;
+}
+
+.splash h1 {
+  font: 440 clamp(3.2rem, 8.5vw, 7.7rem)/1 var(--font-serif);
+  letter-spacing: -0.065em;
+}
+
+.splash em {
+  font-weight: 410;
+  color: var(--brand);
+}
+
+.tagline {
+  margin: 20px auto 0;
+  font: 420 clamp(1.24rem, 2.15vw, 1.9rem)/1.25 var(--font-serif);
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.description {
+  max-width: 47ch;
+  margin: 14px auto 0;
+  color: var(--ink-muted);
+  font-size: clamp(0.93rem, 1.24vw, 1.05rem);
+  line-height: 1.6;
+  text-wrap: balance;
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: clamp(28px, 4.6vh, 54px) auto;
+  max-width: 460px;
+}
+
+.metrics > div {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 6px;
+}
+
+.metrics > div + div {
+  border-inline-start: 1px solid var(--trim);
+}
+
+.metrics dd {
+  font: 450 clamp(1.8rem, 2.6vw, 2.4rem)/1.05 var(--font-serif);
+  letter-spacing: -0.04em;
+  font-variant-numeric: lining-nums;
+}
+
+.status {
+  font-size: 0.91rem;
+  font-weight: 520;
+  color: var(--brand-ink);
+}
+
+.track {
+  display: block;
+  width: min(220px, 80%);
+  height: 3px;
+  border-radius: 3px;
+  margin: 13px auto 0;
+  background: color-mix(in srgb, var(--brand) 15%, transparent);
+  overflow: hidden;
+}
+
+.track::before {
+  content: "";
+  display: block;
+  width: 50%;
+  height: 100%;
+  margin-inline: auto;
+  background: linear-gradient(90deg, transparent, var(--brand), transparent);
+}
+
+.credit,
+.help {
+  color: var(--ink-muted);
+  font-size: 0.82rem;
+  text-wrap: balance;
+}
+
+.credit strong {
+  color: var(--ink);
+  font-weight: 550;
+  letter-spacing: normal;
+}
+
+.credit a {
+  margin-inline-start: 16px;
+}
+
+.help {
+  margin-top: 20px;
+}
+
+.help button {
+  display: inline-flex;
+  padding-inline: 4px;
+  color: var(--brand-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .intro {
+    animation: enter 540ms var(--ease);
+  }
+
+  /* The three steam strokes in the shared Lucide Soup mark. */
+  .emblem path:is(:first-child, :nth-child(2), :nth-child(5)) {
+    animation: steam 2.6s ease-in-out infinite;
+  }
+
+  .emblem path:nth-child(2) {
+    animation-delay: -0.8s;
+  }
+
+  .emblem path:nth-child(5) {
+    animation-delay: -1.6s;
+  }
+
+  .track::before {
+    animation: sweep 1.9s ease-in-out infinite;
+  }
+}
+
+@keyframes enter {
+  from {
+    opacity: 0.45;
+    transform: translateY(7px);
+  }
+}
+
+@keyframes steam {
+  50% {
+    opacity: 0.48;
+    transform: translateY(-1.6px);
+  }
+}
+
+@keyframes sweep {
+  from {
+    transform: translateX(-150%);
+  }
+  to {
+    transform: translateX(150%);
+  }
+}
+
+@media (max-width: 540px) {
+  .event,
+  .metrics dt {
+    font-size: 0.6rem;
+    letter-spacing: 0.09em;
+  }
+
+  .event {
+    gap: 9px;
+  }
+
+  .splash h1 {
+    font-size: 13.6vw;
+  }
+
+  .description {
+    max-width: 36ch;
+  }
+}
+
+@media (max-height: 750px) {
+  .intro {
+    padding-block: 24px;
+  }
+
+  .emblem {
+    margin: -12px auto 12px;
+    transform: scale(0.82);
+  }
+
+  .tagline {
+    margin-top: 12px;
+  }
+
+  .metrics {
+    margin-block: 22px;
+  }
+}
+
+@media (max-height: 640px) {
+  .splash {
+    padding-block: calc(var(--inset) + 16px);
+  }
+
+  .intro {
+    padding-block: 16px;
+  }
+
+  .emblem {
+    margin: -18px auto -4px;
+    transform: scale(0.68);
+  }
+
+  .description {
+    font-size: 0.875rem;
+    line-height: 1.45;
+    margin-top: 10px;
+  }
+
+  .metrics {
+    margin-block: 18px;
+  }
+}

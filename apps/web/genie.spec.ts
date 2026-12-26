@@ -1,8 +1,10 @@
 import { test, expect } from "@playwright/test";
+import { mockReadiness } from "./mock-readiness";
 
 test("only independent clicks submit each decision", async ({ page }) => {
   const decisions: string[] = [];
   let signed = false;
+  await mockReadiness(page);
   await page.route("**/api/**", async (route) => {
     const url = route.request().url();
     if (url.endsWith("/auth/me"))

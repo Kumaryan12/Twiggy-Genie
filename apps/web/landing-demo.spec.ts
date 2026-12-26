@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { mockReadiness } from "./mock-readiness";
 
 const viewports = [
   { width: 320, height: 740 },
@@ -27,6 +28,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     });
     await page.emulateMedia({ colorScheme });
     await page.setViewportSize({ width: 1440, height: 900 });
+    await mockReadiness(page);
     await page.route("**/api/v1/health", (r) =>
       r.fulfill({ json: { status: "ok" } }),
     );
@@ -102,12 +104,14 @@ for (const colorScheme of ["light", "dark"] as const) {
 
   test(`responsive overflow matrix (${colorScheme})`, async ({ page }) => {
     await page.emulateMedia({ colorScheme });
+    await mockReadiness(page);
     await page.route("**/api/v1/health", (r) =>
       r.fulfill({ json: { status: "ok" } }),
     );
     for (const vp of viewports) {
       await page.setViewportSize(vp);
       await page.goto("/");
+      await expect(page.locator("#hero-heading")).toBeVisible();
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth > window.innerWidth + 1,
       );

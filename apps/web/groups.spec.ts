@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { mockReadiness } from "./mock-readiness";
 
 test("session gateway blocks raw group checkout and unauthorized access", async ({
   request,
@@ -47,6 +48,7 @@ test.describe("group ordering mobile & desktop UI", () => {
 test("mobile group ordering views render cleanly without overflow", async ({
   page,
 }) => {
+  await mockReadiness(page);
   await page.setViewportSize({ width: 390, height: 844 });
   const gid = "11111111-1111-4111-8111-111111111111";
   const aid = "22222222-2222-4222-8222-222222222222";

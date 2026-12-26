@@ -1,6 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
+import { mockReadiness } from "./mock-readiness";
 
 async function openGenie(page: Page, submitted: string[]) {
+  await mockReadiness(page);
   await page.route("**/api/**", async (route) => {
     const { pathname } = new URL(route.request().url());
     if (pathname.endsWith("/auth/me"))
